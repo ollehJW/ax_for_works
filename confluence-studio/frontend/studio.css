@@ -493,3 +493,35 @@ button:focus-visible { outline: 3px solid #5689ca; outline-offset: 2px; }
 #market-design .sheet-heading { font-weight: 650; }
 #market-error { color: #a24232; }
 #share-notice:empty, #market-status:empty, #market-dialog p:empty { display: none; }
+
+.share-symbol { display: none; }
+#market-dialog[data-action="share"] {
+  width: min(580px, 90vw); padding: 0; max-height: 88vh; border: 1px solid #d9e4f1;
+  border-radius: 22px; background: white; box-shadow: 0 24px 80px #172f5340;
+}
+#market-dialog[data-action="share"]::backdrop { background: #1d35564d; backdrop-filter: blur(3px); }
+#market-dialog[data-action="share"] .market-dialog-heading {
+  display: flex; gap: 15px; align-items: flex-start; padding: 25px 28px 20px;
+  background: linear-gradient(125deg, #f0f5fd, #fafcfe 80%);
+}
+#market-dialog[data-action="share"] .share-symbol {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px;
+  border: 1px solid #cfdff3; border-radius: 14px; background: #e1edfc; color: #34629b;
+}
+.share-symbol svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#market-dialog[data-action="share"] h2 { color: #213c60; font-size: 22px; line-height: 1.35; letter-spacing: -.025em; }
+#market-dialog[data-action="share"] #market-purpose { margin: 6px 0 0; color: #536a84; font-size: 14px; }
+#market-dialog[data-action="share"] .market-preview-frame {
+  margin: 18px 28px 0; padding: 16px 22px; border: 1px solid #e0e7f0; border-radius: 14px; background: #f0f4f9;
+}
+#market-dialog[data-action="share"] #market-design {
+  margin: 0 auto; padding: 18px 22px; min-height: 80px; max-height: 32vh; border: 1px solid #dae3ee;
+  border-radius: 5px; background: white; box-shadow: 0 3px 10px #31496510; scrollbar-width: thin;
+}
+#market-dialog[data-action="share"] .sheet-heading { color: #314f73; margin: 12px 0 6px; }
+#market-dialog[data-action="share"] .sheet-heading:first-child { margin-top: 0; }
+#market-dialog[data-action="share"] #market-message { margin: 12px 30px 19px; font-size: 13px; color: #586d84; }
+#market-dialog[data-action="share"] #market-error { margin-inline: 28px; }
+#market-dialog[data-action="share"] .template-actions { padding: 15px 28px; border-top: 1px solid #e5ebf2; }
+#market-dialog[data-action="share"] .template-actions button { padding: 9px 16px; border-radius: 10px; font-weight: 600; }
+#market-dialog[data-action="share"] #market-cancel { background: #f0f3f7; color: #495e77; }

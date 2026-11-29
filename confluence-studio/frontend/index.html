@@ -344,8 +344,12 @@
           <section class="template-card"><h2>전체 템플릿</h2><div id="market-all"></div></section>
         </section>
         <dialog id="market-dialog" aria-labelledby="market-dialog-title">
-          <h2 id="market-dialog-title"></h2><p id="market-message"></p>
-          <p id="market-purpose"></p><div id="market-design" class="template-sheet" hidden></div>
+          <header class="market-dialog-heading">
+            <div class="share-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 4H6a2 2 0 0 0-2 2v13a1 1 0 0 0 1 1h11a2 2 0 0 0 2-2v-4M11 13l9-9m-6 0h6v6"/></svg></div>
+            <div><h2 id="market-dialog-title"></h2><p id="market-purpose"></p></div>
+          </header>
+          <div class="market-preview-frame"><div id="market-design" class="template-sheet" hidden></div></div>
+          <p id="market-message"></p>
           <p id="market-error" role="alert"></p>
           <div class="template-actions"><button type="button" id="market-cancel">취소</button><button type="button" class="primary" id="market-confirm"></button></div>
         </dialog>

@@ -64,11 +64,12 @@ export function setupMarketplace(el, goToLogin, drawTemplate, addCopy) {
     const request = new AbortController();
     dialogRequest = request;
     current = { action, item };
+    dialog.dataset.action = action;
     const share = action === 'share';
     const preview = action === 'preview';
     const blueprint = share ? item.blueprint : item;
     el('market-dialog-title').textContent = blueprint.name;
-    el('market-message').textContent = share ? '현재 양식과 작성 지침을 복사해 마켓플레이스에 공유합니다.'
+    el('market-message').textContent = share ? '다른 사용자는 지금 보이는 양식과 작성 지침을 내 템플릿에 추가할 수 있습니다.'
       : preview ? metadata(item) : '공유를 해지할까요? 이미 추가한 사람의 템플릿은 계속 사용할 수 있습니다.';
     el('market-purpose').textContent = action === 'withdraw' ? '' : blueprint.purpose;
     const design = el('market-design');
@@ -94,7 +95,7 @@ export function setupMarketplace(el, goToLogin, drawTemplate, addCopy) {
     }
   }
   cancel.addEventListener('click', () => dialog.close());
-  dialog.addEventListener('close', () => { dialogRequest?.abort(); });
+  dialog.addEventListener('close', () => { if (!dialog.open) dialogRequest?.abort(); });
   dialog.addEventListener('cancel', event => { if (cancel.disabled) event.preventDefault(); });
   confirm.addEventListener('click', async () => {
     if (confirm.disabled || !current) return;
