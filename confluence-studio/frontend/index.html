@@ -70,7 +70,7 @@
         <button type="button" id="compose-menu" aria-current="page">페이지 작성</button>
         <button type="button" disabled>페이지 편집</button>
         <button type="button" id="templates-menu">템플릿 관리</button>
-        <button type="button" disabled>마켓플레이스</button>
+        <button type="button" id="market-menu">마켓플레이스</button>
         <button type="button" disabled>작업 기록</button>
       </nav>
       <div class="ax-account">
@@ -251,7 +251,7 @@
             <p>기존 페이지의 구성을 추출해 새 문서의 양식으로 사용하세요.</p>
           </div></header>
           <section class="template-card" id="template-library">
-            <h2>My Templates</h2>
+            <h2>My Templates</h2><p id="share-notice" role="status"></p>
             <div id="library-cards">
               <button id="new-template" type="button">
                 <span aria-hidden="true">+</span><strong>신규 템플릿 생성</strong>
@@ -263,6 +263,7 @@
               <div class="library-cover" aria-hidden="true"><div class="library-paper"></div></div>
               <div class="library-copy"><a class="library-link"></a><p></p></div>
               <div class="library-tools">
+                <button type="button" data-action="share" title="마켓플레이스에 공유"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10.5 6-4m-6 7 6 4"/></svg></button>
                 <button type="button" data-action="rename" title="이름 변경"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15z"/></svg></button>
                 <button type="button" data-action="delete" title="삭제"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button>
               </div>
@@ -336,6 +337,18 @@
             </div>
           </div>
         </section>
+        <section id="market-page" hidden aria-labelledby="market-title">
+          <header class="compose-heading"><div class="compose-heading-copy"><span lang="en">CONFLUENCE STUDIO</span><h1 id="market-title">마켓플레이스</h1></div></header>
+          <p id="market-status" role="status"></p>
+          <section class="template-card"><h2>내가 등록한 템플릿</h2><ul id="market-mine"></ul></section>
+          <section class="template-card"><h2>전체 템플릿</h2><div id="market-all"></div></section>
+        </section>
+        <dialog id="market-dialog" aria-labelledby="market-dialog-title">
+          <h2 id="market-dialog-title"></h2><p id="market-message"></p>
+          <p id="market-purpose"></p><div id="market-design" class="template-sheet" hidden></div>
+          <p id="market-error" role="alert"></p>
+          <div class="template-actions"><button type="button" id="market-cancel">취소</button><button type="button" class="primary" id="market-confirm"></button></div>
+        </dialog>
       </main>
     </div>
   </div>

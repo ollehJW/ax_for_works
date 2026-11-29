@@ -128,10 +128,12 @@ el('space-list').addEventListener('wheel', event => {
 function showWorkspacePage() {
   const templates = /^#templates(?:\/|$)/.test(location.hash);
   templateLibrary.navigate(location.hash);
-  el('compose-page').hidden = templates;
+  const market = location.hash === '#marketplace';
+  el('compose-page').hidden = templates || market;
   el('templates-page').hidden = !templates;
-  const active = el(templates ? 'templates-menu' : 'compose-menu');
-  el(templates ? 'compose-menu' : 'templates-menu').removeAttribute('aria-current');
+  el('market-page').hidden = !market;
+  const active = el(market ? 'market-menu' : templates ? 'templates-menu' : 'compose-menu');
+  for (const id of ['compose-menu','templates-menu','market-menu']) el(id).removeAttribute('aria-current');
   active.setAttribute('aria-current', 'page');
   el('breadcrumb-menu').textContent = active.textContent;
   document.title = active.textContent + ' · Confluence Studio';
@@ -140,9 +142,10 @@ window.addEventListener('hashchange', () => {
   if (!el('workspace').hidden) showWorkspacePage();
 });
 el('compose-menu').addEventListener('click', () => {
-  if (!el('templates-page').hidden) location.hash = 'compose';
+  if (el('compose-page').hidden) location.hash = 'compose';
   else el('workspace-title').focus();
 });
+el('market-menu').addEventListener('click', () => { location.hash = 'marketplace'; });
 el('templates-menu').addEventListener('click', () => { location.hash = 'templates'; });
 el('create-template').addEventListener('click', () => {
   location.hash = 'templates/new';

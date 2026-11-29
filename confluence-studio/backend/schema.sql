@@ -25,3 +25,16 @@ CREATE TABLE IF NOT EXISTS confluence_studio.templates (
     blueprint jsonb NOT NULL,
     PRIMARY KEY (user_id, confluence_user_key, page_id)
 );
+
+CREATE TABLE IF NOT EXISTS confluence_studio.marketplace_templates (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id text NOT NULL REFERENCES platform.users(user_id) ON DELETE CASCADE,
+    confluence_user_key text NOT NULL,
+    source_id text NOT NULL,
+    blueprint jsonb NOT NULL,
+    publisher_name text NOT NULL,
+    publisher_position text NOT NULL,
+    publisher_team text NOT NULL,
+    published_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (user_id, confluence_user_key, source_id)
+);

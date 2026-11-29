@@ -9,6 +9,7 @@ const loginUrl = process.env.PLATFORM_LOGIN_URL || 'https://axforwork.wia.co.kr/
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/studio.css', ['studio.css', 'text/css']],
+  ['/marketplace.js', ['marketplace.js', 'text/javascript']],
   ['/templates.js', ['templates.js', 'text/javascript']],
   ['/connection.js', ['connection.js', 'text/javascript']],
 ]);
@@ -35,7 +36,7 @@ createServer(async (request, response) => {
     return;
   }
   const readConnection = path === '/api/connection' && request.method === 'GET';
-  const studioPost = request.method === 'POST' && ['/api/connection', '/api/spaces', '/api/templates/preview', '/api/templates/extract', '/api/templates/save', '/api/templates/rename', '/api/templates/delete', '/api/pages', '/api/draft', '/api/draft/preview', '/api/draft/revise', '/api/draft/publish'].includes(path);
+  const studioPost = request.method === 'POST' && ['/api/connection', '/api/spaces', '/api/templates/preview', '/api/templates/extract', '/api/templates/save', '/api/templates/rename', '/api/templates/delete', '/api/marketplace/share', '/api/marketplace/list', '/api/marketplace/preview', '/api/marketplace/withdraw', '/api/marketplace/copy', '/api/pages', '/api/draft', '/api/draft/preview', '/api/draft/revise', '/api/draft/publish'].includes(path);
   if (readConnection || studioPost) {
     let body;
     if (request.method === 'POST') {

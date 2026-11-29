@@ -234,7 +234,7 @@ def save(body: TemplateSave, user=Depends(account)):
 
 
 class TemplateReference(BaseModel):
-    page_id: str = Field(pattern=r'^[0-9]{1,20}$')
+    page_id: str = Field(pattern=r'^m?[0-9]{1,20}$')
 
 
 class TemplateRename(TemplateReference):

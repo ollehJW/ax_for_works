@@ -1,3 +1,4 @@
+import { setupMarketplace } from './marketplace.js';
 const layoutTags = new Set(['table', 'tr', 'th', 'td', 'ul', 'ol', 'li', 'blockquote']);
 const panelNames = { info: '정보', tip: '가이드', warning: '주의', note: '참고', panel: '패널',
   code: '코드', expand: '접기 영역', toc: '목차' };
@@ -122,6 +123,11 @@ export function setupTemplates(el, syncWritingMode, goToLogin) {
     libraryCards.scrollTop = (Math.round(libraryCards.scrollTop / row) + direction) * row;
   }, { passive: false });
 
+  const marketplace = setupMarketplace(el, goToLogin, drawTemplate, item => {
+    templates = [item, ...templates.filter(t => t.page_id !== item.page_id)];
+    render(item.page_id);
+  });
+
   function render(selected) {
     const picker = el('draft-template');
     const previous = picker.value;
@@ -140,7 +146,10 @@ export function setupTemplates(el, syncWritingMode, goToLogin) {
       }));
       for (const button of card.querySelectorAll('[data-action]')) {
         button.setAttribute('aria-label', name + ' ' + button.title);
-        button.addEventListener('click', () => manageTemplate(item, button.dataset.action));
+        button.addEventListener('click', () => {
+          if (button.dataset.action === 'share') marketplace.share(item);
+          else manageTemplate(item, button.dataset.action);
+        });
       }
       return card;
     }));
@@ -339,6 +348,7 @@ export function setupTemplates(el, syncWritingMode, goToLogin) {
     navigate(hash) {
       if (currentRoute === hash) return;
       currentRoute = hash;
+      marketplace.navigate(hash);
       clearSource();
       el('template-url').value = '';
       const creating = hash === '#templates/new';
@@ -352,6 +362,7 @@ export function setupTemplates(el, syncWritingMode, goToLogin) {
     },
     reset(items) {
       currentRoute = null;
+      marketplace.navigate('');
       clearSource();
       el('template-url').value = '';
       templates = items;
