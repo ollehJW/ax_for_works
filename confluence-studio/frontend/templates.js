@@ -253,11 +253,8 @@ export function setupTemplates(el, syncWritingMode, goToLogin) {
       if (request !== task) return;
       templates = [item, ...templates.filter(entry => entry.page_id !== item.page_id)];
       render(item.page_id);
-      showBlueprint(item);
-      extracted = null;
-      el('save-template').hidden = true;
       dialog.close();
-      el('template-status').textContent = 'My Templates에 저장했습니다.';
+      location.hash = 'templates';
     } catch (error) {
       if (request === task) el('template-save-error').textContent = error.message;
     } finally {
