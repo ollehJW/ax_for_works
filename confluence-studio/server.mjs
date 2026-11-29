@@ -35,7 +35,7 @@ createServer(async (request, response) => {
     return;
   }
   const readConnection = path === '/api/connection' && request.method === 'GET';
-  const studioPost = request.method === 'POST' && ['/api/connection', '/api/spaces', '/api/templates/preview', '/api/templates/extract', '/api/templates/save', '/api/pages', '/api/draft', '/api/draft/preview', '/api/draft/revise', '/api/draft/publish'].includes(path);
+  const studioPost = request.method === 'POST' && ['/api/connection', '/api/spaces', '/api/templates/preview', '/api/templates/extract', '/api/templates/save', '/api/templates/rename', '/api/templates/delete', '/api/pages', '/api/draft', '/api/draft/preview', '/api/draft/revise', '/api/draft/publish'].includes(path);
   if (readConnection || studioPost) {
     let body;
     if (request.method === 'POST') {

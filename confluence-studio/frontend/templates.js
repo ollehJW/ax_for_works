@@ -113,16 +113,21 @@ export function setupTemplates(el, syncWritingMode, goToLogin) {
     const previous = picker.value;
     const options = () => templates.map(item => new Option(item.blueprint.name, item.page_id));
     picker.replaceChildren(new Option('템플릿을 선택하세요', ''), ...options());
-    picker.value = selected || previous || '';
+    picker.value = selected || (templates.some(item => item.page_id === previous) ? previous : '');
     el('library-cards').replaceChildren(el('new-template'), ...templates.map(item => {
-      const card = document.createElement('button');
-      card.type = 'button';
-      const name = document.createElement('strong');
-      name.textContent = item.blueprint.name;
-      const purpose = document.createElement('span');
-      purpose.textContent = item.blueprint.purpose;
-      card.append(name, purpose);
-      card.addEventListener('click', () => { location.hash = 'templates/' + item.page_id; });
+      const card = el('library-card-template').content.firstElementChild.cloneNode(true);
+      const { name, purpose, layout, sections } = item.blueprint;
+      const link = card.querySelector('.library-link');
+      link.href = '#templates/' + item.page_id;
+      link.textContent = name;
+      card.querySelector('.library-copy p').textContent = purpose;
+      card.querySelector('.library-paper').append(...drawTemplate({
+        layout: layout?.slice(0, 4), sections: sections.slice(0, 2),
+      }));
+      for (const button of card.querySelectorAll('[data-action]')) {
+        button.setAttribute('aria-label', name + ' ' + button.title);
+        button.addEventListener('click', () => manageTemplate(item, button.dataset.action));
+      }
       return card;
     }));
     syncWritingMode();
@@ -157,7 +162,61 @@ export function setupTemplates(el, syncWritingMode, goToLogin) {
     return result;
   }
 
+  const libraryDialog = el('library-dialog');
+  const libraryName = el('library-name');
+  const libraryConfirm = el('library-confirm');
+  let editing;
+  function manageTemplate(item, action) {
+    const rename = action === 'rename';
+    editing = { item, action };
+    el('library-dialog-title').textContent = rename ? '템플릿 이름 변경' : '템플릿 삭제';
+    el('library-name-field').hidden = !rename;
+    libraryName.disabled = !rename;
+    libraryName.value = item.blueprint.name;
+    el('library-delete-message').textContent = rename ? '' : '「' + item.blueprint.name + '」 템플릿을 삭제할까요?';
+    libraryConfirm.textContent = rename ? '저장' : '삭제';
+    libraryConfirm.classList.toggle('danger', !rename);
+    el('library-error').textContent = '';
+    libraryDialog.showModal();
+    if (rename) libraryName.select();
+    else el('library-cancel').focus();
+  }
+  el('library-cancel').addEventListener('click', () => libraryDialog.close());
+  libraryDialog.addEventListener('cancel', event => { if (libraryConfirm.disabled) event.preventDefault(); });
+  el('library-action-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!editing || libraryConfirm.disabled) return;
+    const { item, action } = editing;
+    const payload = { page_id: item.page_id };
+    if (action === 'rename') {
+      payload.name = libraryName.value.trim();
+      if (!payload.name) {
+        el('library-error').textContent = '템플릿 이름을 입력해 주세요.';
+        libraryName.focus();
+        return;
+      }
+    }
+    const task = new AbortController();
+    request = task;
+    libraryConfirm.disabled = el('library-cancel').disabled = true;
+    try {
+      const updated = await post(action, payload, task.signal);
+      if (request !== task) return;
+      templates = action === 'rename' ? templates.map(t => t.page_id === item.page_id ? updated : t)
+        : templates.filter(t => t.page_id !== item.page_id);
+      libraryDialog.close();
+      render();
+      const links = Array.from(el('library-cards').querySelectorAll('.library-link'));
+      (links.find(link => link.hash === '#templates/' + item.page_id) || links[0] || el('new-template')).focus();
+    } catch (error) {
+      if (request === task) el('library-error').textContent = error.message;
+    } finally {
+      libraryConfirm.disabled = el('library-cancel').disabled = false;
+    }
+  });
+
   function clearSource() {
+    if (libraryDialog.open) libraryDialog.close();
     stopProgress();
     el('extract-template').hidden = false;
     extracted = null;

@@ -258,6 +258,25 @@
               </button>
             </div>
           </section>
+          <template id="library-card-template">
+            <article class="library-card">
+              <div class="library-cover" aria-hidden="true"><div class="library-paper"></div></div>
+              <div class="library-copy"><a class="library-link"></a><p></p></div>
+              <div class="library-tools">
+                <button type="button" data-action="rename" title="이름 변경"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15z"/></svg></button>
+                <button type="button" data-action="delete" title="삭제"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button>
+              </div>
+            </article>
+          </template>
+          <dialog id="library-dialog" aria-labelledby="library-dialog-title">
+            <h2 id="library-dialog-title"></h2>
+            <form id="library-action-form">
+              <label id="library-name-field">템플릿 이름<input id="library-name" maxlength="120" required></label>
+              <p id="library-delete-message"></p>
+              <p id="library-error" role="alert"></p>
+              <div class="template-actions"><button type="button" id="library-cancel">취소</button><button type="submit" class="primary" id="library-confirm"></button></div>
+            </form>
+          </dialog>
           <dialog id="extract-progress" aria-labelledby="extract-progress-title">
             <h2 id="extract-progress-title">템플릿 추출 중</h2>
             <progress aria-label="템플릿 추출 진행 중"></progress>

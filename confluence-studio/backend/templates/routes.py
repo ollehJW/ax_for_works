@@ -231,3 +231,41 @@ def save(body: TemplateSave, user=Depends(account)):
     if not row:
         raise HTTPException(409, '페이지 또는 연결 정보가 변경되었습니다. 다시 확인해 주세요.')
     return row
+
+
+class TemplateReference(BaseModel):
+    page_id: str = Field(pattern=r'^[0-9]{1,20}$')
+
+
+class TemplateRename(TemplateReference):
+    name: str = Field(min_length=1, max_length=120)
+
+
+@router.post('/api/templates/rename')
+def rename(body: TemplateRename, user=Depends(account)):
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(422, '템플릿 이름을 입력해 주세요.')
+    with database() as db:
+        row = db.execute("""UPDATE confluence_studio.templates AS t
+            SET blueprint=jsonb_set(t.blueprint, '{name}', to_jsonb(%s::text))
+            FROM confluence_studio.connections AS c
+            WHERE t.user_id=c.user_id AND t.confluence_user_key=c.confluence_user_key
+              AND t.user_id=%s AND t.page_id=%s
+            RETURNING t.page_id, t.blueprint""", (name, user, body.page_id)).fetchone()
+    if not row:
+        raise HTTPException(404, '템플릿을 찾을 수 없습니다.')
+    return row
+
+
+@router.post('/api/templates/delete')
+def delete_template(body: TemplateReference, user=Depends(account)):
+    with database() as db:
+        row = db.execute("""DELETE FROM confluence_studio.templates AS t
+            USING confluence_studio.connections AS c
+            WHERE t.user_id=c.user_id AND t.confluence_user_key=c.confluence_user_key
+              AND t.user_id=%s AND t.page_id=%s
+            RETURNING t.page_id""", (user, body.page_id)).fetchone()
+    if not row:
+        raise HTTPException(404, '템플릿을 찾을 수 없습니다.')
+    return row
