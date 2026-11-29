@@ -111,13 +111,24 @@ export function setupTemplates(el, syncWritingMode, goToLogin) {
     }));
   }
 
+  const libraryCards = el('library-cards');
+  libraryCards.addEventListener('wheel', event => {
+    if (event.ctrlKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    const direction = Math.sign(event.deltaY);
+    const maxScroll = libraryCards.scrollHeight - libraryCards.clientHeight;
+    if (direction > 0 ? libraryCards.scrollTop >= maxScroll : libraryCards.scrollTop <= 0) return;
+    event.preventDefault();
+    const row = libraryCards.firstElementChild.offsetHeight + parseFloat(getComputedStyle(libraryCards).rowGap);
+    libraryCards.scrollTop = (Math.round(libraryCards.scrollTop / row) + direction) * row;
+  }, { passive: false });
+
   function render(selected) {
     const picker = el('draft-template');
     const previous = picker.value;
     const options = () => templates.map(item => new Option(item.blueprint.name, item.page_id));
     picker.replaceChildren(new Option('템플릿을 선택하세요', ''), ...options());
     picker.value = selected || (templates.some(item => item.page_id === previous) ? previous : '');
-    el('library-cards').replaceChildren(el('new-template'), ...templates.map(item => {
+    libraryCards.replaceChildren(el('new-template'), ...templates.map(item => {
       const card = el('library-card-template').content.firstElementChild.cloneNode(true);
       const { name, purpose, layout, sections } = item.blueprint;
       const link = card.querySelector('.library-link');
@@ -209,7 +220,7 @@ export function setupTemplates(el, syncWritingMode, goToLogin) {
         : templates.filter(t => t.page_id !== item.page_id);
       libraryDialog.close();
       render();
-      const links = Array.from(el('library-cards').querySelectorAll('.library-link'));
+      const links = Array.from(libraryCards.querySelectorAll('.library-link'));
       (links.find(link => link.hash === '#templates/' + item.page_id) || links[0] || el('new-template')).focus();
     } catch (error) {
       if (request === task) el('library-error').textContent = error.message;
