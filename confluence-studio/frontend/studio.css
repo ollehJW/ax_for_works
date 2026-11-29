@@ -378,14 +378,12 @@ button:focus-visible { outline: 3px solid #5689ca; outline-offset: 2px; }
 #template-view { max-height: 64vh; }
 #template-status { font-size: 14px; color: #526983; }
 #template-status:empty { display: none; }
-#blueprint h3 { margin: 22px 0 6px; color: #234e89; }
 #blueprint p, #blueprint li { line-height: 1.6; overflow-wrap: anywhere; }
 #blueprint h4 { margin-bottom: 8px; }
 #blueprint ol, #blueprint ul { padding-left: 24px; }
 #blueprint-sections li { margin-bottom: 10px; }
 #blueprint-sections strong { display: block; }
 .template-sheet { margin: 18px 0; padding: 18px; background: #f3f6fa; border-radius: 10px; }
-.template-sheet figcaption { margin-bottom: 10px; font-size: 13px; font-weight: 650; color: #4e6482; }
 #sheet-body { background: white; padding: 20px; border: 1px solid #dce4ef; border-radius: 5px; box-shadow: 0 2px 6px #3149650d; max-height: 52vh; overflow: auto; }
 #sheet-body .sheet-heading { margin: 16px 0 8px; font-size: 15px; font-weight: 700; color: #29496e; }
 #sheet-body > :first-child { margin-top: 0; }
@@ -402,14 +400,12 @@ button:focus-visible { outline: 3px solid #5689ca; outline-offset: 2px; }
 .sheet-info, .sheet-tip, .sheet-note, .sheet-warning, .sheet-panel, .sheet-code, .sheet-expand, .sheet-toc, .sheet-blockquote { margin: 9px 0; border-left: 3px solid #84a5cf; background: #f0f5fc; padding: 8px 12px; font-size: 12px; }
 .sheet-tip { border-color: #68a58a; background: #eff7f3; }
 .sheet-note, .sheet-warning { border-color: #d5a054; background: #fff7e9; }
-#blueprint-details summary { cursor: pointer; color: #415d82; font-size: 14px; }
 
 #library-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 14px; margin-top: 20px; }
 #library-cards button { display: grid; align-content: start; gap: 8px; padding: 20px; min-height: 110px; border: 1px solid #d2dfee; border-radius: 12px; background: #f8fbff; text-align: left; overflow-wrap: anywhere; color: #264b7d; }
 #library-cards button:hover { background: #edf4ff; border-color: #7a9cca; }
 #library-cards button span { font-size: 13px; color: #546d89; }
 #template-entry { margin-bottom: 16px; }
-#blueprint h3 { margin-top: 0; }
 
 #library-cards #new-template { place-content: center; justify-items: center; border: 2px dashed #9ab4d5; background: #f4f8ff; }
 #library-cards #new-template:hover { background: #eaf2ff; border-color: #6286b4; }
@@ -423,3 +419,17 @@ button:focus-visible { outline: 3px solid #5689ca; outline-offset: 2px; }
 #template-name-dialog .template-actions { margin-top: 16px; }
 #template-name-dialog button { margin: 0; width: auto; padding: 8px 16px; }
 #template-save-error { color: #a24232; font-size: 13px; }
+.blueprint-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid #e1e7ef; }
+.blueprint-toolbar [role="tablist"] { display: inline-flex; gap: 3px; padding: 3px; background: #eff3f8; border-radius: 8px; }
+.blueprint-toolbar [role="tab"] { padding: 7px 10px; background: transparent; color: #516982; font-size: 14px; }
+.blueprint-toolbar [aria-selected="true"] { background: white; color: #244d85; box-shadow: 0 1px 4px #28435e23; }
+.template-workspace:has(#template-preview:not([hidden])):has(#blueprint:not([hidden])) > .template-card { display: flex; flex-direction: column; height: clamp(420px, 69vh, 840px); box-sizing: border-box; }
+.template-workspace .template-card > header { flex: none; }
+.template-workspace #template-view, .template-workspace [role="tabpanel"] { min-height: 0; overflow: auto; }
+#layout-panel { margin-bottom: 0; }
+#layout-panel #sheet-body { max-height: none; overflow: visible; }
+#extract-progress { width: min(380px, 90vw); padding: 25px; border: 1px solid #d9e3f0; border-radius: 14px; color: #253e5c; }
+#extract-progress::backdrop { background: #172e4e66; }
+#extract-progress h2 { margin: 0 0 16px; font-size: 20px; }
+#extract-progress progress { width: 100%; height: 8px; accent-color: #385f9b; }
+#extract-elapsed { color: #526983; }

@@ -61,10 +61,11 @@ class TemplateTests(unittest.TestCase):
         from cryptography.fernet import Fernet
         from backend.templates import routes
 
-        async def run():
+        async def run(progress=False):
             page = {'version': {'number': 1}, 'body': {'storage': {'value': '<p>내용</p>'}}}
             with patch.object(routes, 'connection', return_value=('token', 'key')), \
                  patch.object(routes, 'fetch_page', return_value=page), \
+                 patch.object(routes, 'deployment', return_value='test-model'), \
                  patch.object(routes, 'create_llm_client') as client:
                 call = AsyncMock()
                 client.return_value.__aenter__.return_value.chat.completions.create = call
@@ -72,12 +73,18 @@ class TemplateTests(unittest.TestCase):
                 choice = call.return_value.choices.__getitem__.return_value
                 choice.finish_reason = 'stop'
                 choice.message.content = json.dumps(result)
-                response = await routes.extract(routes.Extraction(page_id='1', version=1), user='user')
-                return json.loads(b''.join([chunk async for chunk in response.body_iterator]))
+                response = await routes.extract(routes.Extraction(page_id='1', version=1, progress=progress), user='user')
+                data = b''.join([chunk async for chunk in response.body_iterator])
+                if progress:
+                    events = [json.loads(line) for line in data.splitlines() if line.strip()]
+                    self.assertEqual(events[0], {'stage': 'analysis'})
+                    return events[1]
+                return json.loads(data)
 
         with patch.object(routes, 'cipher', return_value=Fernet(Fernet.generate_key())), \
              patch.object(routes, 'database') as db:
             item = asyncio.run(run())
+            self.assertEqual(asyncio.run(run(True))['blueprint'], item['blueprint'])
             db.assert_not_called()
             body = routes.TemplateSave(name='  새 양식  ', ticket=item['ticket'])
             with self.assertRaises(HTTPException):

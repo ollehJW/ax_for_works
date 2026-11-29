@@ -74,7 +74,7 @@ createServer(async (request, response) => {
       headers: { Cookie: session || '', 'Content-Type': 'application/json', 'X-Studio-Request': '1' },
       timeout: path === '/api/draft/publish' ? 120000 : (path.startsWith('/api/draft') || path.startsWith('/api/templates')) ? 30000 : 12000,
     }, reply => {
-      response.writeHead(reply.statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
+      response.writeHead(reply.statusCode, { 'Content-Type': reply.headers['content-type'] || 'application/json', 'X-Accel-Buffering': 'no' });
       reply.pipe(response);
     });
     upstream.on('timeout', () => upstream.destroy());

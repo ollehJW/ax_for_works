@@ -7,6 +7,7 @@ from urllib.parse import parse_qs, unquote_plus, urlencode, urlsplit
 
 from cryptography.fernet import InvalidToken
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from lxml import etree, html
 from openai import OpenAIError
 from psycopg.types.json import Jsonb
@@ -31,6 +32,7 @@ class PageInput(BaseModel):
 
 
 class Extraction(BaseModel):
+    progress: bool = False
     page_id: str = Field(pattern=r'^[0-9]{1,20}$')
     version: int = Field(gt=0)
 
@@ -184,10 +186,19 @@ async def extract(body: Extraction, user=Depends(account)):
             return {'detail':'템플릿을 추출하지 못했습니다. 다시 시도해 주세요.'}
 
         result = {**blueprint.model_dump(), 'layout': visual_layout(sample)}
-        payload = {'purpose': 'save-template', 'user': user, 'key': key, **body.model_dump(), 'blueprint': result}
+        payload = {'purpose': 'save-template', 'user': user, 'key': key, **body.model_dump(exclude={'progress'}), 'blueprint': result}
         ticket = cipher().encrypt(json.dumps(payload, ensure_ascii=False).encode()).decode()
         return {'page_id': body.page_id, 'blueprint': result, 'ticket': ticket}
-    return stream_completion(completion)
+    response = stream_completion(completion)
+    if not body.progress:
+        return response
+
+    async def events():
+        yield b'{"stage":"analysis"}\n'
+        async for chunk in response.body_iterator:
+            # Preserve keepalives while framing the final result as its own JSON line.
+            yield chunk + b'\n'
+    return StreamingResponse(events(), media_type='application/x-ndjson', headers={'X-Accel-Buffering':'no'})
 
 
 class TemplateSave(BaseModel):

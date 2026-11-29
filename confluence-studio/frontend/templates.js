@@ -49,15 +49,50 @@ export function setupTemplates(el, syncWritingMode, goToLogin) {
   let request = null;
   let currentRoute = null;
 
+  const progress = el('extract-progress');
+  let elapsedTimer;
+  function stopProgress() {
+    clearInterval(elapsedTimer);
+    if (progress.open) progress.close();
+  }
+  function startProgress() {
+    stopProgress();
+    const started = Date.now();
+    el('extract-stage').textContent = '원본 페이지와 버전을 확인하고 있습니다.';
+    el('extract-elapsed').textContent = '경과 시간 0초';
+    elapsedTimer = setInterval(() => {
+      el('extract-elapsed').textContent = '경과 시간 ' + Math.floor((Date.now() - started) / 1000) + '초';
+    }, 1000);
+    progress.showModal();
+  }
+  progress.addEventListener('cancel', event => event.preventDefault());
+
+  const tabs = [el('layout-tab'), el('instructions-tab')];
+  function selectTab(active) {
+    for (const tab of tabs) {
+      const selected = tab === active;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      el(tab.getAttribute('aria-controls')).hidden = !selected;
+    }
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => selectTab(tab));
+    tab.addEventListener('keydown', event => {
+      if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+      event.preventDefault();
+      const next = tabs[event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - i];
+      selectTab(next);
+      next.focus();
+    });
+  });
+
   function showBlueprint(item) {
     el('blueprint').hidden = !item;
     if (!item) return;
-    const { name, purpose, sections, styles } = item.blueprint;
-    el('blueprint-name').textContent = name;
-    el('blueprint-purpose').textContent = purpose;
-    el('sheet-caption').textContent = item.blueprint.layout ? '양식 미리보기' : '섹션 구성 미리보기';
+    const { sections, styles } = item.blueprint;
     el('sheet-body').replaceChildren(...drawTemplate(item.blueprint));
-    el('blueprint-details').open = false;
+    selectTab(tabs[0]);
     el('blueprint-sections').replaceChildren(...sections.map(section => {
       const row = document.createElement('li');
       const title = document.createElement('strong');
@@ -99,12 +134,32 @@ export function setupTemplates(el, syncWritingMode, goToLogin) {
       body: JSON.stringify(payload),
     });
     if (response.status === 401) goToLogin();
+    if (response.ok && response.headers.get('content-type')?.includes('application/x-ndjson')) {
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = '';
+      while (true) {
+        const { value, done } = await reader.read();
+        buffer += value || '';
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const event = JSON.parse(line);
+          if (event.detail) throw new Error(event.detail);
+          if (event.stage === 'analysis' && !signal.aborted) el('extract-stage').textContent = '문서 구조와 작성 지침을 추출하고 있습니다.';
+          if (event.ticket) return event;
+        }
+        if (done) throw new Error('추출 연결이 끊겼습니다. 다시 시도해 주세요.');
+      }
+    }
     const result = await response.json();
     if (!response.ok || result.detail) throw new Error(result.detail || '요청을 처리하지 못했습니다.');
     return result;
   }
 
   function clearSource() {
+    stopProgress();
+    el('extract-template').hidden = false;
     extracted = null;
     el('save-template').hidden = true;
     if (el('template-name-dialog').open) el('template-name-dialog').close();
@@ -146,10 +201,12 @@ export function setupTemplates(el, syncWritingMode, goToLogin) {
     extracted = null;
     el('save-template').hidden = true;
     showBlueprint(null);
-    el('template-status').textContent = '문서 구조와 스타일을 추출하고 있습니다.';
+    startProgress();
+    el('template-status').textContent = '';
     try {
-      const item = await post('extract', { page_id: source.page_id, version: source.version }, task.signal);
+      const item = await post('extract', { page_id: source.page_id, version: source.version, progress: true }, task.signal);
       if (request !== task) return;
+      el('extract-template').hidden = true;
       extracted = item;
       showBlueprint(item);
       el('save-template').hidden = false;
@@ -157,7 +214,11 @@ export function setupTemplates(el, syncWritingMode, goToLogin) {
     } catch (error) {
       if (request === task) el('template-status').textContent = error.message;
     } finally {
-      if (request === task) el('extract-template').disabled = false;
+      if (request === task) {
+        stopProgress();
+        el('extract-template').disabled = false;
+        (extracted ? el('save-template') : el('extract-template')).focus();
+      }
     }
   });
   const dialog = el('template-name-dialog');
