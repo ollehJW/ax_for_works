@@ -401,15 +401,19 @@ button:focus-visible { outline: 3px solid #5689ca; outline-offset: 2px; }
 .sheet-tip { border-color: #68a58a; background: #eff7f3; }
 .sheet-note, .sheet-warning { border-color: #d5a054; background: #fff7e9; }
 
-#library-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 14px; margin-top: 20px; }
+#template-library { container-type: inline-size; }
+#library-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(278px, auto); gap: 18px; margin-top: 20px; }
+@container (max-width: 1020px) { #library-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (max-width: 760px) { #library-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 510px) { #library-cards { grid-template-columns: minmax(0, 1fr); } }
 .library-card { position: relative; isolation: isolate; overflow: hidden; min-width: 0; border: 1px solid #d6e1ed; border-radius: 13px; background: white; box-shadow: 0 2px 6px #243e5d09; }
 .library-card:hover, .library-card:focus-within { border-color: #8caacc; box-shadow: 0 5px 15px #243e5d14; }
-.library-cover { height: 116px; padding: 15px 22px 0; overflow: hidden; background: linear-gradient(125deg, #e8f0f9, #f3f6fa); border-bottom: 1px solid #dce5ef; }
-.library-paper { width: 84%; height: 150px; margin: auto; overflow: hidden; padding: 12px 14px; background: white; border: 1px solid #d6e1ed; border-radius: 4px; box-shadow: 0 4px 10px #3550701a; color: #4b6584; font-size: 9px; }
+.library-cover { height: 154px; padding: 19px 22px 0; overflow: hidden; background: linear-gradient(125deg, #e8f0f9, #f3f6fa); border-bottom: 1px solid #dce5ef; }
+.library-paper { width: 88%; height: 175px; margin: auto; overflow: hidden; padding: 12px 14px; background: white; border: 1px solid #d6e1ed; border-radius: 4px; box-shadow: 0 4px 10px #3550701a; color: #4b6584; font-size: 9px; }
 .library-paper .sheet-heading { font-weight: 700; margin-bottom: 5px; }
 .library-paper .sheet-line { height: 3px; margin: 4px 0; }
 .library-paper .sheet-table { margin: 6px 0; }
-.library-copy { padding: 15px 16px 6px; }
+.library-copy { padding: 18px 18px 8px; }
 .library-link { font-weight: 700; color: #243d5d; text-decoration: none; overflow-wrap: anywhere; }
 .library-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
 .library-copy p { margin: 6px 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; line-height: 1.5; color: #607289; }
@@ -421,7 +425,7 @@ button:focus-visible { outline: 3px solid #5689ca; outline-offset: 2px; }
 .library-tools svg { width: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 #template-entry { margin-bottom: 16px; }
 
-#library-cards #new-template { display: grid; min-height: 196px; gap: 10px; color: #375f93; border-radius: 13px; place-content: center; justify-items: center; border: 2px dashed #9ab4d5; background: #f4f8ff; }
+#library-cards #new-template { display: grid; gap: 10px; color: #375f93; border-radius: 13px; place-content: center; justify-items: center; border: 2px dashed #9ab4d5; background: #f4f8ff; }
 #library-cards #new-template:hover { background: #eaf2ff; border-color: #6286b4; }
 #library-cards #new-template span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #deebff; color: #375f93; font-size: 22px; line-height: 1; }
 
