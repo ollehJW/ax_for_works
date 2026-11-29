@@ -90,7 +90,10 @@ export function setupTemplates(el, syncWritingMode, goToLogin) {
   function showBlueprint(item) {
     el('blueprint').hidden = !item;
     if (!item) return;
-    const { sections, styles } = item.blueprint;
+    const { sections, styles, purpose } = item.blueprint;
+    const description = el('blueprint-purpose');
+    description.textContent = purpose?.trim() || '';
+    description.hidden = !description.textContent;
     el('sheet-body').replaceChildren(...drawTemplate(item.blueprint));
     selectTab(tabs[0]);
     el('blueprint-sections').replaceChildren(...sections.map(section => {

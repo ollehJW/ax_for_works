@@ -433,10 +433,15 @@ button:focus-visible { outline: 3px solid #5689ca; outline-offset: 2px; }
 :is(#template-name-dialog, #library-dialog) .template-actions { margin-top: 16px; }
 :is(#template-name-dialog, #library-dialog) button { margin: 0; width: auto; padding: 8px 16px; }
 #template-save-error { color: #a24232; font-size: 13px; }
-.blueprint-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid #e1e7ef; }
-.blueprint-toolbar [role="tablist"] { display: inline-flex; gap: 3px; padding: 3px; background: #eff3f8; border-radius: 8px; }
-.blueprint-toolbar [role="tab"] { padding: 7px 10px; background: transparent; color: #516982; font-size: 14px; }
-.blueprint-toolbar [aria-selected="true"] { background: white; color: #244d85; box-shadow: 0 1px 4px #28435e23; }
+.blueprint-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; }
+#blueprint-purpose { margin: 0; align-self: center; color: #405771; font-size: 14px; overflow-wrap: anywhere; }
+#blueprint-purpose:has(+ [hidden]) { grid-column: 1 / -1; }
+.blueprint-toolbar > .primary { grid-column: 2; }
+.blueprint-toolbar [role="tablist"] { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; background: #edf2f8; border: 1px solid #dce5ef; border-radius: 12px; }
+.blueprint-toolbar [role="tab"] { display: flex; justify-content: center; align-items: center; gap: 7px; min-height: 38px; padding: 7px 8px; border-radius: 8px; background: transparent; color: #52677d; font-size: 14px; font-weight: 600; }
+.blueprint-toolbar [role="tab"]:hover { color: #244d85; background: #e4ecf6; }
+.blueprint-toolbar [role="tab"][aria-selected="true"] { background: white; color: #244d85; box-shadow: 0 1px 4px #28435e26; }
+.blueprint-toolbar svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .template-workspace:has(#template-preview:not([hidden])):has(#blueprint:not([hidden])) > .template-card { display: flex; flex-direction: column; height: clamp(420px, 69vh, 840px); box-sizing: border-box; }
 .template-workspace .template-card > header { flex: none; }
 .template-workspace #template-view, .template-workspace [role="tabpanel"] { min-height: 0; overflow: auto; }
