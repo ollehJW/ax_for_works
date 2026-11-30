@@ -267,8 +267,16 @@
         <section id="history-page" aria-labelledby="history-title" hidden>
           <header class="compose-heading"><div class="compose-heading-copy"><span lang="en">CONFLUENCE STUDIO</span><h1 id="history-title">작업 기록</h1></div></header>
           <p id="history-status" role="status"></p>
-          <section class="template-card"><h2>미발행 초안</h2><ul id="history-drafts"></ul></section>
-          <section class="template-card"><h2>발행한 페이지</h2><ul id="history-published"></ul></section>
+          <div class="history-columns">
+            <section class="history-group" aria-labelledby="drafts-heading">
+              <header><h2 id="drafts-heading">미발행 초안</h2><span id="drafts-count"></span></header>
+              <ul id="history-drafts"></ul>
+            </section>
+            <section class="history-group history-completed" aria-labelledby="published-heading">
+              <header><h2 id="published-heading">발행한 페이지</h2><span id="published-count"></span></header>
+              <ul id="history-published"></ul>
+            </section>
+          </div>
         </section>
         <section id="templates-page" aria-labelledby="templates-title" hidden>
           <header class="compose-heading"><div class="compose-heading-copy">

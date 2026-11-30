@@ -973,6 +973,8 @@ async function loadWorkHistory() {
   const status = el('history-status');
   status.textContent = '작업 기록을 불러오는 중입니다.';
   const drafts = el('history-drafts'), completed = el('history-published');
+  el('drafts-count').textContent = '';
+  el('published-count').textContent = '';
   drafts.replaceChildren();
   completed.replaceChildren();
   try {
@@ -985,7 +987,7 @@ async function loadWorkHistory() {
       const title = document.createElement('strong');
       title.textContent = row.title || '제목 없는 초안';
       const meta = document.createElement('small');
-      meta.textContent = row.space_name + ' · ' + workDate.format(new Date(row.updated_at));
+      meta.textContent = [row.space_name, (row.published ? '발행 ' : '수정 ') + workDate.format(new Date(row.updated_at))].filter(Boolean).join(' · ');
       const open = historyAction(row.published ? '발행 명세 보기' : '이어서 작성',
         row.published ? 'M5 3h10l4 4v14H5z M14 3v5h5 M8 12h8 M8 16h6'
           : 'm15 5 4 4 M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z', () => openWork(row.page_id));
@@ -993,11 +995,27 @@ async function loadWorkHistory() {
         () => confirmRemoval(row));
       remove.classList.add('history-remove');
       remove.disabled = row.page_id === activeWork?.id && !!(generation || publishing || revision);
-      li.append(title,meta,open,remove);
+      const copy = document.createElement('span');
+      copy.append(title, meta);
+      open.classList.add('history-open');
+      open.setAttribute('aria-label', open.title + ' · ' + title.textContent);
+      remove.setAttribute('aria-label', remove.title + ' · ' + title.textContent);
+      open.append(copy);
+      li.append(open, remove);
       (row.published ? completed : drafts).append(li);
     }
-    if (!drafts.childElementCount) drafts.textContent = '저장된 초안이 없습니다.';
-    if (!completed.childElementCount) completed.textContent = '발행한 페이지가 없습니다.';
+    for (const [list, count, message] of [
+      [drafts, el('drafts-count'), '저장된 초안이 없습니다.'],
+      [completed, el('published-count'), '발행한 페이지가 없습니다.'],
+    ]) {
+      count.textContent = list.childElementCount + '건';
+      if (!list.childElementCount) {
+        const empty = document.createElement('li');
+        empty.className = 'history-empty';
+        empty.textContent = message;
+        list.append(empty);
+      }
+    }
     status.textContent = '';
   } catch (error) { if (load === historyLoad) status.textContent = error.message; }
 }
