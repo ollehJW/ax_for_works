@@ -770,7 +770,7 @@ function saveWork() {
   };
   const save = async () => {
     try {
-      const result = await draftPost('/history/save', { work_id: work.id, version: work.version, snapshot });
+      const result = await draftPost('/history/save', { page_id: work.id, version: work.version, snapshot });
       work.version = result.version;
       if (activeWork === work) el('work-status').textContent = '';
       return true;
@@ -810,13 +810,13 @@ el('publish-draft').addEventListener('click', async () => {
   try {
     if (!await saveWork()) {
       if (activeWork?.version) {
-        const recorded = await draftPost('/history/get', { work_id: activeWork.id }, request.signal);
+        const recorded = await draftPost('/history/get', { page_id: activeWork.id }, request.signal);
         if (recorded.receipt && publishing === request) displayReceipt(recorded.receipt);
       }
       return;
     }
     el('work-status').textContent = 'Confluence에 발행하고 있습니다.';
-    const receipt = await draftPost('/history/publish', { work_id: activeWork.id, version: activeWork.version }, request.signal);
+    const receipt = await draftPost('/history/publish', { page_id: activeWork.id, version: activeWork.version }, request.signal);
     if (publishing !== request) return;
     displayReceipt(receipt);
   } catch (error) {
@@ -831,7 +831,7 @@ async function openWork(id) {
   if (publishing || generation || revision) return;
   const load = ++historyLoad;
   try {
-    const row = await draftPost('/history/get', { work_id: id });
+    const row = await draftPost('/history/get', { page_id: id });
     if (load !== historyLoad || location.hash !== '#history') return;
     resetDraft();
     clearSources();
@@ -878,7 +878,7 @@ async function loadWorkHistory() {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = row.published ? '발행 명세' : '이어서 작성';
-      button.addEventListener('click', () => openWork(row.work_id));
+      button.addEventListener('click', () => openWork(row.page_id));
       li.append(title,meta,button);
       (row.published ? completed : drafts).append(li);
     }

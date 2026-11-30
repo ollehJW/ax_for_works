@@ -12,7 +12,7 @@ from .templates.routes import router as templates
 from .history.routes import router as history
 from .marketplace.routes import router as marketplace
 from .spaces.routes import router as spaces
-from .core.activity import ActivityMiddleware
+from .core.activity import ActivityMiddleware, VIEW_AREAS
 from .core.db import database
 from .core.security import account, cipher
 
@@ -41,7 +41,7 @@ class ViewEvent(BaseModel):
 
 @app.post('/api/activity/view')
 def record_view(body: ViewEvent, request: Request, user=Depends(account)):
-    request.state.activity['action'] = 'view.' + body.page
+    request.state.activity.update(action=VIEW_AREAS[body.page], kind='방문')
     return {'ok': True}
 
 

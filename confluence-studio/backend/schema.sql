@@ -51,28 +51,39 @@ JOIN confluence_studio.templates t ON t.page_id='m' || m.id::text
 WHERE t.user_id<>m.user_id
 ON CONFLICT DO NOTHING;
 
-CREATE TABLE IF NOT EXISTS confluence_studio.work_history (
+CREATE TABLE IF NOT EXISTS confluence_studio.write_pages (
+    page_id uuid PRIMARY KEY,
     user_id text NOT NULL REFERENCES confluence_studio.connections(user_id) ON DELETE CASCADE,
     confluence_user_key text NOT NULL,
-    work_id uuid NOT NULL,
     version integer NOT NULL DEFAULT 1,
     snapshot jsonb NOT NULL,
     receipt jsonb,
-    updated_at timestamptz NOT NULL DEFAULT now(),
-    PRIMARY KEY (user_id, confluence_user_key, work_id)
+    confluence_page_id text GENERATED ALWAYS AS (substring(receipt->>'url' from '[?&]pageId=([0-9]+)')) STORED,
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS write_pages_owner_time ON confluence_studio.write_pages (user_id,confluence_user_key,updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS confluence_studio.modification_chats (
+    page_id uuid NOT NULL REFERENCES confluence_studio.write_pages(page_id) ON DELETE CASCADE,
+    turn_no integer NOT NULL CHECK (turn_no > 0),
+    user_message text NOT NULL,
+    assistant_reply text NOT NULL,
+    created_at timestamptz DEFAULT now(),
+    PRIMARY KEY (page_id,turn_no)
 );
 
 CREATE TABLE IF NOT EXISTS confluence_studio.user_activity (
     request_id uuid PRIMARY KEY,
     user_id text NOT NULL,
     action text NOT NULL,
+    event_kind text NOT NULL CHECK (event_kind IN ('방문','작업')),
     started_at timestamptz NOT NULL,
     duration_ms bigint NOT NULL,
     http_status integer NOT NULL,
     outcome text NOT NULL
 );
-CREATE INDEX IF NOT EXISTS user_activity_time ON confluence_studio.user_activity (started_at,action);
-CREATE INDEX IF NOT EXISTS user_activity_user_time ON confluence_studio.user_activity (user_id,started_at);
+CREATE INDEX IF NOT EXISTS activity_area_time ON confluence_studio.user_activity (started_at,action);
+CREATE INDEX IF NOT EXISTS activity_owner_time ON confluence_studio.user_activity (user_id,started_at);
 
 CREATE TABLE IF NOT EXISTS confluence_studio.llm_token_usage (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

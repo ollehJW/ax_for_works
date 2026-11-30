@@ -1,17 +1,31 @@
 import asyncio
 import logging
 from contextvars import ContextVar
-from datetime import datetime, timezone
+from datetime import datetime
 from time import monotonic
 from uuid import uuid4
 
 from psycopg import Error
 from starlette.concurrency import run_in_threadpool
 
-from .db import database
+from .db import STUDIO_TIMEZONE, database
 
 active = ContextVar('studio_activity', default=None)
 logger = logging.getLogger(__name__)
+
+
+VIEW_AREAS = {'compose': '페이지 작성', 'templates': '템플릿 관리',
+              'marketplace': '마켓플레이스', 'history': '작업 기록'}
+# Count explicit user operations. Preview rendering, automatic saves, and list refreshes are support requests.
+WORK_AREAS = {
+    'POST /api/draft': '페이지 작성', 'POST /api/draft/revise': '페이지 작성',
+    'POST /api/draft/publish': '페이지 작성', 'POST /api/draft/history/publish': '페이지 작성',
+    'POST /api/templates/extract': '템플릿 관리', 'POST /api/templates/save': '템플릿 관리',
+    'POST /api/templates/rename': '템플릿 관리', 'POST /api/templates/delete': '템플릿 관리',
+    'POST /api/marketplace/share': '마켓플레이스', 'POST /api/marketplace/withdraw': '마켓플레이스',
+    'POST /api/marketplace/copy': '마켓플레이스',
+    'POST /api/connection': '연결 관리', 'POST /api/spaces': '스페이스 관리',
+}
 
 
 def write(sql, params):
@@ -29,9 +43,9 @@ class ActivityMiddleware:
     async def __call__(self, scope, receive, send):
         if scope['type'] != 'http' or scope['path'] == '/api/health':
             return await self.app(scope, receive, send)
-        started = datetime.now(timezone.utc)
+        started = datetime.now(STUDIO_TIMEZONE)
         clock = monotonic()
-        event = {'id':uuid4(), 'action':scope['method'] + ' ' + scope['path'], 'failed':False}
+        event = {'id':uuid4(), 'action':WORK_AREAS.get(scope['method'] + ' ' + scope['path']), 'kind':'작업', 'failed':False}
         scope.setdefault('state', {})['activity'] = event
         token = active.set(event)
         status = 500
@@ -48,19 +62,19 @@ class ActivityMiddleware:
             await self.app(scope, receive, measured_send)
         finally:
             active.reset(token)
-            if event.get('user'):
+            if event.get('user') and event.get('action'):
                 outcome = 'error' if status >= 400 or event['failed'] else 'success' if finished else 'interrupted'
                 await run_in_threadpool(write, """INSERT INTO confluence_studio.user_activity
-                    (request_id,user_id,action,started_at,duration_ms,http_status,outcome)
-                    VALUES (%s,%s,%s,%s,%s,%s,%s)""",
-                    (event['id'],event['user'],event['action'],started,round((monotonic()-clock)*1000),status,outcome))
+                    (request_id,user_id,action,event_kind,started_at,duration_ms,http_status,outcome)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
+                    (event['id'],event['user'],event['action'],event['kind'],started,round((monotonic()-clock)*1000),status,outcome))
 
 
 async def measured_completion(client, **kwargs):
     event = active.get()
     if not event or not event.get('user'):
         return await client.chat.completions.create(**kwargs)
-    started = datetime.now(timezone.utc)
+    started = datetime.now(STUDIO_TIMEZONE)
     response = None
     outcome = 'error'
     try:

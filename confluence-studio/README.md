@@ -25,3 +25,11 @@
 ## 템플릿 관리
 
 연결된 Confluence 페이지의 URL을 입력하면 개인 토큰으로 원본의 정적 본문을 미리 본다. 추출할 때 같은 버전인지 확인하고, 본문 값과 첨부 이름을 제거한 구조를 모델에 전달한다. 템플릿 관리에는 용도, 순서별 섹션과 입력 지침, 서식 규칙이 표시된다. 템플릿은 플랫폼 사용자 및 연결된 Confluence 계정별로 저장하며 추출 결과를 확인한 뒤 템플릿 저장에서 이름을 입력해 저장한다. 같은 원본을 다시 저장하면 해당 양식을 갱신한다. 페이지 작성에서 템플릿을 고르면 새로운 자료를 이 구조에 맞춰 작성하며 자료가 없으면 채울 자리만 포함한 초안을 만든다.
+
+## 운영 집계와 페이지 기록
+
+Studio의 DB 세션과 API는 한국 시간대(`Asia/Seoul`)를 사용한다. 시간 컬럼은 PostgreSQL의 `timestamptz`로 관리한다. 외부 집계 도구에서도 일자별 집계 시 `Asia/Seoul`을 지정한다.
+
+`user_activity.action`은 기능 영역이고, `event_kind`는 메뉴 방문 또는 사용자 작업이다. 방문 수는 `event_kind='방문'`, 작업 요청 수는 `event_kind='작업'`으로 집계하고 성공 건수에는 `outcome='success'`를 적용한다. 자동 저장과 미리보기 렌더링은 집계에서 제외한다.
+
+`write_pages.page_id`는 초안부터 발행까지 유지되는 UUID다. 발행된 Confluence 페이지 번호는 `confluence_page_id`에서 확인한다. 수정 대화는 `modification_chats`에서 같은 `page_id`로 조회하고 `turn_no`로 정렬한다. 기존 작업 기록을 사용하던 설치는 백엔드 중지 후 서비스 환경에서 `python -m backend.migrations.page_activity`를 실행하고 재시작한다.
