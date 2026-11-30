@@ -19,13 +19,14 @@ def share(body: TemplateReference, user=Depends(account)):
             (user_id, confluence_user_key, source_id, blueprint, publisher_name, publisher_position, publisher_team)
             SELECT t.user_id,t.confluence_user_key,t.page_id,t.blueprint,
                    coalesce(nullif(i.name,''),u.full_name),coalesce(nullif(i.ex_pos_name,''),u.fallback_position,''),
-                   coalesce(nullif(btrim(d.dept_name),''),nullif(btrim(i.dept_name),''),u.legacy_team_name,'')
+                   coalesce(nullif(btrim(i.ex_eng_dept_name),''),nullif(btrim(d.dept_name),''),
+                            nullif(btrim(i.dept_name),''),u.legacy_team_name,'')
               FROM confluence_studio.templates t
               JOIN confluence_studio.connections c USING(user_id,confluence_user_key)
               JOIN platform.users u USING(user_id)
               JOIN platform.accounts a USING(user_id)
               LEFT JOIN wia_platform.departments_org d ON d.dept_id=u.team_id
-              LEFT JOIN LATERAL (SELECT name,ex_pos_name,dept_name FROM wia_platform.users_info
+              LEFT JOIN LATERAL (SELECT name,ex_pos_name,ex_eng_dept_name,dept_name FROM wia_platform.users_info
                    WHERE emp_no=a.hr_emp_no OR loginid=a.employee_id
                    ORDER BY (emp_no=a.hr_emp_no) DESC NULLS LAST LIMIT 1) i ON true
              WHERE t.user_id=%s AND t.page_id=%s
