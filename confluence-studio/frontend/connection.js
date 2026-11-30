@@ -518,9 +518,6 @@ function syncWritingMode() {
   const picker = el('draft-template');
   const hasTemplates = Array.from(picker.options).some(option => option.value);
   picker.disabled = !hasTemplates;
-  picker.size = Math.min(6, Math.max(2, picker.options.length - 1));
-  el('template-choice').textContent = picker.selectedOptions[0]?.textContent || '템플릿을 선택하세요';
-  if (!hasTemplates || el('template-field').hidden) el('template-picker').open = false;
   el('template-picker').hidden = !hasTemplates;
   el('template-empty').hidden = hasTemplates;
   const enabled = el('use-prompt').checked;
@@ -528,24 +525,19 @@ function syncWritingMode() {
   el('draft-request').disabled = !enabled;
   updatePublish();
 }
-el('draft-template').addEventListener('change', syncWritingMode);
-const templatePicker = el('template-picker');
-function closeTemplatePicker() {
-  templatePicker.open = false;
-  templatePicker.querySelector('summary').focus();
+function makeTemplateListRoom(event) {
+  const picker = event.currentTarget;
+  requestAnimationFrame(() => {
+    if (!picker.matches(':open')) return;
+    const listHeight = Math.min(262, innerHeight * 0.45, picker.options.length * 42 + 10);
+    if (innerHeight - picker.getBoundingClientRect().bottom < listHeight + 5) {
+      picker.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+  });
 }
-el('draft-template').addEventListener('click', event => {
-  if (event.target.tagName === 'OPTION') closeTemplatePicker();
-});
-templatePicker.addEventListener('keydown', event => {
-  if (templatePicker.open && (event.key === 'Escape' || (event.key === 'Enter' && event.target === el('draft-template')))) {
-    event.preventDefault();
-    closeTemplatePicker();
-  }
-});
-document.addEventListener('pointerdown', event => {
-  if (templatePicker.open && !templatePicker.contains(event.target)) templatePicker.open = false;
-});
+el('draft-template').addEventListener('pointerdown', makeTemplateListRoom);
+el('draft-template').addEventListener('keydown', makeTemplateListRoom);
+el('draft-template').addEventListener('change', updatePublish);
 document.querySelector('.writing-modes').addEventListener('change', syncWritingMode);
 
 function resetChat() {
