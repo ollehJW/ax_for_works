@@ -554,3 +554,10 @@ button:focus-visible { outline: 3px solid #5689ca; outline-offset: 2px; }
 #market-detail-tools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-bottom: 14px; padding: 14px 20px; }
 #market-detail-tools a { color: #395e89; font-size: 14px; text-decoration: none; }
 #market-detail-status { width: 100%; margin: 0; color: #526983; font-size: 13px; }
+
+.market-filters { display: flex; align-items: center; gap: 10px; }
+.market-filters h2 { margin: 0 auto 0 0; }
+.market-filters input, .market-filters select { padding: 8px 12px; border: 1px solid #cbd8e7; border-radius: 8px; background: white; color: #304d6b; font: inherit; font-size: 14px; }
+.market-filters input { width: min(330px, 48%); }
+.market-byline > div { display: flex; align-items: baseline; flex-wrap: wrap; }
+.market-count { margin-left: auto; color: #365e8a; font-weight: 600; }

@@ -48,6 +48,7 @@ def listings(user=Depends(account)):
         return db.execute("""SELECT m.id, m.blueprint->>'name' AS name, m.blueprint->>'purpose' AS purpose,
             jsonb_path_query_array(m.blueprint, '$.layout[0 to 3]') AS layout,
             jsonb_path_query_array(m.blueprint, '$.sections[0 to 1]') AS sections,
+            (SELECT count(*) FROM confluence_studio.marketplace_imports i WHERE i.listing_id=m.id) AS share_count,
             m.publisher_name,m.publisher_position,m.publisher_team,m.published_at,m.user_id=%s AS mine
             FROM confluence_studio.marketplace_templates m ORDER BY m.published_at DESC,m.id DESC""",
             (user,)).fetchall()
@@ -90,6 +91,9 @@ def copy_template(body: TemplateCopy, user=Depends(account)):
             FROM confluence_studio.connections c CROSS JOIN confluence_studio.marketplace_templates m
             WHERE c.user_id=%s AND m.id=%s AND m.user_id<>c.user_id
             ON CONFLICT DO NOTHING RETURNING page_id,blueprint""",(name,user,body.id)).fetchone()
+        if row:
+            db.execute("""INSERT INTO confluence_studio.marketplace_imports (listing_id,user_id)
+                VALUES (%s,%s) ON CONFLICT DO NOTHING""",(body.id,user))
     if not row:
         raise HTTPException(409, '이미 추가했거나 현재 추가할 수 없는 템플릿입니다.')
     return row

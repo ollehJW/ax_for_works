@@ -32,6 +32,38 @@ export function setupMarketplace(el, goToLogin, drawTemplate, showBlueprint, has
     return [item.publisher_name, item.publisher_position || '직급 미지정', item.publisher_team || '팀 미지정',
       date.format(new Date(item.published_at))].join(' · ');
   }
+  let catalog = [];
+  function renderCatalog() {
+    const words = el('market-query').value.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+    const items = catalog.filter(item => {
+      const text = [item.name, item.purpose, item.publisher_name, item.publisher_position, item.publisher_team]
+        .join(' ').toLocaleLowerCase();
+      return words.every(word => text.includes(word));
+    });
+    // The API returns newest first, so a stable sort retains that order for ties.
+    if (el('market-sort').value === 'popular') items.sort((a,b) => b.share_count - a.share_count);
+    el('market-all').replaceChildren(...items.map(item => {
+      const card = el('market-card-template').content.firstElementChild.cloneNode(true);
+      const title = card.querySelector('.library-link');
+      title.textContent = item.name;
+      title.addEventListener('click', () => { location.hash = 'marketplace/' + item.id; });
+      card.querySelector('.library-copy p').textContent = item.purpose;
+      card.querySelector('.library-paper').append(...drawTemplate({
+        layout: item.layout?.length ? item.layout : null, sections: item.sections || [],
+      }));
+      card.querySelector('.publisher').textContent = item.publisher_name;
+      card.querySelector('.position').textContent = item.publisher_position || '직급 미지정';
+      card.querySelector('.team').textContent = item.publisher_team || '팀 미지정';
+      card.querySelector('.market-count').textContent = '공유 ' + item.share_count + '명';
+      const registered = card.querySelector('time');
+      registered.dateTime = item.published_at;
+      registered.textContent = '등록 ' + date.format(new Date(item.published_at));
+      return card;
+    }));
+    if (!items.length) el('market-all').append(element('p', words.length ? '검색 결과가 없습니다.' : '공유된 템플릿이 없습니다.'));
+  }
+  el('market-query').addEventListener('input', renderCatalog);
+  el('market-sort').addEventListener('change', renderCatalog);
   async function load(notice = '') {
     pageRequest?.abort();
     const request = new AbortController();
@@ -46,28 +78,12 @@ export function setupMarketplace(el, goToLogin, drawTemplate, showBlueprint, has
         const withdraw = button('공유 해지', () => open('withdraw', item));
         withdraw.className = 'withdraw-button';
         withdraw.setAttribute('aria-label', item.name + ' 공유 해지');
-        row.append(button(item.name, () => { location.hash = 'marketplace/' + item.id; }), element('small', metadata(item)), withdraw);
+        row.append(button(item.name, () => { location.hash = 'marketplace/' + item.id; }), element('small', metadata(item) + ' · 공유 ' + item.share_count + '명'), withdraw);
         return row;
       }));
       if (!mine.length) el('market-mine').append(element('li', '등록한 템플릿이 없습니다.'));
-      el('market-all').replaceChildren(...items.map(item => {
-        const card = el('market-card-template').content.firstElementChild.cloneNode(true);
-        const title = card.querySelector('.library-link');
-        title.textContent = item.name;
-        title.addEventListener('click', () => { location.hash = 'marketplace/' + item.id; });
-        card.querySelector('.library-copy p').textContent = item.purpose;
-        card.querySelector('.library-paper').append(...drawTemplate({
-          layout: item.layout?.length ? item.layout : null, sections: item.sections || [],
-        }));
-        card.querySelector('.publisher').textContent = item.publisher_name;
-        card.querySelector('.position').textContent = item.publisher_position || '직급 미지정';
-        card.querySelector('.team').textContent = item.publisher_team || '팀 미지정';
-        const registered = card.querySelector('time');
-        registered.dateTime = item.published_at;
-        registered.textContent = '등록 ' + date.format(new Date(item.published_at));
-        return card;
-      }));
-      if (!items.length) el('market-all').append(element('p', '공유된 템플릿이 없습니다.'));
+      catalog = items;
+      renderCatalog();
       el('market-status').textContent = notice;
     } catch (error) {
       if (!request.signal.aborted) el('market-status').replaceChildren(error.message, button('다시 시도', () => load()));
@@ -184,6 +200,7 @@ export function setupMarketplace(el, goToLogin, drawTemplate, showBlueprint, has
       dialogRequest?.abort();
       if (dialog.open) dialog.close();
       if (copyDialog.open) copyDialog.close();
+      catalog = [];
       el('market-mine').replaceChildren();
       el('market-all').replaceChildren();
       if (hash === '#marketplace') load();

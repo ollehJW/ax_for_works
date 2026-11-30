@@ -274,7 +274,7 @@
               <div class="library-cover" aria-hidden="true"><div class="library-paper"></div></div>
               <div class="library-copy"><button type="button" class="library-link"></button><p></p></div>
               <footer class="market-byline">
-                <div><strong class="publisher"></strong><span class="position"></span></div>
+                <div><strong class="publisher"></strong><span class="position"></span><span class="market-count" title="내 템플릿에 추가한 사용자 수"></span></div>
                 <span class="team"></span><time></time>
               </footer>
             </article>
@@ -356,7 +356,10 @@
           <header class="compose-heading"><div class="compose-heading-copy"><span lang="en">CONFLUENCE STUDIO</span><h1 id="market-title">마켓플레이스</h1></div></header>
           <p id="market-status" role="status"></p>
           <section class="template-card"><h2>내가 등록한 템플릿</h2><ul id="market-mine"></ul></section>
-          <section class="template-card" id="market-catalog"><h2>전체 템플릿</h2><div id="market-all"></div></section>
+          <section class="template-card" id="market-catalog"><header class="market-filters"><h2>전체 템플릿</h2>
+            <input type="search" id="market-query" placeholder="템플릿 이름, 설명, 등록자, 팀 검색" aria-label="템플릿 검색">
+            <select id="market-sort" aria-label="템플릿 정렬"><option value="latest">최신순</option><option value="popular">인기순</option></select>
+          </header><div id="market-all"></div></section>
         </section>
         <dialog id="market-copy-dialog" aria-labelledby="market-copy-title">
           <h2 id="market-copy-title">내 템플릿에 추가</h2>

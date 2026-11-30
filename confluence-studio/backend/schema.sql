@@ -38,3 +38,15 @@ CREATE TABLE IF NOT EXISTS confluence_studio.marketplace_templates (
     published_at timestamptz NOT NULL DEFAULT now(),
     UNIQUE (user_id, confluence_user_key, source_id)
 );
+
+CREATE TABLE IF NOT EXISTS confluence_studio.marketplace_imports (
+    listing_id bigint NOT NULL REFERENCES confluence_studio.marketplace_templates(id) ON DELETE CASCADE,
+    user_id text NOT NULL REFERENCES platform.users(user_id) ON DELETE CASCADE,
+    PRIMARY KEY (listing_id, user_id)
+);
+
+INSERT INTO confluence_studio.marketplace_imports (listing_id,user_id)
+SELECT m.id,t.user_id FROM confluence_studio.marketplace_templates m
+JOIN confluence_studio.templates t ON t.page_id='m' || m.id::text
+WHERE t.user_id<>m.user_id
+ON CONFLICT DO NOTHING;
