@@ -35,7 +35,7 @@ function screen(state, result = {}) {
   if (el('space-dialog').open) el('space-dialog').close();
   templateLibrary.reset(connected ? result.templates || [] : []);
   resetDraft();
-  resetEdit();
+  pageEditor.reset();
   lastView = '';
   if (connected) {
     showWorkspacePage();
@@ -910,12 +910,13 @@ el('publish-draft').addEventListener('click', async () => {
   }
 });
 
-async function openWork(id) {
+async function openWork(id, kind = 'create') {
   if (publishing || generation || revision) return;
   const load = ++historyLoad;
   try {
-    const row = await draftPost('/history/get', { page_id: id });
+    const row = await draftPost('/history/get', { page_id: id, kind });
     if (load !== historyLoad || location.hash !== '#history') return;
+    if (kind === 'edit') { await pageEditor.resume(row); return; }
     resetDraft();
     clearSources();
     renderSpacePicker();
@@ -943,24 +944,25 @@ async function openWork(id) {
 const historyRemoveDialog = el('history-remove-dialog');
 let removeTarget;
 function confirmRemoval(row) {
-  removeTarget = row.page_id;
+  removeTarget = row;
   const title = row.title || '제목 없는 초안';
   el('history-remove-message').textContent = row.published
     ? '「' + title + '」의 작업 기록을 제거할까요? 발행한 Confluence 페이지는 유지됩니다.'
-    : '「' + title + '」 초안과 수정 대화를 제거할까요?';
+    : '「' + title + '」의 작업 기록과 수정 대화를 제거할까요?';
   el('history-remove-error').textContent = '';
   historyRemoveDialog.showModal();
 }
 el('history-remove-cancel').addEventListener('click', () => historyRemoveDialog.close());
 historyRemoveDialog.addEventListener('cancel', event => { if (el('history-remove-confirm').disabled) event.preventDefault(); });
 el('history-remove-confirm').addEventListener('click', async () => {
-  const id = removeTarget;
+  const {page_id: id, kind} = removeTarget;
   const button = el('history-remove-confirm');
   if (button.disabled) return;
   button.disabled = el('history-remove-cancel').disabled = true;
   try {
-    await draftPost('/history/remove', { page_id: id });
-    if (activeWork?.id === id) { resetDraft(); clearSources(); renderSpacePicker(); }
+    await draftPost('/history/remove', { page_id: id, kind });
+    if (kind === 'edit') pageEditor.forget(id);
+    if (kind !== 'edit' && activeWork?.id === id) { resetDraft(); clearSources(); renderSpacePicker(); }
     historyRemoveDialog.close();
     await loadWorkHistory();
   } catch (error) {
@@ -998,6 +1000,7 @@ async function loadWorkHistory() {
   try {
     if (titleSaveTimer) await saveWork();
     await activeWork?.saving;
+    await pageEditor.flush();
     const rows = await draftPost('/history/list', {});
     if (load !== historyLoad || location.hash !== '#history') return;
     for (const row of rows) {
@@ -1005,10 +1008,14 @@ async function loadWorkHistory() {
       const title = document.createElement('strong');
       title.textContent = row.title || '제목 없는 초안';
       const meta = document.createElement('small');
-      meta.textContent = [row.space_name, (row.published ? '발행 ' : '수정 ') + workDate.format(new Date(row.updated_at))].filter(Boolean).join(' · ');
-      const open = historyAction(row.published ? '발행 명세 보기' : '이어서 작성',
+      meta.textContent = [row.kind === 'edit' ? '페이지 편집' : '페이지 작성', row.space_name, (row.published ? '완료 ' : '수정 ') + workDate.format(new Date(row.updated_at))].filter(Boolean).join(' · ');
+      const edit = row.kind === 'edit';
+      const open = historyAction(row.published ? (edit ? '편집한 페이지 열기' : '발행 명세 보기') : '이어서 작업',
         row.published ? 'M5 3h10l4 4v14H5z M14 3v5h5 M8 12h8 M8 16h6'
-          : 'm15 5 4 4 M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z', () => openWork(row.page_id));
+          : 'm15 5 4 4 M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z', () => {
+            if (edit && row.published) window.open(row.url, '_blank', 'noopener,noreferrer');
+            else openWork(row.page_id, row.kind);
+          });
       const remove = historyAction('작업 기록 제거', 'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7m4-7v7',
         () => confirmRemoval(row));
       remove.classList.add('history-remove');
@@ -1023,8 +1030,8 @@ async function loadWorkHistory() {
       (row.published ? completed : drafts).append(li);
     }
     for (const [list, count, message] of [
-      [drafts, el('drafts-count'), '저장된 초안이 없습니다.'],
-      [completed, el('published-count'), '발행한 페이지가 없습니다.'],
+      [drafts, el('drafts-count'), '미완료 작업이 없습니다.'],
+      [completed, el('published-count'), '완료한 작업이 없습니다.'],
     ]) {
       count.textContent = list.childElementCount + '건';
       if (!list.childElementCount) {
@@ -1040,4 +1047,4 @@ async function loadWorkHistory() {
 
 const templateLibrary = setupTemplates(el, syncWritingMode, goToLogin);
 
-const resetEdit = setupPageEdit(el, studioPost);
+const pageEditor = setupPageEdit(el, studioPost);

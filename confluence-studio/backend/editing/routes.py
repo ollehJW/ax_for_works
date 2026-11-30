@@ -145,6 +145,17 @@ def load(body: PageInput, token=Depends(connected_token)):
             'storage': storage, 'view': render(token, page['id'], doc, storage)}
 
 
+@router.post('/resume')
+def resume(body: Edit, token=Depends(connected_token)):
+    latest = fetch_page(token, f'/rest/api/content/{body.page_id}?expand={EXPAND}')
+    if latest['version']['number'] != body.version:
+        raise HTTPException(409, '원본 페이지 버전이 변경되었습니다. 최신 페이지를 새로 불러와 주세요.')
+    doc = Document(latest['body']['storage']['value'])
+    return {'view': render(token, body.page_id, doc, body.storage),
+            'original_title': latest['title'], 'original_storage': fragment(doc.root),
+            'url': base() + '/pages/viewpage.action?pageId=' + body.page_id}
+
+
 @router.post('/revise')
 async def revise(body: Revision, token=Depends(connected_token)):
     async def revision():
@@ -163,7 +174,6 @@ async def revise(body: Revision, token=Depends(connected_token)):
     return stream_completion(revision)
 
 
-@router.post('/save')
 def save(body: Edit, token=Depends(connected_token)):
     if not body.title.strip():
         raise HTTPException(422, '페이지 제목을 입력해 주세요.')

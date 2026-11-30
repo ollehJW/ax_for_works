@@ -274,7 +274,6 @@
           <form id="edit-load" class="template-card">
             <label for="edit-url">Confluence 페이지 URL</label>
             <div><input id="edit-url" type="url" required maxlength="2048" placeholder="https://confluence.hmg-corp.io/…"><button class="primary">불러오기</button></div>
-            <p id="edit-source" hidden></p>
             <p id="edit-load-status" role="status"></p>
           </form>
           <div id="edit-review" hidden>
@@ -308,11 +307,11 @@
           <p id="history-status" role="status"></p>
           <div class="history-columns">
             <section class="history-group" aria-labelledby="drafts-heading">
-              <header><h2 id="drafts-heading">미발행 초안</h2><span id="drafts-count"></span></header>
+              <header><h2 id="drafts-heading">미완료</h2><span id="drafts-count"></span></header>
               <ul id="history-drafts"></ul>
             </section>
             <section class="history-group history-completed" aria-labelledby="published-heading">
-              <header><h2 id="published-heading">발행한 페이지</h2><span id="published-count"></span></header>
+              <header><h2 id="published-heading">완료</h2><span id="published-count"></span></header>
               <ul id="history-published"></ul>
             </section>
           </div>
@@ -379,9 +378,9 @@
             </form>
           </dialog>
           <div id="template-workbench" hidden>
-            <div id="market-detail-tools" class="template-card" hidden>
-              <a href="#marketplace">← 마켓플레이스</a>
-              <button type="button" id="market-copy" class="primary" hidden>내 템플릿에 추가</button>
+            <div id="market-detail-tools" hidden>
+              <a href="#marketplace"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m9 4-6 6 6 6M4 10h13"/></svg>마켓플레이스로 돌아가기</a>
+              <button type="button" id="market-copy" class="primary" hidden><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg><span>내 템플릿에 추가</span></button>
               <p id="market-detail-status" role="status"></p>
             </div>
             <section id="template-entry" class="template-card">

@@ -10,7 +10,7 @@ from .authoring.routes import router as authoring
 from .connections.routes import router as connections
 from .templates.routes import router as templates
 from .editing.routes import router as editing
-from .history.routes import router as history
+from .history.routes import router as history, edit_router as edit_history
 from .marketplace.routes import router as marketplace
 from .spaces.routes import router as spaces
 from .core.activity import ActivityMiddleware, VIEW_AREAS
@@ -63,5 +63,6 @@ app.include_router(templates)
 
 app.include_router(marketplace)
 app.include_router(history)
+app.include_router(edit_history)
 app.include_router(editing)
 app.add_middleware(ActivityMiddleware)

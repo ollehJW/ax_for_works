@@ -123,9 +123,9 @@ export function setupMarketplace(el, goToLogin, drawTemplate, showBlueprint, has
       if (request.signal.aborted) return;
       showBlueprint(item);
       el('templates-title').textContent = item.blueprint.name;
-      detailStatus.textContent = metadata(item);
+      detailStatus.textContent = '';
       const copied = hasTemplate('m' + id);
-      copyButton.textContent = copied ? '내 템플릿에 추가됨' : '내 템플릿에 추가';
+      copyButton.querySelector('span').textContent = copied ? '내 템플릿에 추가됨' : '내 템플릿에 추가';
       copyButton.disabled = copied;
       copyButton.hidden = item.mine;
       copyButton.onclick = () => {

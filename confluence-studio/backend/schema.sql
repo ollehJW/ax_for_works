@@ -72,6 +72,35 @@ CREATE TABLE IF NOT EXISTS confluence_studio.modification_chats (
     PRIMARY KEY (page_id,turn_no)
 );
 
+CREATE TABLE IF NOT EXISTS confluence_studio.edit_pages (
+    page_id uuid PRIMARY KEY,
+    user_id text NOT NULL REFERENCES confluence_studio.connections(user_id) ON DELETE CASCADE,
+    confluence_user_key text NOT NULL,
+    version integer NOT NULL DEFAULT 1,
+    snapshot jsonb NOT NULL,
+    receipt jsonb,
+    confluence_page_id text GENERATED ALWAYS AS (snapshot->>'target_id') STORED NOT NULL,
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS edit_pages_owner_time ON confluence_studio.edit_pages (user_id,confluence_user_key,updated_at DESC);
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT FROM information_schema.columns WHERE table_schema='confluence_studio'
+                   AND table_name='modification_chats' AND column_name='edit_page_id') THEN
+        ALTER TABLE confluence_studio.modification_chats
+            DROP CONSTRAINT modification_chats_pkey,
+            ADD COLUMN chat_id bigint GENERATED ALWAYS AS IDENTITY,
+            ADD COLUMN edit_page_id uuid REFERENCES confluence_studio.edit_pages(page_id) ON DELETE CASCADE;
+        ALTER TABLE confluence_studio.modification_chats
+            ALTER COLUMN page_id DROP NOT NULL,
+            ADD PRIMARY KEY (chat_id),
+            ADD UNIQUE (page_id, turn_no),
+            ADD UNIQUE (edit_page_id, turn_no),
+            ADD CHECK (num_nonnulls(page_id, edit_page_id) = 1);
+    END IF;
+END $$;
+
 CREATE TABLE IF NOT EXISTS confluence_studio.user_activity (
     request_id uuid PRIMARY KEY,
     user_id text NOT NULL,

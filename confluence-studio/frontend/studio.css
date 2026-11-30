@@ -572,8 +572,13 @@ button:focus-visible { outline: 3px solid #5689ca; outline-offset: 2px; }
 }
 #market-dialog[data-action="withdraw"] #market-confirm:hover { background: #f7e4e0; }
 
-#market-detail-tools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-bottom: 14px; padding: 14px 20px; }
-#market-detail-tools a { color: #395e89; font-size: 14px; text-decoration: none; }
+#market-detail-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 18px; }
+#market-detail-tools :is(a, button) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; width: auto; margin: 0; padding: 8px 15px; border: 1px solid #c9d7e8; border-radius: 10px; line-height: 1.4; font-family: inherit; font-size: 14px; font-weight: 600; text-decoration: none; }
+#market-detail-tools a { color: #365678; background: white; }
+#market-detail-tools a:hover { background: #edf3fa; }
+#market-detail-tools #market-copy { border-color: transparent; }
+#market-detail-tools svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#market-detail-status:empty { display: none; }
 #market-detail-status { width: 100%; margin: 0; color: #526983; font-size: 13px; }
 
 .market-filters { display: flex; align-items: center; gap: 10px; }
@@ -632,5 +637,5 @@ button:focus-visible { outline: 3px solid #5689ca; outline-offset: 2px; }
 #edit-load label { display: block; margin-bottom: 8px; font-weight: 650; }
 #edit-load > div { display: flex; gap: 10px; }
 #edit-url { flex: 1; min-width: 0; border: 1px solid #c3d3e5; border-radius: 8px; padding: 10px 12px; font: inherit; }
-#edit-source, #edit-load-status, #edit-status { color: #526983; font-size: 13px; }
+#edit-load-status, #edit-status { color: #526983; font-size: 13px; }
 #edit-load-status:empty, #edit-status:empty { display: none; }

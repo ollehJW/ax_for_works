@@ -33,3 +33,5 @@ Studio의 DB 세션과 API는 한국 시간대(`Asia/Seoul`)를 사용한다. �
 `user_activity.action`은 기능 영역이고, `event_kind`는 메뉴 방문 또는 사용자 작업이다. 방문 수는 `event_kind='방문'`, 작업 요청 수는 `event_kind='작업'`으로 집계하고 성공 건수에는 `outcome='success'`를 적용한다. 자동 저장과 미리보기 렌더링은 집계에서 제외한다.
 
 `write_pages.page_id`는 초안부터 발행까지 유지되는 UUID다. 발행된 Confluence 페이지 번호는 `confluence_page_id`에서 확인한다. 수정 대화는 `modification_chats`에서 같은 `page_id`로 조회하고 `turn_no`로 정렬한다. 기존 작업 기록을 사용하던 설치는 백엔드 중지 후 서비스 환경에서 `python -m backend.migrations.page_activity`를 실행하고 재시작한다.
+
+페이지 편집 작업은 `edit_pages`에 저장한다. `modification_chats.page_id`는 작성 작업, `edit_page_id`는 편집 작업을 참조하며 한 대화에는 둘 중 하나만 설정된다. 기존 설치에 `backend/schema.sql`을 적용하면 작성 기록과 대화를 유지하면서 편집 기록 스키마가 추가된다.

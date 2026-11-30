@@ -4,7 +4,40 @@ export function setupPageEdit(el, post) {
   let page = null;
   let saved = null;
   let history = [];
+  let work = null;
+  let timer = null;
   let pending = null;
+
+  function createWork(id = crypto.randomUUID(), version = 0) {
+    return {id, version, queue: Promise.resolve(), dirty: false};
+  }
+
+  function changed() {
+    work ??= createWork();
+    work.dirty = true;
+    clearTimeout(timer);
+    timer = setTimeout(() => flush().catch(error => { el('edit-status').textContent = error.message; }), 450);
+  }
+
+  function flush() {
+    clearTimeout(timer);
+    timer = null;
+    const current = work;
+    if (!current?.dirty) return current?.queue || Promise.resolve();
+    const snapshot = {kind: 'edit', target_id: page.page_id, target_version: page.version,
+      title: el('edit-title').value, storage: page.storage, chat: history.slice()};
+    current.dirty = false;
+    const save = async () => {
+      const result = await post('/draft/history/save', {page_id: current.id, kind: 'edit',
+        version: current.version, snapshot});
+      current.version = result.version;
+    };
+    current.queue = current.queue.catch(() => {}).then(save).catch(error => {
+      current.dirty = true;
+      throw error;
+    });
+    return current.queue;
+  }
   let busy = false;
 
   function sync() {
@@ -22,11 +55,10 @@ export function setupPageEdit(el, post) {
   function display(result) {
     page = {page_id: result.page_id, version: result.version, storage: result.storage};
     el('edit-title').value = result.title;
-    el('edit-source').hidden = false;
-    el('edit-source').textContent = '편집 중 · ' + saved.title + ' · 버전 ' + result.version;
     el('edit-content').innerHTML = result.view;
     enableDraftEditing(el('edit-content'), page.storage, storage => {
       page.storage = storage;
+      changed();
       el('edit-status').textContent = '';
       sync();
     });
@@ -58,9 +90,11 @@ export function setupPageEdit(el, post) {
     if (sync() && !window.confirm('저장하지 않은 변경사항이 있습니다. 페이지를 다시 불러올까요?')) return;
     const status = el('edit-load-status');
     run(status, '페이지를 불러오는 중입니다.', async signal => {
+      await flush();
       const result = await post('/edit/load', {url: el('edit-url').value.trim()}, signal);
       saved = {storage: result.storage, title: result.title};
       display(result);
+      work = null;
       history = [];
       el('edit-log').replaceChildren();
       el('edit-message').value = '';
@@ -80,7 +114,7 @@ export function setupPageEdit(el, post) {
   }
 
   el('edit-message').addEventListener('input', sync);
-  el('edit-title').addEventListener('input', () => { el('edit-status').textContent = ''; sync(); });
+  el('edit-title').addEventListener('input', () => { changed(); el('edit-status').textContent = ''; sync(); });
   el('edit-message').addEventListener('keydown', event => {
     if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) return;
     event.preventDefault();
@@ -96,12 +130,14 @@ export function setupPageEdit(el, post) {
       typing.setAttribute('aria-label', '답변 생성 중');
       typing.append(...Array.from({length: 3}, () => document.createElement('span')));
       try {
-        const result = await post('/edit/revise', {...page, title: el('edit-title').value, message, history}, signal);
+        const result = await post('/edit/revise', {...page, title: el('edit-title').value, message, history: history.slice(-10)}, signal);
         display({...page, ...result});
-        history = [...history, {message, reply: result.reply.slice(0, 4000)}].slice(-10);
+        history.push({message, reply: result.reply.slice(0, 4000)});
+        changed();
         el('edit-message').value = '';
         el('edit-status').textContent = '';
         bubble(result.reply, 'chat-agent');
+        await flush().catch(error => { el('edit-status').textContent = error.message; });
       } catch (error) {
         user.remove();
         throw error;
@@ -115,7 +151,11 @@ export function setupPageEdit(el, post) {
     const status = el('edit-status');
     run(status, 'Confluence에 변경사항을 저장하고 있습니다.', async signal => {
       const title = el('edit-title').value.trim();
-      const result = await post('/edit/save', {...page, title}, signal);
+      await flush();
+      const result = await post('/draft/history/publish', {kind: 'edit', page_id: work.id, version: work.version}, signal);
+      work = null;
+      history = [];
+      el('edit-log').replaceChildren();
       const notice = '변경사항을 저장했습니다. 버전 ' + result.version;
       saved = {storage: page.storage, title};
       el('edit-title').value = title;
@@ -132,7 +172,35 @@ export function setupPageEdit(el, post) {
     });
   });
 
-  return () => {
+  el('edit-review').addEventListener('focusout', () => {
+    if (timer) flush().catch(error => { el('edit-status').textContent = error.message; });
+  });
+
+  async function resume(row) {
+    if (busy) throw new Error('진행 중인 페이지 편집 요청이 있습니다.');
+    await flush();
+    const data = row.snapshot;
+    const body = {page_id: data.target_id, version: data.target_version, title: data.title, storage: data.storage};
+    const result = await post('/edit/resume', {...body, title: body.title || '제목 없는 페이지'});
+    if (location.hash !== '#history') return;
+    saved = {storage: result.original_storage, title: result.original_title};
+    work = createWork(row.page_id, row.version);
+    history = data.chat || [];
+    el('edit-url').value = result.url;
+    el('edit-log').replaceChildren();
+    el('edit-message').value = '';
+    el('edit-load-status').textContent = '';
+    el('edit-chat-status').textContent = '';
+    el('edit-status').textContent = '';
+    display({...body, view: result.view});
+    for (const turn of history) { bubble(turn.message, 'chat-user'); bubble(turn.reply, 'chat-agent'); }
+    sync();
+    location.hash = 'edit';
+  }
+
+  function reset() {
+    clearTimeout(timer);
+    work = null;
     pending?.abort();
     pending = null;
     busy = false;
@@ -141,9 +209,9 @@ export function setupPageEdit(el, post) {
     el('edit-load').reset();
     el('edit-content').replaceChildren();
     el('edit-log').replaceChildren();
-    el('edit-source').hidden = true;
     el('edit-review').hidden = true;
     el('edit-load-status').textContent = '';
     sync();
-  };
+  }
+  return {reset, resume, flush, forget(id) { if (work?.id === id) reset(); }};
 }
