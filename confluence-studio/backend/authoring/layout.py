@@ -31,6 +31,17 @@ def standalone_object(node):
     )
 
 
+def is_formula_block(node):
+    if node.tag == 'p' and len(node) == 1 and standalone_object(node):
+        node = node[0]
+    if node.tag == 'code':
+        return (node.text or '').startswith('latex:')
+    if node.tag == f'{{{AC}}}image':
+        attachment = node.find(f'{{{RI}}}attachment')
+        return attachment is not None and attachment.get(f'{{{RI}}}filename', '').startswith('math-')
+    return False
+
+
 def space_blocks(root, keep_existing_gaps):
     # Normalize document-level spacing, including gaps left by older drafts.
     if not keep_existing_gaps:
@@ -48,6 +59,8 @@ def space_blocks(root, keep_existing_gaps):
         if previous is None or spacer(previous) or spacer(node):
             continue
         starts_prose = node.tag == 'p' and not standalone_object(node) and ''.join(node.itertext()).strip()
+        if starts_prose and ''.join(node.itertext()).lstrip().startswith('기호 설명:') and is_formula_block(previous):
+            continue
         after_object = standalone_object(previous) and (starts_prose or standalone_object(node))
         if node.tag in {'h1', 'h2'} or after_object:
             node.addprevious(etree.fromstring(b'<p><br/></p>'))

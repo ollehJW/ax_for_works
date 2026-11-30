@@ -75,3 +75,10 @@ class DraftLayoutTests(unittest.TestCase):
             self.assertEqual(prepare_layout(source, set()), (expected, []))
         self.assertEqual(prepare_layout(expected, set()), (expected, []))
         self.assertEqual(prepare_layout(expected, set(), keep_existing_gaps=True), (expected, []))
+
+    def test_symbol_definitions_follow_equation_without_spacer(self):
+        equation = '<p><code>latex: r=D/N</code></p>'
+        definitions = '<p>기호 설명: r은 불량률, D는 불량 수량, N은 검사 수량입니다.</p>'
+        prepared, assets = prepare_layout(equation + '<p><br/></p>' + definitions, set())
+        self.assertIn('</ac:image></p>' + definitions, prepared)
+        self.assertEqual(prepare_layout(prepared, {a['name'] for a in assets}), (prepared, []))
