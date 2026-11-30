@@ -36,7 +36,7 @@ createServer(async (request, response) => {
     return;
   }
   const readConnection = path === '/api/connection' && request.method === 'GET';
-  const studioPost = request.method === 'POST' && ['/api/connection', '/api/spaces', '/api/templates/preview', '/api/templates/extract', '/api/templates/save', '/api/templates/rename', '/api/templates/delete', '/api/marketplace/share', '/api/marketplace/list', '/api/marketplace/preview', '/api/marketplace/withdraw', '/api/marketplace/copy', '/api/pages', '/api/draft', '/api/draft/preview', '/api/draft/revise', '/api/draft/publish'].includes(path);
+  const studioPost = request.method === 'POST' && ['/api/activity/view', '/api/connection', '/api/spaces', '/api/templates/preview', '/api/templates/extract', '/api/templates/save', '/api/templates/rename', '/api/templates/delete', '/api/marketplace/share', '/api/marketplace/list', '/api/marketplace/preview', '/api/marketplace/withdraw', '/api/marketplace/copy', '/api/pages', '/api/draft', '/api/draft/preview', '/api/draft/revise', '/api/draft/publish', '/api/draft/history/list', '/api/draft/history/get', '/api/draft/history/save', '/api/draft/history/publish'].includes(path);
   if (readConnection || studioPost) {
     let body;
     if (request.method === 'POST') {
@@ -56,7 +56,7 @@ createServer(async (request, response) => {
       try {
         for await (const chunk of request) {
           size += chunk.length;
-          if (size > (path === '/api/draft/publish' ? 48000000 : path === '/api/draft' ? 11500000 : path === '/api/templates/save' ? 2010000 : ['/api/draft/preview', '/api/draft/revise'].includes(path) ? 900000 : 12000)) {
+          if (size > (['/api/draft/publish','/api/draft/history/save'].includes(path) ? 48000000 : path === '/api/draft' ? 11500000 : path === '/api/templates/save' ? 2010000 : ['/api/draft/preview', '/api/draft/revise'].includes(path) ? 900000 : 12000)) {
             response.writeHead(413).end();
             return;
           }
@@ -73,7 +73,7 @@ createServer(async (request, response) => {
     const upstream = backendRequest({
       host: '127.0.0.1', port: backendPort, path, method: request.method,
       headers: { Cookie: session || '', 'Content-Type': 'application/json', 'X-Studio-Request': '1' },
-      timeout: path === '/api/draft/publish' ? 120000 : (path.startsWith('/api/draft') || path.startsWith('/api/templates')) ? 30000 : 12000,
+      timeout: ['/api/draft/publish','/api/draft/history/publish'].includes(path) ? 120000 : (path.startsWith('/api/draft') || path.startsWith('/api/templates')) ? 30000 : 12000,
     }, reply => {
       response.writeHead(reply.statusCode, { 'Content-Type': reply.headers['content-type'] || 'application/json', 'X-Accel-Buffering': 'no' });
       reply.pipe(response);

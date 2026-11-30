@@ -24,6 +24,8 @@ def account(request: Request):
             (hashlib.sha256(cookie.encode()).hexdigest(), time.time())).fetchone()
     if not row:
         raise HTTPException(401, "AX for Works에 다시 로그인해 주세요.")
+    if activity := getattr(request.state, "activity", None):
+        activity["user"] = row["user_id"]
     if row["must_change_password"]:
         raise HTTPException(403, "AX for Works에서 비밀번호를 먼저 변경해 주세요.")
     return row["user_id"]

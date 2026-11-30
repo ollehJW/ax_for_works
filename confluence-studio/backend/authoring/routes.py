@@ -12,6 +12,7 @@ from openai import OpenAIError
 from starlette.concurrency import run_in_threadpool
 
 from ax_llm_client import create_llm_client, deployment
+from ..core.activity import active, measured_completion
 from ..core.db import database
 from ..core.security import account, decrypt_token
 from ..sources.reader import source_material
@@ -34,7 +35,7 @@ def connected_token(user_id=Depends(account)):
 
 async def complete(prompt, content, schema=SCHEMA):
     async with create_llm_client() as client:
-        answer = await client.chat.completions.create(
+        answer = await measured_completion(client,
             model=deployment(), max_completion_tokens=8000,
             messages=[{'role':'system','content':prompt}, {'role':'user','content':content}],
             response_format={'type':'json_schema','json_schema':{'name':'studio_draft','strict':True,'schema':schema}})
@@ -98,7 +99,11 @@ def stream_completion(completion):
                 await asyncio.wait({task}, timeout=6)
                 if not task.done():
                     yield b' '
-            yield json.dumps(task.result(),ensure_ascii=False).encode()
+            result = task.result()
+            event = active.get()
+            if event and result.get('detail'):
+                event['failed'] = True
+            yield json.dumps(result,ensure_ascii=False).encode()
         finally:
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):

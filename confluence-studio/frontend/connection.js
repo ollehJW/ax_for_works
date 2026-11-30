@@ -26,6 +26,7 @@ function screen(state, result = {}) {
   if (el('space-dialog').open) el('space-dialog').close();
   templateLibrary.reset(connected ? result.templates || [] : []);
   resetDraft();
+  lastView = '';
   if (connected) {
     showWorkspacePage();
     loadPlatformAccount();
@@ -125,17 +126,27 @@ el('space-list').addEventListener('wheel', event => {
   const rowHeight = list.firstElementChild.offsetHeight;
   list.scrollTop = (Math.round(list.scrollTop / rowHeight) + Math.sign(event.deltaY)) * rowHeight;
 }, { passive: false });
+let lastView = '';
 function showWorkspacePage() {
   const templates = /^#templates(?:\/|$)/.test(location.hash);
   templateLibrary.navigate(location.hash);
   const marketDetail = /^#marketplace\/\d+$/.test(location.hash);
   const market = marketDetail || location.hash === '#marketplace';
-  el('compose-page').hidden = templates || market;
+  const history = location.hash === '#history';
+  el('history-page').hidden = !history;
+  if (history) loadWorkHistory();
+  el('compose-page').hidden = templates || market || history;
   el('templates-page').hidden = !templates && !marketDetail;
   el('market-page').hidden = !market || marketDetail;
-  const active = el(market ? 'market-menu' : templates ? 'templates-menu' : 'compose-menu');
-  for (const id of ['compose-menu','templates-menu','market-menu']) el(id).removeAttribute('aria-current');
+  const active = el(history ? 'history-menu' : market ? 'market-menu' : templates ? 'templates-menu' : 'compose-menu');
+  for (const id of ['compose-menu','templates-menu','market-menu','history-menu']) el(id).removeAttribute('aria-current');
   active.setAttribute('aria-current', 'page');
+  const view = history ? 'history' : market ? 'marketplace' : templates ? 'templates' : 'compose';
+  if (view !== lastView) {
+    lastView = view;
+    fetch('./api/activity/view', { method: 'POST', headers: { 'Content-Type':'application/json', 'X-Studio-Request':'1' },
+      body: JSON.stringify({page:view}) }).catch(() => {});
+  }
   el('breadcrumb-menu').textContent = active.textContent;
   document.title = active.textContent + ' · Confluence Studio';
 }
@@ -146,6 +157,9 @@ el('compose-menu').addEventListener('click', () => {
   if (el('compose-page').hidden) location.hash = 'compose';
   else el('workspace-title').focus();
 });
+el('history-menu').addEventListener('click', () => { location.hash = 'history'; });
+el('view-history').addEventListener('click', () => { location.hash = 'history'; });
+el('new-work').addEventListener('click', () => { resetDraft(); clearSources(); renderSpacePicker(); });
 el('market-menu').addEventListener('click', () => { location.hash = 'marketplace'; });
 el('templates-menu').addEventListener('click', () => { location.hash = 'templates'; });
 el('create-template').addEventListener('click', () => {
@@ -482,28 +496,19 @@ function showStep(step) {
     else button.removeAttribute('aria-current');
   });
   if (step === 3) {
-    if (!published) {
-      el('publish-title').textContent = el('draft-title').value.trim();
-      el('publish-space').textContent = el('selected-space-name').textContent;
-      el('publish-parent').textContent = document.querySelector('[name="parent-page"]:checked')?.labels[0]?.textContent || '';
-    }
     el('publish-heading').focus();
   }
 }
 el('step-one').addEventListener('click', () => showStep(1));
 el('step-two').addEventListener('click', () => showStep(2));
 el('step-three').addEventListener('click', () => showStep(3));
-el('review-next').addEventListener('click', () => showStep(3));
-el('back-to-review').addEventListener('click', () => showStep(2));
 function updatePublish() {
   const hasParent = !!document.querySelector('[name="parent-page"]:checked');
   const busy = !!(publishing || generation || revision);
-  el('step-one').disabled = busy;
-  el('step-two').disabled = busy || !draftStorage || !hasParent;
-  const canConfirm = !busy && draftStorage && hasParent && el('draft-title').value.trim();
-  el('step-three').disabled = !canConfirm;
-  el('review-next').disabled = !canConfirm;
-  el('back-to-review').disabled = busy;
+  el('step-one').disabled = busy || published;
+  el('step-two').disabled = published || busy || !draftStorage || !hasParent;
+  const canConfirm = !busy && draftStorage && el('compose-space').value && hasParent && el('draft-title').value.trim();
+  el('step-three').disabled = !published || busy;
   el('compose-setup').disabled = busy;
   el('generate-draft').disabled = busy || (el('template-mode').checked && !el('draft-template').value);
   el('draft-title').disabled = busy || published;
@@ -547,6 +552,9 @@ function resetChat() {
   el('chat-status').textContent = '';
 }
 function resetDraft() {
+  clearTimeout(titleSaveTimer);
+  activeWork = null;
+  el('work-status').textContent = '';
   revision?.abort();
   revision = null;
   resetChat();
@@ -560,6 +568,7 @@ function resetDraft() {
   published = false;
   draftStorage = '';
   el('publish-status').replaceChildren();
+  if (el('draft-progress').open) el('draft-progress').close();
   generation?.abort();
   rendering?.abort();
   generation = rendering = null;
@@ -579,12 +588,13 @@ function filePayload(file) {
     reader.readAsDataURL(file);
   });
 }
-async function draftPost(path, body, signal) {
+async function draftPost(path, body, signal, onResponse) {
   const response = await fetch('./api/draft' + path, {
     method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'X-Studio-Request': '1' },
     body: JSON.stringify(body),
   });
   if (response.status === 401) { goToLogin(); throw new Error('플랫폼 로그인이 필요합니다.'); }
+  if (response.ok && !signal?.aborted) onResponse?.();
   const data = await response.json().catch(() => ({}));
   if (!response.ok || data.detail) throw new Error(data.detail || '요청을 처리하지 못했습니다. 다시 시도해 주세요.');
   return data;
@@ -628,6 +638,7 @@ async function previewDraft(storage = draftStorage, images = draftImages) {
     return false;
   }
 }
+el('draft-progress').addEventListener('cancel', event => event.preventDefault());
 el('generate-draft').addEventListener('click', async () => {
   const instructions = el('use-prompt').checked ? el('draft-request').value.trim() : '';
   const file = sourceFile;
@@ -643,18 +654,31 @@ el('generate-draft').addEventListener('click', async () => {
   updatePublish();
   el('draft-status').textContent = '초안을 작성하고 있습니다.';
   try {
+    const stage = el('draft-stage');
+    stage.textContent = '작성 자료를 준비하고 있습니다.';
+    el('draft-progress').showModal();
     const source = file ? await filePayload(file) : null;
-    const draft = await draftPost('', { instructions, source, template_id: templateId }, request.signal);
+    if (request.signal.aborted) return;
+    stage.textContent = '작성 요청을 전달하고 있습니다.';
+    const draft = await draftPost('', { instructions, source, template_id: templateId }, request.signal, () => {
+      stage.textContent = '요청한 내용으로 초안을 작성하고 있습니다.';
+    });
     if (request.signal.aborted) return;
     draftImages = new Map((draft.images || []).map(image => [image.name, image]));
     el('draft-title').value = draft.title.slice(0, 255);
     draftStorage = draft.storage;
+    activeWork = { id: crypto.randomUUID(), version: 0, saving: Promise.resolve() };
     published = false;
+    clearTimeout(titleSaveTimer);
+    titleSaveTimer = null;
     resetChat();
     el('publish-status').replaceChildren();
     el('view-content').replaceChildren();
     showStep(2);
     el('draft-status').textContent = '초안을 작성했습니다.';
+    stage.textContent = 'Confluence 미리보기를 불러오고 있습니다.';
+    await saveWork();
+    if (request.signal.aborted) return;
     await previewDraft();
   } catch (error) {
     if (!request.signal.aborted) {
@@ -663,6 +687,7 @@ el('generate-draft').addEventListener('click', async () => {
     }
   } finally {
     if (generation === request) {
+      if (el('draft-progress').open) el('draft-progress').close();
       generation = null;
       updatePublish();
     }
@@ -685,7 +710,13 @@ el('chat-form').addEventListener('submit', async event => {
   revision = request;
   const entry = chatBubble(message, true);
   el('chat-message').value = '';
-  el('chat-status').textContent = '초안을 수정하고 있습니다.';
+  el('chat-status').textContent = '';
+  const pending = chatBubble('');
+  pending.classList.add('chat-typing');
+  pending.setAttribute('role', 'status');
+  pending.setAttribute('aria-label', '답변 생성 중');
+  pending.append(...Array.from({ length: 3 }, () => document.createElement('span')));
+  pending.scrollIntoView({ block: 'nearest' });
   updatePublish();
   try {
     const result = await draftPost('/revise', {
@@ -700,7 +731,9 @@ el('chat-form').addEventListener('submit', async event => {
     if (request.signal.aborted) return;
     el('draft-title').value = result.title;
     chatHistory.push({ message, reply: result.reply.slice(0, 4000) });
+    pending.remove();
     chatBubble(result.reply);
+    await saveWork();
     el('chat-status').textContent = '';
   } catch (error) {
     if (!request.signal.aborted) {
@@ -709,6 +742,7 @@ el('chat-form').addEventListener('submit', async event => {
       el('chat-status').textContent = error.message;
     }
   } finally {
+    pending.remove();
     if (revision === request) {
       revision = null;
       updatePublish();
@@ -717,36 +751,141 @@ el('chat-form').addEventListener('submit', async event => {
   }
 });
 el('page-tree').addEventListener('change', updatePublish);
-el('draft-title').addEventListener('input', updatePublish);
+let activeWork = null;
+let titleSaveTimer;
+let historyLoad = 0;
+const workDate = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul' });
+
+function saveWork() {
+  clearTimeout(titleSaveTimer);
+  titleSaveTimer = null;
+  const work = activeWork;
+  const parent = document.querySelector('[name="parent-page"]:checked');
+  if (!work || published || !parent || !el('compose-space').value) return Promise.resolve(false);
+  const snapshot = {
+    title: el('draft-title').value, storage: draftStorage, images: [...draftImages.values()],
+    chat: [...chatHistory], space_key: el('compose-space').value,
+    space_name: el('selected-space-name').textContent, parent_id: parent.value,
+    parent_title: parent.labels[0]?.textContent.trim() || parent.value,
+  };
+  const save = async () => {
+    try {
+      const result = await draftPost('/history/save', { work_id: work.id, version: work.version, snapshot });
+      work.version = result.version;
+      if (activeWork === work) el('work-status').textContent = '';
+      return true;
+    } catch (error) {
+      if (activeWork === work) el('work-status').textContent = '초안 저장 실패 · ' + error.message;
+      return false;
+    }
+  };
+  work.saving = work.saving.then(save);
+  return work.saving;
+}
+el('draft-title').addEventListener('input', () => {
+  updatePublish();
+  clearTimeout(titleSaveTimer);
+  titleSaveTimer = setTimeout(saveWork, 500);
+});
+el('draft-title').addEventListener('change', () => { if (titleSaveTimer) saveWork(); });
+el('page-tree').addEventListener('change', () => { if (activeWork) saveWork(); });
+
+function displayReceipt(receipt) {
+  published = true;
+  el('publish-title').textContent = receipt.title;
+  el('publish-space').textContent = receipt.space_name;
+  el('publish-parent').textContent = receipt.parent_title;
+  el('publish-time').textContent = workDate.format(new Date(receipt.published_at));
+  el('publish-images').textContent = receipt.image_count + '개';
+  el('published-link').href = receipt.url;
+  el('publish-status').textContent = receipt.warning || '';
+  showStep(3);
+  updatePublish();
+}
 el('publish-draft').addEventListener('click', async () => {
-  if (el('compose-publish').hidden || el('publish-draft').disabled) return;
+  if (el('publish-draft').disabled || !activeWork) return;
   const request = new AbortController();
   publishing = request;
   updatePublish();
-  el('publish-status').textContent = 'Confluence에 페이지를 작성하고 있습니다.';
   try {
-    const result = await draftPost('/publish', {
-      title: el('draft-title').value.trim(), storage: draftStorage,
-      space_key: el('compose-space').value,
-      parent_id: document.querySelector('[name="parent-page"]:checked').value,
-      images: [...draftImages.values()].map(({ name, data }) => ({ name, data })),
-    }, request.signal);
-    if (publishing !== request) return;
-    published = true;
-    const link = document.createElement('a');
-    link.href = result.url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.textContent = '작성한 페이지 열기';
-    el('publish-status').replaceChildren(result.warning || '페이지를 작성했습니다.', ' ', link);
-  } catch (error) {
-    if (publishing === request) el('publish-status').textContent = error.message;
-  } finally {
-    if (publishing === request) {
-      publishing = null;
-      updatePublish();
+    if (!await saveWork()) {
+      if (activeWork?.version) {
+        const recorded = await draftPost('/history/get', { work_id: activeWork.id }, request.signal);
+        if (recorded.receipt && publishing === request) displayReceipt(recorded.receipt);
+      }
+      return;
     }
+    el('work-status').textContent = 'Confluence에 발행하고 있습니다.';
+    const receipt = await draftPost('/history/publish', { work_id: activeWork.id, version: activeWork.version }, request.signal);
+    if (publishing !== request) return;
+    displayReceipt(receipt);
+  } catch (error) {
+    if (publishing === request) el('work-status').textContent = error.message;
+  } finally {
+    if (publishing === request) publishing = null;
+    updatePublish();
   }
 });
+
+async function openWork(id) {
+  if (publishing || generation || revision) return;
+  const load = ++historyLoad;
+  try {
+    const row = await draftPost('/history/get', { work_id: id });
+    if (load !== historyLoad || location.hash !== '#history') return;
+    resetDraft();
+    clearSources();
+    renderSpacePicker();
+    activeWork = { id, version: row.version, saving: Promise.resolve() };
+    location.hash = 'compose';
+    if (row.receipt) { displayReceipt(row.receipt); return; }
+    const data = row.snapshot;
+    el('compose-space').value = data.space_key;
+    showSelectedSpaceName();
+    const parent = pageNode({id:data.parent_id, title:data.parent_title, has_children:false}, data.space_key);
+    el('page-tree').replaceChildren(parent);
+    parent.querySelector('input').checked = true;
+    el('tree-panel').hidden = false;
+    el('draft-title').value = data.title;
+    draftStorage = data.storage;
+    draftImages = new Map(data.images.map(image => [image.name,image]));
+    chatHistory = data.chat;
+    for (const turn of chatHistory) { chatBubble(turn.message,true); chatBubble(turn.reply); }
+    showStep(2);
+    updatePublish();
+    await previewDraft();
+  } catch (error) { el('history-status').textContent = error.message; }
+}
+
+async function loadWorkHistory() {
+  const load = ++historyLoad;
+  const status = el('history-status');
+  status.textContent = '작업 기록을 불러오는 중입니다.';
+  const drafts = el('history-drafts'), completed = el('history-published');
+  drafts.replaceChildren();
+  completed.replaceChildren();
+  try {
+    if (titleSaveTimer) await saveWork();
+    await activeWork?.saving;
+    const rows = await draftPost('/history/list', {});
+    if (load !== historyLoad || location.hash !== '#history') return;
+    for (const row of rows) {
+      const li = document.createElement('li');
+      const title = document.createElement('strong');
+      title.textContent = row.title || '제목 없는 초안';
+      const meta = document.createElement('small');
+      meta.textContent = row.space_name + ' · ' + workDate.format(new Date(row.updated_at));
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = row.published ? '발행 명세' : '이어서 작성';
+      button.addEventListener('click', () => openWork(row.work_id));
+      li.append(title,meta,button);
+      (row.published ? completed : drafts).append(li);
+    }
+    if (!drafts.childElementCount) drafts.textContent = '저장된 초안이 없습니다.';
+    if (!completed.childElementCount) completed.textContent = '발행한 페이지가 없습니다.';
+    status.textContent = '';
+  } catch (error) { if (load === historyLoad) status.textContent = error.message; }
+}
 
 const templateLibrary = setupTemplates(el, syncWritingMode, goToLogin);

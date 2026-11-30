@@ -19,6 +19,7 @@ from .layout import visual_layout
 from ..authoring.routes import stream_completion
 from ..authoring.storage import safe_view
 from ..core.confluence import confluence_get
+from ..core.activity import measured_completion
 from ..core.db import database
 from ..core.security import account, cipher, decrypt_token
 from ax_llm_client import create_llm_client, deployment
@@ -171,7 +172,7 @@ async def extract(body: Extraction, user=Depends(account)):
     async def completion():
         try:
             async with create_llm_client() as client:
-                response = await client.chat.completions.create(model=deployment(), max_completion_tokens=4500,
+                response = await measured_completion(client,model=deployment(), max_completion_tokens=4500,
                     messages=[{'role':'system','content':PROMPT},{'role':'user','content':sample}],
                     response_format={'type':'json_schema','json_schema':{'name':'template','strict':True,
                                     'schema':strict_schema(Blueprint)}})

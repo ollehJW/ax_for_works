@@ -50,3 +50,43 @@ SELECT m.id,t.user_id FROM confluence_studio.marketplace_templates m
 JOIN confluence_studio.templates t ON t.page_id='m' || m.id::text
 WHERE t.user_id<>m.user_id
 ON CONFLICT DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS confluence_studio.work_history (
+    user_id text NOT NULL REFERENCES confluence_studio.connections(user_id) ON DELETE CASCADE,
+    confluence_user_key text NOT NULL,
+    work_id uuid NOT NULL,
+    version integer NOT NULL DEFAULT 1,
+    snapshot jsonb NOT NULL,
+    receipt jsonb,
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, confluence_user_key, work_id)
+);
+
+CREATE TABLE IF NOT EXISTS confluence_studio.user_activity (
+    request_id uuid PRIMARY KEY,
+    user_id text NOT NULL,
+    action text NOT NULL,
+    started_at timestamptz NOT NULL,
+    duration_ms bigint NOT NULL,
+    http_status integer NOT NULL,
+    outcome text NOT NULL
+);
+CREATE INDEX IF NOT EXISTS user_activity_time ON confluence_studio.user_activity (started_at,action);
+CREATE INDEX IF NOT EXISTS user_activity_user_time ON confluence_studio.user_activity (user_id,started_at);
+
+CREATE TABLE IF NOT EXISTS confluence_studio.llm_token_usage (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    request_id uuid NOT NULL,
+    user_id text NOT NULL,
+    action text NOT NULL,
+    model text NOT NULL,
+    called_at timestamptz NOT NULL,
+    outcome text NOT NULL,
+    input_tokens integer,
+    output_tokens integer,
+    total_tokens integer,
+    cached_input_tokens integer,
+    reasoning_tokens integer
+);
+CREATE INDEX IF NOT EXISTS llm_usage_time ON confluence_studio.llm_token_usage (called_at,model);
+CREATE INDEX IF NOT EXISTS llm_usage_request ON confluence_studio.llm_token_usage (request_id);

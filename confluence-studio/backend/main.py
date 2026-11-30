@@ -1,4 +1,7 @@
-from fastapi import FastAPI
+from typing import Literal
+
+from fastapi import Depends, FastAPI, Request
+from pydantic import BaseModel
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -6,10 +9,12 @@ from .authoring.publish import router as publishing
 from .authoring.routes import router as authoring
 from .connections.routes import router as connections
 from .templates.routes import router as templates
+from .history.routes import router as history
 from .marketplace.routes import router as marketplace
 from .spaces.routes import router as spaces
+from .core.activity import ActivityMiddleware
 from .core.db import database
-from .core.security import cipher
+from .core.security import account, cipher
 
 
 app = FastAPI(title="Confluence Studio", docs_url=None, redoc_url=None, openapi_url=None)
@@ -30,6 +35,16 @@ async def invalid_body(request, exc):
     return JSONResponse({"detail": "입력값을 확인해 주세요."}, status_code=422)
 
 
+class ViewEvent(BaseModel):
+    page: Literal['compose', 'templates', 'marketplace', 'history']
+
+
+@app.post('/api/activity/view')
+def record_view(body: ViewEvent, request: Request, user=Depends(account)):
+    request.state.activity['action'] = 'view.' + body.page
+    return {'ok': True}
+
+
 @app.get("/api/health")
 def health():
     with database() as db:
@@ -46,3 +61,5 @@ app.include_router(publishing)
 app.include_router(templates)
 
 app.include_router(marketplace)
+app.include_router(history)
+app.add_middleware(ActivityMiddleware)
