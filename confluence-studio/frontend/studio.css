@@ -604,3 +604,6 @@ button:focus-visible { outline: 3px solid #5689ca; outline-offset: 2px; }
 #view-content p.draft-blank + * { margin-block-start: 0; }
 #view-content p.draft-blank,
 #view-content :has(+ p.draft-blank) { margin-block-end: 0; }
+
+#title-warning:empty { display: none; }
+#title-warning { color: #983d2e; background: #fff3ef; padding: 10px 14px; border-radius: 8px; }

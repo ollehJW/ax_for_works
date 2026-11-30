@@ -48,6 +48,22 @@ def attachments(body):
     return files
 
 
+def check_page_title(token, space_key, title):
+    query = urlencode({'type': 'page', 'status': 'current', 'spaceKey': space_key, 'title': title, 'limit': 1})
+    response = confluence_get(token, '/rest/api/content?' + query)
+    if response.status_code in (401, 403):
+        raise HTTPException(403, 'Confluence 연결 및 페이지 조회 권한을 확인해 주세요.')
+    try:
+        results = response.json()['results'] if response.status_code == 200 else None
+    except (ValueError, KeyError, TypeError):
+        results = None
+    if not isinstance(results, list):
+        raise HTTPException(502, '제목 중복 여부를 확인하지 못했습니다. 잠시 후 다시 발행해 주세요.')
+    if results:
+        raise HTTPException(409, {'code': 'duplicate_title',
+                                  'message': '발행 실패 · 이 스페이스에 같은 제목의 페이지가 있습니다. 제목을 바꾼 뒤 다시 발행해 주세요.'})
+
+
 @router.post('/api/draft/publish')
 def publish(body: Publication, user_id=Depends(account)):
     title = body.title.strip()
@@ -63,6 +79,7 @@ def publish(body: Publication, user_id=Depends(account)):
     parent = confluence_get(token, f'/rest/api/content/{body.parent_id}?expand=space')
     if parent.status_code != 200 or parent.json().get('space', {}).get('key') != body.space_key:
         raise HTTPException(422, '상위 페이지의 위치와 접근 권한을 확인해 주세요.')
+    check_page_title(token, body.space_key, title)
     files = attachments(body)
     base = os.environ['CONFLUENCE_BASE_URL'].rstrip('/')
     payload = {'type': 'page', 'title': title, 'space': {'key': body.space_key},
@@ -72,7 +89,8 @@ def publish(body: Publication, user_id=Depends(account)):
         try:
             response = client.post(base + '/rest/api/content', json=payload)
             if response.status_code in (400, 409):
-                raise HTTPException(409, '같은 제목의 페이지가 있는지, 작성 위치가 올바른지 확인해 주세요.')
+                check_page_title(token, body.space_key, title)
+                raise HTTPException(response.status_code, '발행 실패 · 페이지 내용과 작성 위치를 확인해 주세요.')
             if response.status_code in (401, 403):
                 raise HTTPException(403, 'Confluence 연결 및 페이지 작성 권한을 확인해 주세요.')
             response.raise_for_status()

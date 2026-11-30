@@ -227,12 +227,13 @@
               <header class="document-header">
                 <div class="document-title-row">
                   <div class="editable-title">
-                    <input id="draft-title" aria-label="문서 제목 편집" placeholder="제목을 입력하세요" maxlength="255">
+                    <input id="draft-title" aria-describedby="title-warning" aria-label="문서 제목 편집" placeholder="제목을 입력하세요" maxlength="255">
                     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>
                   </div>
                   <button type="button" class="primary" id="publish-draft" disabled>발행</button>
                 </div>
               </header>
+              <p id="title-warning" role="alert"></p>
               <p id="work-status" role="status"></p>
               <p id="preview-status" role="status">초안을 생성하면 문서가 여기에 표시됩니다.</p>
               <div id="draft-view" tabindex="0" role="region" aria-label="초안 본문" hidden><div id="view-content"></div></div>

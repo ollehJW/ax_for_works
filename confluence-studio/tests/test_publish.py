@@ -2,6 +2,7 @@ import base64
 import os
 import unittest
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
 from fastapi import HTTPException
@@ -18,8 +19,11 @@ class PublishTests(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, CONFLUENCE_BASE_URL='https://example.test'))
         self.enterContext(patch('backend.authoring.publish.database'))
         self.enterContext(patch('backend.authoring.publish.decrypt_token', return_value='test'))
-        parent = self.enterContext(patch('backend.authoring.publish.confluence_get'))
-        parent.return_value = httpx.Response(200, json={'space': {'key': 'TEAM'}})
+        self.get = self.enterContext(patch('backend.authoring.publish.confluence_get'))
+        self.parent = httpx.Response(200, json={'space': {'key': 'TEAM'}})
+        self.empty = httpx.Response(200, json={'results': []})
+        self.duplicate = httpx.Response(200, json={'results': [{'id': '20'}]})
+        self.get.side_effect = [self.parent, self.empty]
         client = self.enterContext(patch('backend.authoring.publish.httpx.Client'))
         self.post = client.return_value.__enter__.return_value.post
         self.post.return_value.json.return_value = {'id': '73'}
@@ -32,6 +36,32 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(create.kwargs['json']['title'], '새 글')
         self.assertEqual(create.kwargs['json']['body']['storage']['value'], self.body.storage)
         self.assertEqual(upload.kwargs['files'][0][1][0], self.name)
+
+    def test_duplicate_blocks_creation(self):
+        self.get.side_effect = [self.parent, self.duplicate]
+        self.body.title = ' 가 & 나? '
+        with self.assertRaises(HTTPException) as caught:
+            publish(self.body, 'test')
+        query = parse_qs(urlsplit(self.get.call_args.args[1]).query)
+        self.assertEqual(query['title'], ['가 & 나?'])
+        self.assertEqual(query['spaceKey'], ['TEAM'])
+        self.assertEqual(caught.exception.detail['code'], 'duplicate_title')
+        self.post.assert_not_called()
+
+    def test_conflicting_create_rechecks_title(self):
+        self.get.side_effect = [self.parent, self.empty, self.duplicate]
+        self.post.return_value = httpx.Response(400)
+        with self.assertRaises(HTTPException) as caught:
+            publish(self.body, 'test')
+        self.assertEqual(caught.exception.detail['code'], 'duplicate_title')
+        self.post.assert_called_once()
+
+    def test_failed_lookup_blocks_creation(self):
+        self.get.side_effect = [self.parent, httpx.Response(503)]
+        with self.assertRaises(HTTPException) as caught:
+            publish(self.body, 'test')
+        self.assertEqual(caught.exception.status_code, 502)
+        self.post.assert_not_called()
 
     def test_missing_asset_prevents_creation(self):
         self.body.images.clear()

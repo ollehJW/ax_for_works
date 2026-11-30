@@ -484,6 +484,7 @@ let draftStorage = '';
 let bodyHasContent = true;
 let publishing = null;
 let published = false;
+let titleConflict = null;
 let revision = null;
 let chatHistory = [];
 function showStep(step) {
@@ -519,7 +520,10 @@ function updatePublish() {
   el('chat-message').disabled = busy || published;
   el('chat-send').disabled = busy || published || !validBody || !el('chat-message').value.trim();
   const button = el('publish-draft');
-  button.disabled = !canConfirm || published || !validBody;
+  const duplicate = titleConflict?.space === el('compose-space').value && titleConflict.title === el('draft-title').value.trim();
+  el('title-warning').textContent = duplicate ? titleConflict.message : '';
+  el('draft-title').setAttribute('aria-invalid', String(duplicate));
+  button.disabled = !canConfirm || published || !validBody || duplicate;
   button.title = !hasParent ? '작성할 상위 페이지를 선택하세요.' : '';
 }
 function syncWritingMode() {
@@ -556,6 +560,7 @@ function resetChat() {
   el('chat-status').textContent = '';
 }
 function resetDraft() {
+  titleConflict = null;
   clearTimeout(titleSaveTimer);
   activeWork = null;
   el('work-status').textContent = '';
@@ -601,7 +606,11 @@ async function draftPost(path, body, signal, onResponse) {
   if (response.status === 401) { goToLogin(); throw new Error('플랫폼 로그인이 필요합니다.'); }
   if (response.ok && !signal?.aborted) onResponse?.();
   const data = await response.json().catch(() => ({}));
-  if (!response.ok || data.detail) throw new Error(data.detail || '요청을 처리하지 못했습니다. 다시 시도해 주세요.');
+  if (!response.ok || data.detail) {
+    const error = new Error(data.detail?.message || data.detail || '요청을 처리하지 못했습니다. 다시 시도해 주세요.');
+    error.code = data.detail?.code;
+    throw error;
+  }
   return data;
 }
 async function previewDraft(storage = draftStorage, images = draftImages) {
@@ -856,10 +865,19 @@ el('publish-draft').addEventListener('click', async () => {
     if (publishing !== request) return;
     displayReceipt(receipt);
   } catch (error) {
-    if (publishing === request) el('work-status').textContent = error.message;
+    if (publishing !== request) return;
+    if (error.code === 'duplicate_title') {
+      titleConflict = { space: el('compose-space').value, title: el('draft-title').value.trim(), message: error.message };
+      el('work-status').textContent = '';
+    } else {
+      el('work-status').textContent = error.message;
+    }
   } finally {
-    if (publishing === request) publishing = null;
-    updatePublish();
+    if (publishing === request) {
+      publishing = null;
+      updatePublish();
+      if (el('title-warning').textContent) el('draft-title').focus();
+    }
   }
 });
 
