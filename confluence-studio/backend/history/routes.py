@@ -118,3 +118,13 @@ def publish_record(body: Version, user=Depends(account)):
             WHERE h.user_id=%s AND h.confluence_user_key=%s AND page_id=%s""",
             (Jsonb(receipt),user,row['confluence_user_key'],body.page_id))
         return receipt
+
+@router.post('/remove')
+def remove(body: Reference, user=Depends(account)):
+    with database() as db:
+        row = db.execute("""DELETE FROM confluence_studio.write_pages h USING confluence_studio.connections c
+            WHERE h.user_id=c.user_id AND h.confluence_user_key=c.confluence_user_key
+              AND h.user_id=%s AND h.page_id=%s RETURNING h.page_id""",(user,body.page_id)).fetchone()
+    if not row:
+        raise HTTPException(404, '작업 기록을 찾을 수 없습니다.')
+    return row

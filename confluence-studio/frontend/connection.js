@@ -1,3 +1,4 @@
+import { enableDraftEditing } from './draft-editor.js';
 import { setupTemplates } from './templates.js';
 
 const el = id => document.getElementById(id);
@@ -480,6 +481,7 @@ let generation = null;
 let rendering = null;
 let draftImages = new Map();
 let draftStorage = '';
+let bodyHasContent = true;
 let publishing = null;
 let published = false;
 let revision = null;
@@ -504,7 +506,9 @@ el('step-two').addEventListener('click', () => showStep(2));
 el('step-three').addEventListener('click', () => showStep(3));
 function updatePublish() {
   const hasParent = !!document.querySelector('[name="parent-page"]:checked');
-  const busy = !!(publishing || generation || revision);
+  const busy = !!(publishing || generation || revision || rendering);
+  el('view-content').inert = busy || published;
+  const validBody = bodyHasContent && draftStorage.length <= 100000;
   el('step-one').disabled = busy || published;
   el('step-two').disabled = published || busy || !draftStorage || !hasParent;
   const canConfirm = !busy && draftStorage && el('compose-space').value && hasParent && el('draft-title').value.trim();
@@ -513,9 +517,9 @@ function updatePublish() {
   el('generate-draft').disabled = busy || (el('template-mode').checked && !el('draft-template').value);
   el('draft-title').disabled = busy || published;
   el('chat-message').disabled = busy || published;
-  el('chat-send').disabled = busy || published || !el('chat-message').value.trim();
+  el('chat-send').disabled = busy || published || !validBody || !el('chat-message').value.trim();
   const button = el('publish-draft');
-  button.disabled = !canConfirm || published;
+  button.disabled = !canConfirm || published || !validBody;
   button.title = !hasParent ? '작성할 상위 페이지를 선택하세요.' : '';
 }
 function syncWritingMode() {
@@ -567,6 +571,7 @@ function resetDraft() {
   publishing = null;
   published = false;
   draftStorage = '';
+  bodyHasContent = true;
   el('publish-status').replaceChildren();
   if (el('draft-progress').open) el('draft-progress').close();
   generation?.abort();
@@ -603,6 +608,7 @@ async function previewDraft(storage = draftStorage, images = draftImages) {
   rendering?.abort();
   const request = new AbortController();
   rendering = request;
+  updatePublish();
   el('draft-view').hidden = true;
   el('preview-status').textContent = 'Confluence에서 미리보기를 불러오는 중입니다.';
   try {
@@ -611,6 +617,7 @@ async function previewDraft(storage = draftStorage, images = draftImages) {
     }, request.signal);
     if (request.signal.aborted) return;
     draftStorage = result.storage || storage;
+    bodyHasContent = true;
     draftImages = images;
     for (const image of result.formulas || []) draftImages.set(image.name, image);
     for (const name of draftImages.keys()) {
@@ -627,6 +634,12 @@ async function previewDraft(storage = draftStorage, images = draftImages) {
       img.src = 'data:image/' + (image.name.endsWith('.jpg') ? 'jpeg' : 'png') + ';base64,' + image.data;
       slot.replaceWith(img);
     }
+    enableDraftEditing(el('view-content'), draftStorage, (storage, hasContent) => {
+      bodyHasContent = hasContent;
+      draftStorage = storage;
+      updatePublish();
+      scheduleWorkSave();
+    });
     el('draft-view').hidden = false;
     el('preview-status').textContent = '';
     return true;
@@ -636,6 +649,11 @@ async function previewDraft(storage = draftStorage, images = draftImages) {
       el('draft-view').hidden = !el('view-content').childElementCount;
     }
     return false;
+  } finally {
+    if (rendering === request) {
+      rendering = null;
+      updatePublish();
+    }
   }
 }
 el('draft-progress').addEventListener('cancel', event => event.preventDefault());
@@ -667,6 +685,7 @@ el('generate-draft').addEventListener('click', async () => {
     draftImages = new Map((draft.images || []).map(image => [image.name, image]));
     el('draft-title').value = draft.title.slice(0, 255);
     draftStorage = draft.storage;
+    bodyHasContent = true;
     activeWork = { id: crypto.randomUUID(), version: 0, saving: Promise.resolve() };
     published = false;
     clearTimeout(titleSaveTimer);
@@ -762,6 +781,14 @@ function saveWork() {
   const work = activeWork;
   const parent = document.querySelector('[name="parent-page"]:checked');
   if (!work || published || !parent || !el('compose-space').value) return Promise.resolve(false);
+  if (!bodyHasContent) {
+    el('work-status').textContent = '본문을 입력하면 변경 사항이 저장됩니다.';
+    return Promise.resolve(false);
+  }
+  if (draftStorage.length > 100000) {
+    el('work-status').textContent = '본문은 100,000자까지 저장할 수 있습니다.';
+    return Promise.resolve(false);
+  }
   const snapshot = {
     title: el('draft-title').value, storage: draftStorage, images: [...draftImages.values()],
     chat: [...chatHistory], space_key: el('compose-space').value,
@@ -782,11 +809,15 @@ function saveWork() {
   work.saving = work.saving.then(save);
   return work.saving;
 }
-el('draft-title').addEventListener('input', () => {
-  updatePublish();
+function scheduleWorkSave() {
   clearTimeout(titleSaveTimer);
   titleSaveTimer = setTimeout(saveWork, 500);
+}
+el('draft-title').addEventListener('input', () => {
+  updatePublish();
+  scheduleWorkSave();
 });
+el('view-content').addEventListener('focusout', () => { if (titleSaveTimer) saveWork(); });
 el('draft-title').addEventListener('change', () => { if (titleSaveTimer) saveWork(); });
 el('page-tree').addEventListener('change', () => { if (activeWork) saveWork(); });
 
@@ -857,6 +888,52 @@ async function openWork(id) {
   } catch (error) { el('history-status').textContent = error.message; }
 }
 
+const historyRemoveDialog = el('history-remove-dialog');
+let removeTarget;
+function confirmRemoval(row) {
+  removeTarget = row.page_id;
+  const title = row.title || '제목 없는 초안';
+  el('history-remove-message').textContent = row.published
+    ? '「' + title + '」의 작업 기록을 제거할까요? 발행한 Confluence 페이지는 유지됩니다.'
+    : '「' + title + '」 초안과 수정 대화를 제거할까요?';
+  el('history-remove-error').textContent = '';
+  historyRemoveDialog.showModal();
+}
+el('history-remove-cancel').addEventListener('click', () => historyRemoveDialog.close());
+historyRemoveDialog.addEventListener('cancel', event => { if (el('history-remove-confirm').disabled) event.preventDefault(); });
+el('history-remove-confirm').addEventListener('click', async () => {
+  const id = removeTarget;
+  const button = el('history-remove-confirm');
+  if (button.disabled) return;
+  button.disabled = el('history-remove-cancel').disabled = true;
+  try {
+    await draftPost('/history/remove', { page_id: id });
+    if (activeWork?.id === id) { resetDraft(); clearSources(); renderSpacePicker(); }
+    historyRemoveDialog.close();
+    await loadWorkHistory();
+  } catch (error) {
+    el('history-remove-error').textContent = error.message;
+  } finally {
+    button.disabled = el('history-remove-cancel').disabled = false;
+  }
+});
+function historyAction(label, path, action) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'history-action';
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const icon = document.createElementNS(svg.namespaceURI, 'path');
+  icon.setAttribute('d', path);
+  svg.append(icon);
+  button.append(svg);
+  button.addEventListener('click', action);
+  return button;
+}
+
 async function loadWorkHistory() {
   const load = ++historyLoad;
   const status = el('history-status');
@@ -875,11 +952,14 @@ async function loadWorkHistory() {
       title.textContent = row.title || '제목 없는 초안';
       const meta = document.createElement('small');
       meta.textContent = row.space_name + ' · ' + workDate.format(new Date(row.updated_at));
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = row.published ? '발행 명세' : '이어서 작성';
-      button.addEventListener('click', () => openWork(row.page_id));
-      li.append(title,meta,button);
+      const open = historyAction(row.published ? '발행 명세 보기' : '이어서 작성',
+        row.published ? 'M5 3h10l4 4v14H5z M14 3v5h5 M8 12h8 M8 16h6'
+          : 'm15 5 4 4 M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z', () => openWork(row.page_id));
+      const remove = historyAction('작업 기록 제거', 'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7m4-7v7',
+        () => confirmRemoval(row));
+      remove.classList.add('history-remove');
+      remove.disabled = row.page_id === activeWork?.id && !!(generation || publishing || revision);
+      li.append(title,meta,open,remove);
       (row.published ? completed : drafts).append(li);
     }
     if (!drafts.childElementCount) drafts.textContent = '저장된 초안이 없습니다.';

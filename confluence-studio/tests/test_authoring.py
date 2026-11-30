@@ -84,3 +84,18 @@ class AuthoringTests(unittest.TestCase):
         self.assertIn('도식 https://example.org/p.png', result['text'])
         self.assertEqual(result['images'], [])
         validate_storage('<p>x<sup>2</sup></p>')
+
+    def test_editable_preview_maps_only_text_blocks_to_original_storage(self):
+        name = 'pdf-' + 'b' * 24 + '.png'
+        storage = ('<h2>제목</h2><p>앞 <strong>강조</strong></p>'
+                   '<table><tbody><tr><td>표 내용</td></tr></tbody></table>'
+                   '<ac:structured-macro ac:name="info"><ac:rich-text-body><p>안내</p></ac:rich-text-body></ac:structured-macro>'
+                   f'<p><ac:image><ri:attachment ri:filename="{name}"/></ac:image></p>')
+        edits = {}
+        converted, images = preview_storage(storage, {name}, edits)
+        rendered = safe_view(converted, images, edits)
+        self.assertEqual(rendered.count('data-studio-block='), 4)
+        self.assertNotIn('studio-edit-', rendered)
+        self.assertIn('data-studio-image=', rendered)
+        marker = next(iter(edits))
+        self.assertIn('data-studio-block="0"',safe_view('<h2>제목' + marker + '</h2>', {}, edits))

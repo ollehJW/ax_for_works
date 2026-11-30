@@ -31,23 +31,25 @@ def standalone_object(node):
     )
 
 
-def space_blocks(root):
+def space_blocks(root, keep_existing_gaps):
     # Normalize document-level spacing, including gaps left by older drafts.
-    for node in list(root):
-        if spacer(node) and not (node.tail or '').strip():
-            root.remove(node)
+    if not keep_existing_gaps:
+        for node in list(root):
+            if spacer(node) and not (node.tail or '').strip():
+                root.remove(node)
     for node in root:
         previous = node.getprevious()
-        if previous is None:
+        if previous is None or spacer(previous):
             continue
         starts_prose = node.tag == 'p' and not standalone_object(node) and ''.join(node.itertext()).strip()
         if node.tag in {'h1', 'h2'} or (starts_prose and standalone_object(previous)):
             node.addprevious(etree.fromstring(b'<p><br/></p>'))
 
 
-def prepare_layout(storage, image_names):
+def prepare_layout(storage, image_names, *, normalize_spacing=True, keep_existing_gaps=False):
     root = validate_storage(storage, image_names)
-    space_blocks(root)
+    if normalize_spacing:
+        space_blocks(root, keep_existing_gaps)
 
     targets = []
     existing = set()

@@ -62,10 +62,21 @@ def fragment(root):
     return wrapped.split('>', 1)[1].rsplit('</root>', 1)[0]
 
 
-def preview_storage(storage, names):
+EDITABLE_BLOCKS = {'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'th', 'td', 'blockquote'}
+INLINE_TAGS = {'br', 'strong', 'em', 'b', 'i', 'sub', 'sup', 'code'}
+
+
+def preview_storage(storage, names, edit_markers=None):
     root = validate_storage(storage, names)
     markers = {}
-    if not root.findall(f'.//{{{AC}}}image'):
+    if edit_markers is not None:
+        prefix = 'studio-edit-' + secrets.token_hex(12) + '-'
+        for index, node in enumerate(list(root.iterdescendants())):
+            if node.tag in EDITABLE_BLOCKS and all(child.tag in INLINE_TAGS for child in node.iterdescendants()):
+                marker = prefix + str(index)
+                edit_markers[marker] = (index, node.tag)
+                etree.SubElement(node, 'strong').text = marker
+    elif not root.findall(f'.//{{{AC}}}image'):
         return storage, markers
     for image in root.iter(f'{{{AC}}}image'):
         marker = 'studio-image-' + secrets.token_hex(16)
@@ -76,7 +87,7 @@ def preview_storage(storage, names):
     return fragment(root), markers
 
 
-def safe_view(value, markers=None):
+def safe_view(value, markers=None, edit_markers=None):
     # Keep static Confluence layout and text only. Never run provider-supplied markup in the Studio origin.
     root = html.fragment_fromstring(value, create_parent='div')
     for node in list(root.iterdescendants()):
@@ -93,4 +104,31 @@ def safe_view(value, markers=None):
             node.tag = 'span'
             node.set('data-studio-image', markers[node.text])
             node.text = None
+    if edit_markers:
+        for marker in list(root.iter('strong', 'b')):
+            target = edit_markers.get(marker.text or '')
+            if target and not len(marker):
+                index, tag = target
+                host = next((node for node in marker.iterancestors() if node.tag == tag), None)
+                if host is not None:
+                    host.set('data-studio-block', str(index))
+                marker.drop_tree()
+        # Confluence can copy heading text into its generated table of contents.
+        pattern = re.compile(re.escape(next(iter(edit_markers)).rsplit('-', 1)[0]) + r'-[0-9]+')
+        for node in root.iter():
+            for attr in ('text', 'tail'):
+                value = getattr(node, attr)
+                if not value:
+                    continue
+                for match in pattern.finditer(value):
+                    target = edit_markers.get(match.group())
+                    origin = node if attr == 'text' else node.getparent()
+                    if target and origin is not None:
+                        index, tag = target
+                        host = next(origin.iterancestors(tag), None)
+                        if origin.tag == tag:
+                            host = origin
+                        if host is not None:
+                            host.set('data-studio-block', str(index))
+                setattr(node, attr, pattern.sub('', value))
     return html.tostring(root, encoding='unicode')

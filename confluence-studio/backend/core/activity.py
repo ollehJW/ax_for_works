@@ -24,6 +24,7 @@ WORK_AREAS = {
     'POST /api/templates/rename': '템플릿 관리', 'POST /api/templates/delete': '템플릿 관리',
     'POST /api/marketplace/share': '마켓플레이스', 'POST /api/marketplace/withdraw': '마켓플레이스',
     'POST /api/marketplace/copy': '마켓플레이스',
+    'POST /api/draft/history/remove': '작업 기록',
     'POST /api/connection': '연결 관리', 'POST /api/spaces': '스페이스 관리',
 }
 

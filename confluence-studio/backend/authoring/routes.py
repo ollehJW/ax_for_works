@@ -122,7 +122,7 @@ async def revise(body: RevisionRequest, token=Depends(connected_token)):
             schema = {**SCHEMA, 'properties': {**SCHEMA['properties'], 'reply': {'type': 'string'}},
                       'required': ['title', 'storage', 'reply']}
             result = await complete(revision_prompt(), body.model_dump_json(exclude={'parent_id'}), schema)
-            storage, formulas = await run_in_threadpool(prepare_layout, result['storage'], names)
+            storage, formulas = await run_in_threadpool(prepare_layout, result['storage'], names, keep_existing_gaps=True)
             root = validate_storage(storage, names | {asset['name'] for asset in formulas})
             used = sorted({node.get(f'{{{RI}}}filename') for node in root.iter(f'{{{RI}}}attachment')})
             return {'title': result['title'].strip()[:255], 'storage': storage, 'formulas': formulas,
@@ -139,8 +139,9 @@ def preview(body: PreviewRequest, token=Depends(connected_token)):
     if any(not ASSET_NAME.fullmatch(name) for name in body.image_names):
         raise HTTPException(422, '자료 이미지 이름을 확인해 주세요.')
     names = set(body.image_names)
-    formatted, formulas = prepare_layout(body.storage, names)
-    storage, markers = preview_storage(formatted, names | {i['name'] for i in formulas})
+    formatted, formulas = prepare_layout(body.storage, names, normalize_spacing=False)
+    edits = {}
+    storage, markers = preview_storage(formatted, names | {i['name'] for i in formulas}, edits)
     base = os.environ['CONFLUENCE_BASE_URL'].rstrip('/')
     if not base.startswith('https://'):
         raise HTTPException(503, 'Confluence 주소를 확인해 주세요.')
@@ -156,6 +157,6 @@ def preview(body: PreviewRequest, token=Depends(connected_token)):
         value = reply.json()['value']
         if not isinstance(value,str) or not value.strip():
             raise ValueError
-        return {'view':safe_view(value, markers), 'storage':formatted, 'formulas':formulas}
+        return {'view':safe_view(value, markers, edits), 'storage':formatted, 'formulas':formulas}
     except (httpx.HTTPError, KeyError, TypeError, ValueError, etree.ParserError):
         raise HTTPException(502,'Confluence 미리보기를 불러오지 못했습니다. 초안은 그대로 사용할 수 있습니다.') from None

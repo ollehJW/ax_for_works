@@ -11,6 +11,7 @@ const assets = new Map([
   ['/studio.css', ['studio.css', 'text/css']],
   ['/marketplace.js', ['marketplace.js', 'text/javascript']],
   ['/templates.js', ['templates.js', 'text/javascript']],
+  ['/draft-editor.js', ['draft-editor.js', 'text/javascript']],
   ['/connection.js', ['connection.js', 'text/javascript']],
 ]);
 
@@ -36,7 +37,7 @@ createServer(async (request, response) => {
     return;
   }
   const readConnection = path === '/api/connection' && request.method === 'GET';
-  const studioPost = request.method === 'POST' && ['/api/activity/view', '/api/connection', '/api/spaces', '/api/templates/preview', '/api/templates/extract', '/api/templates/save', '/api/templates/rename', '/api/templates/delete', '/api/marketplace/share', '/api/marketplace/list', '/api/marketplace/preview', '/api/marketplace/withdraw', '/api/marketplace/copy', '/api/pages', '/api/draft', '/api/draft/preview', '/api/draft/revise', '/api/draft/publish', '/api/draft/history/list', '/api/draft/history/get', '/api/draft/history/save', '/api/draft/history/publish'].includes(path);
+  const studioPost = request.method === 'POST' && ['/api/activity/view', '/api/connection', '/api/spaces', '/api/templates/preview', '/api/templates/extract', '/api/templates/save', '/api/templates/rename', '/api/templates/delete', '/api/marketplace/share', '/api/marketplace/list', '/api/marketplace/preview', '/api/marketplace/withdraw', '/api/marketplace/copy', '/api/pages', '/api/draft', '/api/draft/preview', '/api/draft/revise', '/api/draft/publish', '/api/draft/history/list', '/api/draft/history/get', '/api/draft/history/remove', '/api/draft/history/save', '/api/draft/history/publish'].includes(path);
   if (readConnection || studioPost) {
     let body;
     if (request.method === 'POST') {

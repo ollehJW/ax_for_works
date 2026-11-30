@@ -256,6 +256,12 @@
           </section>
         </div>
         </div>
+        <dialog id="history-remove-dialog" aria-labelledby="history-remove-title">
+          <h2 id="history-remove-title">작업 기록 제거</h2>
+          <p id="history-remove-message"></p><p role="alert" id="history-remove-error"></p>
+          <div class="template-actions"><button type="button" id="history-remove-cancel" autofocus>취소</button>
+            <button type="button" id="history-remove-confirm">제거</button></div>
+        </dialog>
         <section id="history-page" aria-labelledby="history-title" hidden>
           <header class="compose-heading"><div class="compose-heading-copy"><span lang="en">CONFLUENCE STUDIO</span><h1 id="history-title">작업 기록</h1></div></header>
           <p id="history-status" role="status"></p>
