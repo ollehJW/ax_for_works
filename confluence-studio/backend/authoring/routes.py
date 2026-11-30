@@ -33,10 +33,10 @@ def connected_token(user_id=Depends(account)):
         raise HTTPException(409, '먼저 Confluence 계정을 연결해 주세요.')
     return decrypt_token(row['token'])
 
-async def complete(prompt, content, schema=SCHEMA):
+async def complete(prompt, content, schema=SCHEMA, *, model=None):
     async with create_llm_client() as client:
         answer = await measured_completion(client,
-            model=deployment(), max_completion_tokens=8000,
+            model=model or deployment(), max_completion_tokens=8000,
             messages=[{'role':'system','content':prompt}, {'role':'user','content':content}],
             response_format={'type':'json_schema','json_schema':{'name':'studio_draft','strict':True,'schema':schema}})
     choice = answer.choices[0]
@@ -121,7 +121,8 @@ async def revise(body: RevisionRequest, token=Depends(connected_token)):
         try:
             schema = {**SCHEMA, 'properties': {**SCHEMA['properties'], 'reply': {'type': 'string'}},
                       'required': ['title', 'storage', 'reply']}
-            result = await complete(revision_prompt(), body.model_dump_json(exclude={'parent_id'}), schema)
+            result = await complete(revision_prompt(), body.model_dump_json(exclude={'parent_id'}), schema,
+                                    model='gpt-6-luna')
             storage, formulas = await run_in_threadpool(prepare_layout, result['storage'], names, keep_existing_gaps=True)
             root = validate_storage(storage, names | {asset['name'] for asset in formulas})
             used = sorted({node.get(f'{{{RI}}}filename') for node in root.iter(f'{{{RI}}}attachment')})
