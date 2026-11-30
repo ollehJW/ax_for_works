@@ -212,6 +212,11 @@
             <progress aria-label="초안 작성 진행 중"></progress>
             <p id="draft-stage" role="status"></p>
           </dialog>
+          <dialog id="publish-progress" aria-labelledby="publish-progress-title">
+            <h2 id="publish-progress-title">발행 중…</h2>
+            <progress aria-label="페이지 발행 진행 중"></progress>
+            <p id="publish-stage" role="status"></p>
+          </dialog>
           <div id="compose-review" hidden>
             <aside class="chat-panel" aria-labelledby="chat-heading">
               <h2 id="chat-heading">초안 수정</h2>
@@ -249,10 +254,6 @@
               <dt>첨부 이미지</dt><dd id="publish-images"></dd>
               <dt>Confluence 링크</dt><dd><a id="published-link" target="_blank" rel="noopener noreferrer">발행한 페이지 열기</a></dd>
             </dl>
-            <div class="publish-actions">
-              <button type="button" id="new-work">새 페이지 작성</button>
-              <button type="button" id="view-history">작업 기록</button>
-            </div>
             <p id="publish-status" role="status"></p>
           </section>
         </div>

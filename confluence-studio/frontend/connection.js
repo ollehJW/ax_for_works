@@ -155,12 +155,15 @@ window.addEventListener('hashchange', () => {
   if (!el('workspace').hidden) showWorkspacePage();
 });
 el('compose-menu').addEventListener('click', () => {
+  if (published) {
+    resetDraft();
+    clearSources();
+    renderSpacePicker();
+  }
   if (el('compose-page').hidden) location.hash = 'compose';
   else el('workspace-title').focus();
 });
 el('history-menu').addEventListener('click', () => { location.hash = 'history'; });
-el('view-history').addEventListener('click', () => { location.hash = 'history'; });
-el('new-work').addEventListener('click', () => { resetDraft(); clearSources(); renderSpacePicker(); });
 el('market-menu').addEventListener('click', () => { location.hash = 'marketplace'; });
 el('templates-menu').addEventListener('click', () => { location.hash = 'templates'; });
 el('create-template').addEventListener('click', () => {
@@ -579,6 +582,7 @@ function resetDraft() {
   bodyHasContent = true;
   el('publish-status').replaceChildren();
   if (el('draft-progress').open) el('draft-progress').close();
+  el('publish-progress').close();
   generation?.abort();
   rendering?.abort();
   generation = rendering = null;
@@ -847,20 +851,25 @@ function displayReceipt(receipt) {
   showStep(3);
   updatePublish();
 }
+el('publish-progress').addEventListener('cancel', event => event.preventDefault());
 el('publish-draft').addEventListener('click', async () => {
   if (el('publish-draft').disabled || !activeWork) return;
   const request = new AbortController();
   publishing = request;
+  el('publish-stage').textContent = '현재 초안을 저장하고 있습니다.';
+  el('publish-progress').showModal();
   updatePublish();
   try {
     if (!await saveWork()) {
       if (activeWork?.version) {
+        el('publish-stage').textContent = '기존 발행 기록을 확인하고 있습니다.';
         const recorded = await draftPost('/history/get', { page_id: activeWork.id }, request.signal);
         if (recorded.receipt && publishing === request) displayReceipt(recorded.receipt);
       }
       return;
     }
-    el('work-status').textContent = 'Confluence에 발행하고 있습니다.';
+    if (publishing !== request) return;
+    el('publish-stage').textContent = '제목 중복 여부를 확인한 뒤 Confluence에 발행합니다.';
     const receipt = await draftPost('/history/publish', { page_id: activeWork.id, version: activeWork.version }, request.signal);
     if (publishing !== request) return;
     displayReceipt(receipt);
@@ -874,8 +883,10 @@ el('publish-draft').addEventListener('click', async () => {
     }
   } finally {
     if (publishing === request) {
+      el('publish-progress').close();
       publishing = null;
       updatePublish();
+      if (published) el('publish-heading').focus();
       if (el('title-warning').textContent) el('draft-title').focus();
     }
   }
