@@ -46,6 +46,8 @@ def share(body: TemplateReference, user=Depends(account)):
 def listings(user=Depends(account)):
     with database() as db:
         return db.execute("""SELECT m.id, m.blueprint->>'name' AS name, m.blueprint->>'purpose' AS purpose,
+            jsonb_path_query_array(m.blueprint, '$.layout[0 to 3]') AS layout,
+            jsonb_path_query_array(m.blueprint, '$.sections[0 to 1]') AS sections,
             m.publisher_name,m.publisher_position,m.publisher_team,m.published_at,m.user_id=%s AS mine
             FROM confluence_studio.marketplace_templates m ORDER BY m.published_at DESC,m.id DESC""",
             (user,)).fetchall()

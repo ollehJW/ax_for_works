@@ -49,8 +49,20 @@ export function setupMarketplace(el, goToLogin, drawTemplate, addCopy) {
       }));
       if (!mine.length) el('market-mine').append(element('li', '등록한 템플릿이 없습니다.'));
       el('market-all').replaceChildren(...items.map(item => {
-        const card = document.createElement('article');
-        card.append(button(item.name, () => open('preview', item)), element('p', item.purpose), element('small', metadata(item)));
+        const card = el('market-card-template').content.firstElementChild.cloneNode(true);
+        const title = card.querySelector('.library-link');
+        title.textContent = item.name;
+        title.addEventListener('click', () => open('preview', item));
+        card.querySelector('.library-copy p').textContent = item.purpose;
+        card.querySelector('.library-paper').append(...drawTemplate({
+          layout: item.layout?.length ? item.layout : null, sections: item.sections || [],
+        }));
+        card.querySelector('.publisher').textContent = item.publisher_name;
+        card.querySelector('.position').textContent = item.publisher_position || '직급 미지정';
+        card.querySelector('.team').textContent = item.publisher_team || '팀 미지정';
+        const registered = card.querySelector('time');
+        registered.dateTime = item.published_at;
+        registered.textContent = '등록 ' + date.format(new Date(item.published_at));
         return card;
       }));
       if (!items.length) el('market-all').append(element('p', '공유된 템플릿이 없습니다.'));

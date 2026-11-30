@@ -269,6 +269,16 @@
               </div>
             </article>
           </template>
+          <template id="market-card-template">
+            <article class="library-card market-card">
+              <div class="library-cover" aria-hidden="true"><div class="library-paper"></div></div>
+              <div class="library-copy"><button type="button" class="library-link"></button><p></p></div>
+              <footer class="market-byline">
+                <div><strong class="publisher"></strong><span class="position"></span></div>
+                <span class="team"></span><time></time>
+              </footer>
+            </article>
+          </template>
           <dialog id="library-dialog" aria-labelledby="library-dialog-title">
             <h2 id="library-dialog-title"></h2>
             <form id="library-action-form">
@@ -341,7 +351,7 @@
           <header class="compose-heading"><div class="compose-heading-copy"><span lang="en">CONFLUENCE STUDIO</span><h1 id="market-title">마켓플레이스</h1></div></header>
           <p id="market-status" role="status"></p>
           <section class="template-card"><h2>내가 등록한 템플릿</h2><ul id="market-mine"></ul></section>
-          <section class="template-card"><h2>전체 템플릿</h2><div id="market-all"></div></section>
+          <section class="template-card" id="market-catalog"><h2>전체 템플릿</h2><div id="market-all"></div></section>
         </section>
         <dialog id="market-dialog" aria-labelledby="market-dialog-title">
           <header class="market-dialog-heading">
