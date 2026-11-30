@@ -43,8 +43,10 @@ export function setupMarketplace(el, goToLogin, drawTemplate, addCopy) {
       const mine = items.filter(item => item.mine);
       el('market-mine').replaceChildren(...mine.map(item => {
         const row = document.createElement('li');
-        row.append(button(item.name, () => open('preview', item)), element('small', metadata(item)),
-          button('공유 해지', () => open('withdraw', item)));
+        const withdraw = button('공유 해지', () => open('withdraw', item));
+        withdraw.className = 'withdraw-button';
+        withdraw.setAttribute('aria-label', item.name + ' 공유 해지');
+        row.append(button(item.name, () => open('preview', item)), element('small', metadata(item)), withdraw);
         return row;
       }));
       if (!mine.length) el('market-mine').append(element('li', '등록한 템플릿이 없습니다.'));

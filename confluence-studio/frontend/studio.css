@@ -533,3 +533,20 @@ button:focus-visible { outline: 3px solid #5689ca; outline-offset: 2px; }
 #market-dialog[data-action="share"] .template-actions { padding: 15px 28px; border-top: 1px solid #e5ebf2; }
 #market-dialog[data-action="share"] .template-actions button { padding: 9px 16px; border-radius: 10px; font-weight: 600; }
 #market-dialog[data-action="share"] #market-cancel { background: #f0f3f7; color: #495e77; }
+
+#market-mine .withdraw-button,
+#market-dialog[data-action="withdraw"] #market-confirm {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  flex: none; min-height: 32px; padding: 6px 11px; border: 1px solid #d8e1eb;
+  border-radius: 9px; background: #fff; color: #52667d;
+  font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+.withdraw-button::before, #market-dialog[data-action="withdraw"] #market-confirm::before {
+  content: ""; width: 15px; height: 15px; background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 7 2-2a3.54 3.54 0 0 1 5 5l-4 4a3.54 3.54 0 0 1-5 0M9 17l-2 2a3.54 3.54 0 0 1-5-5l4-4a3.54 3.54 0 0 1 5 0M8 3v3M3 6l2 2m11 10v3m3-5 2 2'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#market-mine .withdraw-button:is(:hover, :focus-visible),
+#market-dialog[data-action="withdraw"] #market-confirm {
+  color: #994039; border-color: #e9c6c1; background: #fcf2f0;
+}
+#market-dialog[data-action="withdraw"] #market-confirm:hover { background: #f7e4e0; }
