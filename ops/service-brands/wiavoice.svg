@@ -1,3 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 40">
-  <g fill="none" stroke-linecap="round" stroke-width="4"><path stroke="#BAD9FF" d="M4 19v3m6-9v14m6-20v26"/><path stroke="#FFFFFF" d="M22 12v16m6-12v8"/><path stroke="#C6B4FA" d="M34 9v20"/><path stroke="#FFFFFF" d="M39 17v5"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 158 44">
+  <title>WIAVoice</title>
+  <path fill="white" d="M1 8h5l3 17 6-13h4l3 13 5-17h5l-8 25h-5l-3-14-7 14H5zM35 8h5l-4 25h-5zM39 33 51 8h6l4 25h-5l-1-6H47l-3 6zm10-11h5l-1-10z" fill-rule="evenodd"/>
+  <g transform="translate(64)">
+  <path d="M2 7l7 18 3-8 3 15L24 7" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8 22l1 3 3-8 3 15" fill="none" stroke="#D0BBFF" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(91)">
+  <path d="M15 25c0 11-13 11-13 0s13-11 13 0Z" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(111)">
+  <path d="M3.5 17v16" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="3.5" cy="10" r="2.2" fill="#D0BBFF"/>
+  </g>
+  <g transform="translate(120)">
+  <path d="M14 19C6 11 0 20 2.5 28q3 9 12 3" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(138)">
+  <path d="M14 30c-5 6-12 2-12-5 0-12 14-13 13-2l-12 2" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
 </svg>

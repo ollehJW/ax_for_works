@@ -1,5 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 40">
-  <path fill="#A6E9DF" d="M7 7h16a8 8 0 0 1 8 8v4H16l-9 7v-6a6 6 0 0 1-4-6 7 7 0 0 1 4-7Z"/>
-  <path fill="#FFFFFF" d="M19 17h13a7 7 0 0 1 7 7v11l-7-5H19a6.5 6.5 0 0 1 0-13Z"/>
-  <path d="M19 24h2l2-3 3 6 2-4h4" fill="none" stroke="#214A86" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 145 44">
+  <title>WIAMeet</title>
+  <path fill="white" d="M1 8h5l3 17 6-13h4l3 13 5-17h5l-8 25h-5l-3-14-7 14H5zM35 8h5l-4 25h-5zM39 33 51 8h6l4 25h-5l-1-6H47l-3 6zm10-11h5l-1-10z" fill-rule="evenodd"/>
+  <g transform="translate(64)">
+  <path d="M3 33V7l9.5 16L22 7v26" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M2 24v11l5-4" fill="none" stroke="#92E8DC" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(91)">
+  <path d="M14 30c-5 6-12 2-12-5 0-12 14-13 13-2l-12 2" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(110)">
+  <path d="M14 30c-5 6-12 2-12-5 0-12 14-13 13-2l-12 2" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(129)">
+  <path d="M6 11v16q0 8 6 5M2 17h10" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
 </svg>

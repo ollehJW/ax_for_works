@@ -1,12 +1,29 @@
-/* The service supplies its own transparent mark next to the existing wordmark. */
-aside.sidebar > :is(.brand, .side-logo)::before {
+/* Keep the original service name in the accessibility tree and the subtitle in flow. */
+:root aside.sidebar > :is(.brand, .side-logo) {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 0;
+}
+:root aside.sidebar > :is(.brand, .side-logo)::before {
   content: "";
-  flex: 0 0 38px;
-  width: 38px;
-  height: 38px;
-  background: url("./mark.svg") center / contain no-repeat;
+  width: min(100%, 169px);
+  height: 42px;
+  background: url("./mark.svg") left center / contain no-repeat;
   pointer-events: none;
 }
-aside.sidebar > :is(.brand, .side-logo) > :is(svg, .brand-icon) {
+:root aside.sidebar > :is(.brand, .side-logo) > :is(svg, .brand-icon) {
   display: none;
+}
+:root aside.sidebar > :is(.brand, .side-logo) > :is(div, .logo-title),
+:root aside.sidebar > .brand > div > :is(h1, strong) {
+  font-size: 0;
+  line-height: 0;
+  margin: 0;
+}
+:root aside.sidebar > .brand > div > small {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  line-height: 1.4;
 }

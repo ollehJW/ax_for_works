@@ -1,4 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 40">
-  <path fill="#FFCF9B" d="m3 10 8-4v22l-8 4z"/>
-  <path fill="#FFFFFF" fill-rule="evenodd" d="m14 7 23 3v23l-23-4V7Zm4 5v6l14 2v-6l-14-2Zm0 9v2l14 2v-2l-14-2Zm0 4v2l8 1v-2l-8-1Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 154 44">
+  <title>WIANews</title>
+  <path fill="white" d="M1 8h5l3 17 6-13h4l3 13 5-17h5l-8 25h-5l-3-14-7 14H5zM35 8h5l-4 25h-5zM39 33 51 8h6l4 25h-5l-1-6H47l-3 6zm10-11h5l-1-10z" fill-rule="evenodd"/>
+  <g transform="translate(64)">
+  <path d="M3 33V7l18 26V7" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M9 4l12 16" fill="none" stroke="#FFCA92" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(90)">
+  <path d="M14 30c-5 6-12 2-12-5 0-12 14-13 13-2l-12 2" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(109)">
+  <path d="M2 17l4 16 6-13 5 13 5-16" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(135)">
+  <path d="M13 18c-9-5-16 4-5 7 10 3 5 11-6 6" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
 </svg>
