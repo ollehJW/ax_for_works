@@ -721,6 +721,11 @@ function chatBubble(text, user = false) {
   return entry;
 }
 el('chat-message').addEventListener('input', updatePublish);
+el('chat-message').addEventListener('keydown', event => {
+  if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+  event.preventDefault();
+  if (!event.repeat && !el('chat-send').disabled) el('chat-form').requestSubmit();
+});
 el('chat-form').addEventListener('submit', async event => {
   event.preventDefault();
   if (el('chat-send').disabled) return;
