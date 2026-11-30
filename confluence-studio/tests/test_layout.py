@@ -35,7 +35,9 @@ class DraftLayoutTests(unittest.TestCase):
         storage = macros + '<p><code>=SUM(A1:A5)</code></p>'
         formatted, assets = prepare_layout(storage, set())
         self.assertEqual(assets, [])
-        self.assertEqual(formatted, storage)
+        gap = '<p><br/></p>'
+        self.assertEqual(formatted.replace(gap, ''), storage)
+        self.assertEqual(formatted.count(gap), 4)
         validate_storage(storage)
 
     def test_block_spacing_is_stable_and_preserves_nested_content(self):
@@ -57,8 +59,19 @@ class DraftLayoutTests(unittest.TestCase):
         names = {'docx-aaaaaaaaaaaaaaaaaaaaaaaa.png'}
         for obj in (table, panel, image, '<p><code>=SUM(A1:A5)</code></p>'):
             with self.subTest(obj=obj):
-                expected = table + obj + gap + prose + gap + '<h2>결론</h2>'
+                expected = table + gap + obj + gap + prose + gap + '<h2>결론</h2>'
                 for existing in ('', gap, gap * 2):
                     raw = table + obj + existing + prose + '<h2>결론</h2>'
                     self.assertEqual(prepare_layout(raw, names), (expected, []))
                 self.assertEqual(prepare_layout(expected, names), (expected, []))
+
+    def test_generated_double_breaks_and_object_boundaries(self):
+        gap = '<p><br/></p>'
+        panel = '<ac:structured-macro ac:name="info"><ac:rich-text-body><p>안내</p></ac:rich-text-body></ac:structured-macro>'
+        table = '<table><tbody><tr><td>항목</td></tr></tbody></table>'
+        expected = '<p>첫 줄<br/>다음 줄</p>' + panel + gap + table + gap + panel
+        for existing in ('', gap, gap * 2):
+            source = '<p>첫 줄<br/><br/>다음 줄</p>' + existing.join([panel, table, panel])
+            self.assertEqual(prepare_layout(source, set()), (expected, []))
+        self.assertEqual(prepare_layout(expected, set()), (expected, []))
+        self.assertEqual(prepare_layout(expected, set(), keep_existing_gaps=True), (expected, []))

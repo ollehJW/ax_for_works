@@ -54,12 +54,15 @@ export function enableDraftEditing(view, storage, onEdit) {
     editor.setAttribute('aria-multiline', 'true');
     const line = document.createElement('div');
     for (const child of source.childNodes) line.append(copyInline(child, document));
-    if (!line.hasChildNodes() || line.lastChild.localName === 'br') line.append(document.createElement('br'));
+    const blank = !source.textContent.trim() && Array.from(source.children).every(child => child.localName === 'br');
+    host.classList.toggle('draft-blank', source.localName === 'p' && blank);
+    if (!line.hasChildNodes() || (!blank && line.lastChild.localName === 'br')) line.append(document.createElement('br'));
     editor.append(line);
     host.replaceChildren(editor);
     let blocks = [source];
     editor.addEventListener('input', () => {
       const paragraphs = readParagraphs(editor, xml);
+      host.classList.toggle('draft-blank', source.localName === 'p' && !editor.textContent.trim());
       if (containers.has(source.localName)) {
         if (paragraphs.length === 1) source.replaceChildren(paragraphs[0]);
         else source.replaceChildren(...paragraphs.map(content => {

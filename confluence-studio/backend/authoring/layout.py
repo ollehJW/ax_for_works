@@ -34,15 +34,22 @@ def standalone_object(node):
 def space_blocks(root, keep_existing_gaps):
     # Normalize document-level spacing, including gaps left by older drafts.
     if not keep_existing_gaps:
+        for line_break in list(root.iter('br')):
+            previous = line_break.getprevious()
+            if (previous is not None and previous.tag == 'br' and not (previous.tail or '').strip()
+                    and not any(parent.tag in {'pre', 'code'} for parent in line_break.iterancestors())):
+                previous.tail = line_break.tail
+                line_break.getparent().remove(line_break)
         for node in list(root):
             if spacer(node) and not (node.tail or '').strip():
                 root.remove(node)
     for node in root:
         previous = node.getprevious()
-        if previous is None or spacer(previous):
+        if previous is None or spacer(previous) or spacer(node):
             continue
         starts_prose = node.tag == 'p' and not standalone_object(node) and ''.join(node.itertext()).strip()
-        if node.tag in {'h1', 'h2'} or (starts_prose and standalone_object(previous)):
+        after_object = standalone_object(previous) and (starts_prose or standalone_object(node))
+        if node.tag in {'h1', 'h2'} or after_object:
             node.addprevious(etree.fromstring(b'<p><br/></p>'))
 
 
