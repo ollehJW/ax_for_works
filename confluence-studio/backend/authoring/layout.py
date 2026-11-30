@@ -18,13 +18,30 @@ def spacer(node):
             and all(child.tag == 'br' for child in node))
 
 
+OBJECT_TAGS = {'table', 'blockquote', 'pre', f'{{{AC}}}structured-macro', f'{{{AC}}}image'}
+
+
+def standalone_object(node):
+    if node.tag != 'p':
+        return node.tag in OBJECT_TAGS
+    if (node.text or '').strip() or not len(node):
+        return False
+    return all(child.tag in OBJECT_TAGS or child.tag in {'code', 'br'} for child in node) and all(
+        not (child.tail or '').strip() for child in node
+    )
+
+
 def space_blocks(root):
     # Normalize document-level spacing, including gaps left by older drafts.
     for node in list(root):
         if spacer(node) and not (node.tail or '').strip():
             root.remove(node)
     for node in root:
-        if node.tag in {'h1', 'h2'} and node.getprevious() is not None:
+        previous = node.getprevious()
+        if previous is None:
+            continue
+        starts_prose = node.tag == 'p' and not standalone_object(node) and ''.join(node.itertext()).strip()
+        if node.tag in {'h1', 'h2'} or (starts_prose and standalone_object(previous)):
             node.addprevious(etree.fromstring(b'<p><br/></p>'))
 
 

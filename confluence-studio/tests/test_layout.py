@@ -47,3 +47,18 @@ class DraftLayoutTests(unittest.TestCase):
         expected = storage.replace(blocks[-1], gap + blocks[-1])
         self.assertEqual(prepare_layout(storage, set()), (expected, []))
         self.assertEqual(prepare_layout(gap + storage.replace('</p>', '</p>' + gap * 2) + gap, set()), (expected, []))
+
+    def test_one_blank_line_from_object_to_prose(self):
+        gap = '<p><br/></p>'
+        prose = '<p><strong>결과</strong>를 설명합니다.</p><p>다음 문장입니다.</p>'
+        table = '<table><tbody><tr><td>값</td></tr></tbody></table>'
+        panel = '<ac:structured-macro ac:name="panel"><ac:rich-text-body><p>안내</p></ac:rich-text-body></ac:structured-macro>'
+        image = '<p><ac:image><ri:attachment ri:filename="docx-aaaaaaaaaaaaaaaaaaaaaaaa.png"/></ac:image></p>'
+        names = {'docx-aaaaaaaaaaaaaaaaaaaaaaaa.png'}
+        for obj in (table, panel, image, '<p><code>=SUM(A1:A5)</code></p>'):
+            with self.subTest(obj=obj):
+                expected = table + obj + gap + prose + gap + '<h2>결론</h2>'
+                for existing in ('', gap, gap * 2):
+                    raw = table + obj + existing + prose + '<h2>결론</h2>'
+                    self.assertEqual(prepare_layout(raw, names), (expected, []))
+                self.assertEqual(prepare_layout(expected, names), (expected, []))
