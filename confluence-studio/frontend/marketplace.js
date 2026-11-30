@@ -108,11 +108,9 @@ export function setupMarketplace(el, goToLogin, drawTemplate, addCopy) {
         share ? { page_id: item.page_id } : { id: item.id }, request.signal);
       if (request.signal.aborted) return;
       dialog.close();
-      if (share) {
-        el('share-notice').replaceChildren('마켓플레이스에 공유했습니다. ', button('마켓플레이스에서 보기', () => { location.hash = 'marketplace'; }));
-      } else if (action === 'withdraw') {
+      if (action === 'withdraw') {
         load('공유를 해지했습니다.');
-      } else {
+      } else if (action === 'preview') {
         addCopy(result);
         el('market-status').textContent = 'My Templates에 추가했습니다.';
       }
@@ -128,7 +126,6 @@ export function setupMarketplace(el, goToLogin, drawTemplate, addCopy) {
       pageRequest?.abort();
       dialogRequest?.abort();
       if (dialog.open) dialog.close();
-      el('share-notice').replaceChildren();
       el('market-mine').replaceChildren();
       el('market-all').replaceChildren();
       if (hash === '#marketplace') load();
