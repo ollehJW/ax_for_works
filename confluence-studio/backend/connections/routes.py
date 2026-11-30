@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, SecretStr
 
 from ..core.confluence import current_profile
@@ -19,16 +19,20 @@ def connected(row, db, user_id, key):
 
 
 @router.get("/api/connection")
-def connection(user_id: str = Depends(account)):
+def connection(request: Request, user_id: str = Depends(account)):
     with database() as db:
         row = db.execute("SELECT token FROM confluence_studio.connections WHERE user_id=%s",
                          (user_id,)).fetchone()
     if not row:
-        return {"state": "missing"}
-    token = decrypt_token(row["token"])
-    profile = current_profile(token)
+        return {"state": "admin_workspace" if request.state.is_admin else "missing"}
+    try:
+        profile = current_profile(decrypt_token(row["token"]))
+    except HTTPException as exc:
+        if request.state.is_admin and exc.status_code == 503:
+            return {"state": "admin_workspace"}
+        raise
     if profile is None:
-        return {"state": "invalid"}
+        return {"state": "admin_workspace" if request.state.is_admin else "invalid"}
     key, name = profile
     with database() as db:
         latest = db.execute("""UPDATE confluence_studio.connections SET last_verified_at=now(),

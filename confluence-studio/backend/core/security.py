@@ -18,7 +18,7 @@ def account(request: Request):
     if not cookie or len(cookie) > 256:
         raise HTTPException(401, "AX for Works에 로그인해 주세요.")
     with database() as db:
-        row = db.execute("""SELECT a.user_id,a.must_change_password
+        row = db.execute("""SELECT a.user_id,a.must_change_password,a.is_admin
             FROM platform.sessions s JOIN platform.accounts a USING(user_id)
             WHERE s.token_hash=%s AND s.expires_at>%s AND a.is_active""",
             (hashlib.sha256(cookie.encode()).hexdigest(), time.time())).fetchone()
@@ -28,6 +28,7 @@ def account(request: Request):
         activity["user"] = row["user_id"]
     if row["must_change_password"]:
         raise HTTPException(403, "AX for Works에서 비밀번호를 먼저 변경해 주세요.")
+    request.state.is_admin = row["is_admin"]
     return row["user_id"]
 
 

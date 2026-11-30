@@ -45,6 +45,7 @@
           </form>
           <p id="message" role="status" aria-live="polite">연결 정보를 확인하고 있습니다.</p>
           <button class="primary" id="retry" type="button" hidden>다시 확인</button>
+          <button type="button" class="return-link" id="return-workspace" hidden>연결 없이 Studio로 돌아가기</button>
           <section class="token-guide" aria-labelledby="guide-title">
             <span class="guide-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 3h9l5 5v13H5z M14 3v6h5 M8 13h8 M8 17h6"/></svg>
@@ -82,6 +83,7 @@
           <span class="ax-account__text"><strong id="account-name"></strong><small id="account-team"></small></span>
           <span class="ax-account__online" aria-hidden="true"></span>
         </div>
+        <button class="ax-account__logout" id="connect-account" type="button" hidden>Confluence 계정 연결</button>
         <button class="ax-account__logout" id="logout" type="button"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4m7 14 5-5-5-5m5 5H9"/></svg>로그아웃</button>
         <span id="logout-status" role="status"></span>
       </div>

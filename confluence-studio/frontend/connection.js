@@ -18,8 +18,15 @@ function reveal(visible) {
   visibility.setAttribute('aria-label', visible ? '토큰 숨기기' : '토큰 표시');
   visibility.setAttribute('aria-pressed', String(visible));
 }
+let optionalConnection = false;
 function screen(state, result = {}) {
-  const connected = state === 'connected';
+  const adminWorkspace = state === 'admin_workspace';
+  const connected = state === 'connected' || adminWorkspace;
+  if (state === 'loading' || state === 'connected') optionalConnection = false;
+  if (adminWorkspace) optionalConnection = true;
+  el('return-workspace').disabled = false;
+  el('connect-account').hidden = !adminWorkspace;
+  el('return-workspace').hidden = !optionalConnection || connected;
   el('setup').hidden = connected;
   el('workspace').hidden = !connected;
   document.title = connected ? '페이지 작성 · Confluence Studio' : '계정 연결 · Confluence Studio';
@@ -70,6 +77,7 @@ async function check(save = false) {
     field.value = '';
     reveal(false);
     el('submit').disabled = true;
+    el('return-workspace').disabled = true;
     field.disabled = true;
     notice('Confluence 사용자 정보를 확인하고 있습니다.');
   } else {
@@ -102,6 +110,8 @@ field.addEventListener('input', () => {
   field.setAttribute('aria-invalid', 'false');
 });
 form.addEventListener('submit', event => { event.preventDefault(); check(true); });
+el('connect-account').addEventListener('click', () => { screen('missing'); field.focus(); });
+el('return-workspace').addEventListener('click', () => check());
 el('retry').addEventListener('click', () => check());
 window.addEventListener('pagehide', () => { field.value = ''; reveal(false); });
 window.addEventListener('pageshow', () => check());
