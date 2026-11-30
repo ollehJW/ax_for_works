@@ -128,10 +128,11 @@ el('space-list').addEventListener('wheel', event => {
 function showWorkspacePage() {
   const templates = /^#templates(?:\/|$)/.test(location.hash);
   templateLibrary.navigate(location.hash);
-  const market = location.hash === '#marketplace';
+  const marketDetail = /^#marketplace\/\d+$/.test(location.hash);
+  const market = marketDetail || location.hash === '#marketplace';
   el('compose-page').hidden = templates || market;
-  el('templates-page').hidden = !templates;
-  el('market-page').hidden = !market;
+  el('templates-page').hidden = !templates && !marketDetail;
+  el('market-page').hidden = !market || marketDetail;
   const active = el(market ? 'market-menu' : templates ? 'templates-menu' : 'compose-menu');
   for (const id of ['compose-menu','templates-menu','market-menu']) el(id).removeAttribute('aria-current');
   active.setAttribute('aria-current', 'page');

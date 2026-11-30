@@ -1,4 +1,4 @@
-export function setupMarketplace(el, goToLogin, drawTemplate, addCopy) {
+export function setupMarketplace(el, goToLogin, drawTemplate, showBlueprint, hasTemplate, addCopy) {
   const dialog = el('market-dialog');
   const confirm = el('market-confirm');
   const cancel = el('market-cancel');
@@ -46,7 +46,7 @@ export function setupMarketplace(el, goToLogin, drawTemplate, addCopy) {
         const withdraw = button('공유 해지', () => open('withdraw', item));
         withdraw.className = 'withdraw-button';
         withdraw.setAttribute('aria-label', item.name + ' 공유 해지');
-        row.append(button(item.name, () => open('preview', item)), element('small', metadata(item)), withdraw);
+        row.append(button(item.name, () => { location.hash = 'marketplace/' + item.id; }), element('small', metadata(item)), withdraw);
         return row;
       }));
       if (!mine.length) el('market-mine').append(element('li', '등록한 템플릿이 없습니다.'));
@@ -54,7 +54,7 @@ export function setupMarketplace(el, goToLogin, drawTemplate, addCopy) {
         const card = el('market-card-template').content.firstElementChild.cloneNode(true);
         const title = card.querySelector('.library-link');
         title.textContent = item.name;
-        title.addEventListener('click', () => open('preview', item));
+        title.addEventListener('click', () => { location.hash = 'marketplace/' + item.id; });
         card.querySelector('.library-copy p').textContent = item.purpose;
         card.querySelector('.library-paper').append(...drawTemplate({
           layout: item.layout?.length ? item.layout : null, sections: item.sections || [],
@@ -73,41 +73,87 @@ export function setupMarketplace(el, goToLogin, drawTemplate, addCopy) {
       if (!request.signal.aborted) el('market-status').replaceChildren(error.message, button('다시 시도', () => load()));
     }
   }
-  async function open(action, item) {
+  function open(action, item) {
     dialogRequest?.abort();
     const request = new AbortController();
     dialogRequest = request;
     current = { action, item };
     dialog.dataset.action = action;
     const share = action === 'share';
-    const preview = action === 'preview';
     const blueprint = share ? item.blueprint : item;
     el('market-dialog-title').textContent = blueprint.name;
     el('market-message').textContent = share ? '다른 사용자는 지금 보이는 양식과 작성 지침을 내 템플릿에 추가할 수 있습니다.'
-      : preview ? metadata(item) : '공유를 해지할까요? 이미 추가한 사람의 템플릿은 계속 사용할 수 있습니다.';
+      : '공유를 해지할까요? 이미 추가한 사람의 템플릿은 계속 사용할 수 있습니다.';
     el('market-purpose').textContent = action === 'withdraw' ? '' : blueprint.purpose;
     const design = el('market-design');
     design.hidden = !share;
     design.replaceChildren(...(share ? drawTemplate(blueprint) : []));
     el('market-error').textContent = '';
-    cancel.textContent = preview ? '닫기' : '취소';
+    cancel.textContent = '취소';
     cancel.disabled = false;
-    confirm.hidden = preview && item.mine;
-    confirm.disabled = preview;
-    confirm.textContent = share ? '마켓플레이스에 공유' : preview ? '내 템플릿에 추가' : '공유 해지';
+    confirm.disabled = false;
+    confirm.textContent = share ? '마켓플레이스에 공유' : '공유 해지';
     dialog.showModal();
-    if (preview) {
-      try {
-        const result = await post('preview', { id: item.id }, request.signal);
-        if (request.signal.aborted) return;
-        design.replaceChildren(...drawTemplate(result.blueprint));
-        design.hidden = false;
-        confirm.disabled = false;
-      } catch (error) {
-        if (!request.signal.aborted) el('market-error').textContent = error.message;
-      }
+  }
+  const copyButton = el('market-copy');
+  const detailStatus = el('market-detail-status');
+  async function loadDetail(id) {
+    const request = new AbortController();
+    pageRequest = request;
+    copyButton.hidden = true;
+    detailStatus.textContent = '템플릿을 불러오는 중입니다.';
+    try {
+      const item = await post('preview', { id }, request.signal);
+      if (request.signal.aborted) return;
+      showBlueprint(item);
+      el('templates-title').textContent = item.blueprint.name;
+      detailStatus.textContent = metadata(item);
+      const copied = hasTemplate('m' + id);
+      copyButton.textContent = copied ? '내 템플릿에 추가됨' : '내 템플릿에 추가';
+      copyButton.disabled = copied;
+      copyButton.hidden = item.mine;
+      copyButton.onclick = () => {
+        copyName.value = item.blueprint.name;
+        el('market-copy-error').textContent = '';
+        copyForm.dataset.id = id;
+        copyDialog.showModal();
+        copyName.focus();
+        copyName.select();
+      };
+    } catch (error) {
+      if (!request.signal.aborted) detailStatus.textContent = error.message;
     }
   }
+  const copyDialog = el('market-copy-dialog');
+  const copyForm = el('market-copy-form');
+  const copyName = el('market-copy-name');
+  const saveCopy = el('market-copy-save');
+  const cancelCopy = el('market-copy-cancel');
+  cancelCopy.addEventListener('click', () => copyDialog.close());
+  copyDialog.addEventListener('cancel', event => { if (saveCopy.disabled) event.preventDefault(); });
+  copyForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (saveCopy.disabled) return;
+    const name = copyName.value.trim();
+    if (!name) {
+      el('market-copy-error').textContent = '템플릿 이름을 입력해 주세요.';
+      copyName.focus();
+      return;
+    }
+    const request = pageRequest;
+    cancelCopy.disabled = saveCopy.disabled = true;
+    try {
+      const result = await post('copy', { id: copyForm.dataset.id, name }, request.signal);
+      if (request.signal.aborted) return;
+      addCopy(result);
+      copyDialog.close();
+      location.hash = 'templates';
+    } catch (error) {
+      if (!request.signal.aborted) el('market-copy-error').textContent = error.message;
+    } finally {
+      cancelCopy.disabled = saveCopy.disabled = false;
+    }
+  });
   cancel.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => { if (!dialog.open) dialogRequest?.abort(); });
   dialog.addEventListener('cancel', event => { if (cancel.disabled) event.preventDefault(); });
@@ -118,15 +164,12 @@ export function setupMarketplace(el, goToLogin, drawTemplate, addCopy) {
     confirm.disabled = cancel.disabled = true;
     try {
       const share = action === 'share';
-      const result = await post(action === 'preview' ? 'copy' : action,
+      await post(action,
         share ? { page_id: item.page_id } : { id: item.id }, request.signal);
       if (request.signal.aborted) return;
       dialog.close();
       if (action === 'withdraw') {
         load('공유를 해지했습니다.');
-      } else if (action === 'preview') {
-        addCopy(result);
-        el('market-status').textContent = 'My Templates에 추가했습니다.';
       }
     } catch (error) {
       if (!request.signal.aborted) el('market-error').textContent = error.message;
@@ -140,9 +183,12 @@ export function setupMarketplace(el, goToLogin, drawTemplate, addCopy) {
       pageRequest?.abort();
       dialogRequest?.abort();
       if (dialog.open) dialog.close();
+      if (copyDialog.open) copyDialog.close();
       el('market-mine').replaceChildren();
       el('market-all').replaceChildren();
       if (hash === '#marketplace') load();
+      const detail = /^#marketplace\/(\d+)$/.exec(hash);
+      if (detail) loadDetail(detail[1]);
     },
   };
 }

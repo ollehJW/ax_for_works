@@ -444,13 +444,13 @@ button:focus-visible { outline: 3px solid #5689ca; outline-offset: 2px; }
 #library-cards #new-template span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #deebff; color: #375f93; font-size: 22px; line-height: 1; }
 
 .template-actions { display: flex; gap: 8px; justify-content: flex-end; flex: none; }
-:is(#template-name-dialog, #library-dialog) { width: min(420px, 90vw); padding: 24px; border: 1px solid #d9e3f0; border-radius: 14px; color: #253e5c; }
-:is(#template-name-dialog, #library-dialog)::backdrop { background: #172e4e66; }
-:is(#template-name-dialog, #library-dialog) h2 { margin: 0 0 20px; font-size: 20px; }
-:is(#template-name, #library-name) { border: 1px solid #bacce2; border-radius: 8px; padding: 10px; }
-:is(#template-name-dialog, #library-dialog) .template-actions { margin-top: 16px; }
-:is(#template-name-dialog, #library-dialog) button { margin: 0; width: auto; padding: 8px 16px; }
-#template-save-error { color: #a24232; font-size: 13px; }
+:is(#template-name-dialog, #library-dialog, #market-copy-dialog) { width: min(420px, 90vw); padding: 24px; border: 1px solid #d9e3f0; border-radius: 14px; color: #253e5c; }
+:is(#template-name-dialog, #library-dialog, #market-copy-dialog)::backdrop { background: #172e4e66; }
+:is(#template-name-dialog, #library-dialog, #market-copy-dialog) h2 { margin: 0 0 20px; font-size: 20px; }
+:is(#template-name, #library-name, #market-copy-name) { border: 1px solid #bacce2; border-radius: 8px; padding: 10px; }
+:is(#template-name-dialog, #library-dialog, #market-copy-dialog) .template-actions { margin-top: 16px; }
+:is(#template-name-dialog, #library-dialog, #market-copy-dialog) button { margin: 0; width: auto; padding: 8px 16px; }
+#template-save-error, #market-copy-error { color: #a24232; font-size: 13px; }
 .blueprint-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; }
 #blueprint-purpose { margin: 0; align-self: center; color: #405771; font-size: 14px; overflow-wrap: anywhere; }
 #blueprint-purpose:has(+ [hidden]) { grid-column: 1 / -1; }
@@ -550,3 +550,7 @@ button:focus-visible { outline: 3px solid #5689ca; outline-offset: 2px; }
   color: #994039; border-color: #e9c6c1; background: #fcf2f0;
 }
 #market-dialog[data-action="withdraw"] #market-confirm:hover { background: #f7e4e0; }
+
+#market-detail-tools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-bottom: 14px; padding: 14px 20px; }
+#market-detail-tools a { color: #395e89; font-size: 14px; text-decoration: none; }
+#market-detail-status { width: 100%; margin: 0; color: #526983; font-size: 13px; }

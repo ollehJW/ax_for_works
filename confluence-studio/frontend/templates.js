@@ -123,7 +123,7 @@ export function setupTemplates(el, syncWritingMode, goToLogin) {
     libraryCards.scrollTop = (Math.round(libraryCards.scrollTop / row) + direction) * row;
   }, { passive: false });
 
-  const marketplace = setupMarketplace(el, goToLogin, drawTemplate, item => {
+  const marketplace = setupMarketplace(el, goToLogin, drawTemplate, showBlueprint, id => templates.some(t => t.page_id === id), item => {
     templates = [item, ...templates.filter(t => t.page_id !== item.page_id)];
     render(item.page_id);
   });
@@ -353,11 +353,14 @@ export function setupTemplates(el, syncWritingMode, goToLogin) {
       el('template-url').value = '';
       const creating = hash === '#templates/new';
       const item = templates.find(entry => hash === '#templates/' + entry.page_id);
-      const working = creating || !!item;
+      const marketDetail = /^#marketplace\/\d+$/.test(hash);
+      const working = creating || !!item || marketDetail;
+      el('market-detail-tools').hidden = !marketDetail;
+      el('templates-title').nextElementSibling.hidden = marketDetail;
       el('template-library').hidden = working;
       el('template-workbench').hidden = !working;
       el('template-entry').hidden = !creating;
-      el('templates-title').textContent = creating ? '신규 템플릿 생성' : '템플릿 관리';
+      el('templates-title').textContent = creating ? '신규 템플릿 생성' : marketDetail ? '템플릿 상세' : '템플릿 관리';
       if (item) showBlueprint(item);
     },
     reset(items) {

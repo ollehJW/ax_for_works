@@ -307,6 +307,11 @@
             </form>
           </dialog>
           <div id="template-workbench" hidden>
+            <div id="market-detail-tools" class="template-card" hidden>
+              <a href="#marketplace">← 마켓플레이스</a>
+              <button type="button" id="market-copy" class="primary" hidden>내 템플릿에 추가</button>
+              <p id="market-detail-status" role="status"></p>
+            </div>
             <section id="template-entry" class="template-card">
               <form id="template-source-form">
                 <label for="template-url">Confluence 페이지 URL</label>
@@ -353,6 +358,15 @@
           <section class="template-card"><h2>내가 등록한 템플릿</h2><ul id="market-mine"></ul></section>
           <section class="template-card" id="market-catalog"><h2>전체 템플릿</h2><div id="market-all"></div></section>
         </section>
+        <dialog id="market-copy-dialog" aria-labelledby="market-copy-title">
+          <h2 id="market-copy-title">내 템플릿에 추가</h2>
+          <form id="market-copy-form">
+            <label for="market-copy-name">템플릿 이름</label>
+            <input id="market-copy-name" required maxlength="120" autocomplete="off">
+            <p id="market-copy-error" role="alert"></p>
+            <div class="template-actions"><button type="button" id="market-copy-cancel">취소</button><button type="submit" class="primary" id="market-copy-save">저장</button></div>
+          </form>
+        </dialog>
         <dialog id="market-dialog" aria-labelledby="market-dialog-title">
           <header class="market-dialog-heading">
             <div class="share-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 4H6a2 2 0 0 0-2 2v13a1 1 0 0 0 1 1h11a2 2 0 0 0 2-2v-4M11 13l9-9m-6 0h6v6"/></svg></div>

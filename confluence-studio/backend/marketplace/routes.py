@@ -56,8 +56,9 @@ def listings(user=Depends(account)):
 @router.post('/preview')
 def preview(body: Listing, user=Depends(account)):
     with database() as db:
-        row = db.execute('SELECT blueprint FROM confluence_studio.marketplace_templates WHERE id=%s',
-                         (body.id,)).fetchone()
+        row = db.execute("""SELECT blueprint, publisher_name, publisher_position, publisher_team, published_at,
+            user_id=%s AS mine FROM confluence_studio.marketplace_templates WHERE id=%s""",
+            (user,body.id)).fetchone()
     if not row:
         raise HTTPException(404, '공유가 해지된 템플릿입니다.')
     return row
@@ -73,14 +74,22 @@ def withdraw(body: Listing, user=Depends(account)):
     return row
 
 
+class TemplateCopy(Listing):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+
+
 @router.post('/copy')
-def copy_template(body: Listing, user=Depends(account)):
+def copy_template(body: TemplateCopy, user=Depends(account)):
+    name = body.name.strip() if body.name is not None else None
+    if name == '':
+        raise HTTPException(422, '템플릿 이름을 입력해 주세요.')
     with database() as db:
         row = db.execute("""INSERT INTO confluence_studio.templates(user_id,confluence_user_key,page_id,version,blueprint)
-            SELECT c.user_id,c.confluence_user_key,'m' || m.id::text,1,m.blueprint
+            SELECT c.user_id,c.confluence_user_key,'m' || m.id::text,1,
+                jsonb_set(m.blueprint,'{name}',to_jsonb(coalesce(%s::text,m.blueprint->>'name')))
             FROM confluence_studio.connections c CROSS JOIN confluence_studio.marketplace_templates m
             WHERE c.user_id=%s AND m.id=%s AND m.user_id<>c.user_id
-            ON CONFLICT DO NOTHING RETURNING page_id,blueprint""",(user,body.id)).fetchone()
+            ON CONFLICT DO NOTHING RETURNING page_id,blueprint""",(name,user,body.id)).fetchone()
     if not row:
         raise HTTPException(409, '이미 추가했거나 현재 추가할 수 없는 템플릿입니다.')
     return row
