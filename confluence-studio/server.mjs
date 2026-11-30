@@ -8,6 +8,8 @@ const backendPort = Number(process.env.BACKEND_PORT || config.backend_port);
 const loginUrl = process.env.PLATFORM_LOGIN_URL || 'https://axforwork.wia.co.kr/';
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
+  ['/brand/confluence.svg', ['brand/confluence.svg', 'image/svg+xml']],
+  ['/brand/paper-studio.webp', ['brand/paper-studio.webp', 'image/webp']],
   ['/studio.css', ['studio.css', 'text/css']],
   ['/marketplace.js', ['marketplace.js', 'text/javascript']],
   ['/templates.js', ['templates.js', 'text/javascript']],
