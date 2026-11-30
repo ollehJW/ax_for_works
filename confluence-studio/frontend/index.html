@@ -71,7 +71,7 @@
       </div>
       <nav class="studio-menu" aria-label="주요 메뉴">
         <button type="button" id="compose-menu" aria-current="page">페이지 작성</button>
-        <button type="button" disabled>페이지 편집</button>
+        <button type="button" id="edit-menu">페이지 편집</button>
         <button type="button" id="templates-menu">템플릿 관리</button>
         <button type="button" id="market-menu">마켓플레이스</button>
         <button type="button" id="history-menu">작업 기록</button>
@@ -267,6 +267,40 @@
           <div class="template-actions"><button type="button" id="history-remove-cancel" autofocus>취소</button>
             <button type="button" id="history-remove-confirm">제거</button></div>
         </dialog>
+        <section id="edit-page" aria-labelledby="edit-heading" hidden>
+          <header class="compose-heading"><div class="compose-heading-copy"><span lang="en">CONFLUENCE STUDIO</span><h1 id="edit-heading">페이지 편집</h1><p>기존 페이지를 불러와 채팅과 미리보기에서 수정하세요.</p></div></header>
+          <form id="edit-load" class="template-card">
+            <label for="edit-url">Confluence 페이지 URL</label>
+            <div><input id="edit-url" type="url" required maxlength="2048" placeholder="https://confluence.hmg-corp.io/…"><button class="primary">불러오기</button></div>
+            <p id="edit-source" hidden></p>
+            <p id="edit-load-status" role="status"></p>
+          </form>
+          <div id="edit-review" hidden>
+            <aside class="chat-panel" aria-labelledby="edit-chat-heading">
+              <h2 id="edit-chat-heading">페이지 수정</h2>
+              <div id="edit-log" role="log" aria-label="수정 대화"></div>
+              <form id="edit-chat">
+                <label for="edit-message">수정 요청</label>
+                <textarea rows="3" id="edit-message" maxlength="4000" placeholder="예: 두 번째 챕터의 점검 항목을 표로 정리해 줘."></textarea>
+                <button type="submit" id="edit-send" class="primary">보내기</button>
+                <p id="edit-chat-status" role="status"></p>
+              </form>
+            </aside>
+            <article id="edit-result" aria-label="편집할 문서">
+              <header class="document-header">
+                <div class="document-title-row">
+                  <div class="editable-title">
+                    <input id="edit-title" aria-describedby="edit-status" aria-label="문서 제목 편집" placeholder="제목을 입력하세요" maxlength="255">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>
+                  </div>
+                  <button type="button" class="primary" id="edit-save" disabled>변경사항 저장</button>
+                </div>
+              </header>
+              <p id="edit-status" role="status"></p>
+              <div id="edit-view" tabindex="0" role="region" aria-label="페이지 본문"><div id="edit-content"></div></div>
+            </article>
+          </div>
+        </section>
         <section id="history-page" aria-labelledby="history-title" hidden>
           <header class="compose-heading"><div class="compose-heading-copy"><span lang="en">CONFLUENCE STUDIO</span><h1 id="history-title">작업 기록</h1></div></header>
           <p id="history-status" role="status"></p>

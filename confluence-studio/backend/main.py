@@ -9,6 +9,7 @@ from .authoring.publish import router as publishing
 from .authoring.routes import router as authoring
 from .connections.routes import router as connections
 from .templates.routes import router as templates
+from .editing.routes import router as editing
 from .history.routes import router as history
 from .marketplace.routes import router as marketplace
 from .spaces.routes import router as spaces
@@ -36,7 +37,7 @@ async def invalid_body(request, exc):
 
 
 class ViewEvent(BaseModel):
-    page: Literal['compose', 'templates', 'marketplace', 'history']
+    page: Literal['edit', 'compose', 'templates', 'marketplace', 'history']
 
 
 @app.post('/api/activity/view')
@@ -62,4 +63,5 @@ app.include_router(templates)
 
 app.include_router(marketplace)
 app.include_router(history)
+app.include_router(editing)
 app.add_middleware(ActivityMiddleware)

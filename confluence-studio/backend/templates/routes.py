@@ -57,7 +57,7 @@ def strict_schema(model):
     return schema
 
 
-def page_path(url):
+def page_path(url, expand='body.view,version'):
     base = urlsplit(os.environ['CONFLUENCE_BASE_URL'].rstrip('/'))
     try:
         target = urlsplit(url.strip())
@@ -70,7 +70,7 @@ def page_path(url):
     if not target.path.startswith(prefix):
         raise HTTPException(422, 'Confluence 페이지 경로를 확인해 주세요.')
     path = target.path[len(prefix):]
-    args = {'expand': 'body.view,version'}
+    args = {'expand': expand}
     match = re.fullmatch(r'(?:spaces/[^/]+/)?pages/(\d{1,20})(?:/.*)?', path)
     page_id = match[1] if match else parse_qs(target.query).get('pageId', [''])[0]
     tiny = re.fullmatch(r'x/([A-Za-z0-9_-]{1,11})/?', path)

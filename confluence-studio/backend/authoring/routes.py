@@ -33,7 +33,7 @@ def connected_token(user_id=Depends(account)):
         raise HTTPException(409, '먼저 Confluence 계정을 연결해 주세요.')
     return decrypt_token(row['token'])
 
-async def complete(prompt, content, schema=SCHEMA, *, model=None):
+async def complete_json(prompt, content, schema, *, model=None):
     async with create_llm_client() as client:
         answer = await measured_completion(client,
             model=model or deployment(), max_completion_tokens=8000,
@@ -42,7 +42,11 @@ async def complete(prompt, content, schema=SCHEMA, *, model=None):
     choice = answer.choices[0]
     if choice.finish_reason != 'stop':
         raise ValueError
-    result = json.loads(choice.message.content or '')
+    return json.loads(choice.message.content or '')
+
+
+async def complete(prompt, content, schema=SCHEMA, *, model=None):
+    result = await complete_json(prompt, content, schema, model=model)
     if not isinstance(result['title'],str) or not result['title'].strip() or not isinstance(result['storage'],str):
         raise ValueError
     return result

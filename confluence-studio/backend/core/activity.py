@@ -14,10 +14,11 @@ active = ContextVar('studio_activity', default=None)
 logger = logging.getLogger(__name__)
 
 
-VIEW_AREAS = {'compose': '페이지 작성', 'templates': '템플릿 관리',
+VIEW_AREAS = {'edit': '페이지 편집', 'compose': '페이지 작성', 'templates': '템플릿 관리',
               'marketplace': '마켓플레이스', 'history': '작업 기록'}
 # Count explicit user operations. Preview rendering, automatic saves, and list refreshes are support requests.
 WORK_AREAS = {
+    'POST /api/edit/revise': '페이지 편집', 'POST /api/edit/save': '페이지 편집',
     'POST /api/draft': '페이지 작성', 'POST /api/draft/revise': '페이지 작성',
     'POST /api/draft/publish': '페이지 작성', 'POST /api/draft/history/publish': '페이지 작성',
     'POST /api/templates/extract': '템플릿 관리', 'POST /api/templates/save': '템플릿 관리',

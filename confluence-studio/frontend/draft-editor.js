@@ -72,7 +72,7 @@ export function enableDraftEditing(view, storage, onEdit) {
         }));
       } else {
         const next = paragraphs.map((content, i) => {
-          const block = xml.createElement(i ? 'p' : source.localName);
+          const block = i ? xml.createElement('p') : source.cloneNode(false);
           block.append(content);
           return block;
         });

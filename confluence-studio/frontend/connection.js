@@ -1,4 +1,5 @@
 import { enableDraftEditing } from './draft-editor.js';
+import { setupPageEdit } from './page-edit.js';
 import { setupTemplates } from './templates.js';
 
 const el = id => document.getElementById(id);
@@ -27,6 +28,7 @@ function screen(state, result = {}) {
   if (el('space-dialog').open) el('space-dialog').close();
   templateLibrary.reset(connected ? result.templates || [] : []);
   resetDraft();
+  resetEdit();
   lastView = '';
   if (connected) {
     showWorkspacePage();
@@ -134,15 +136,17 @@ function showWorkspacePage() {
   const marketDetail = /^#marketplace\/\d+$/.test(location.hash);
   const market = marketDetail || location.hash === '#marketplace';
   const history = location.hash === '#history';
+  const edit = location.hash === '#edit';
+  el('edit-page').hidden = !edit;
   el('history-page').hidden = !history;
   if (history) loadWorkHistory();
-  el('compose-page').hidden = templates || market || history;
+  el('compose-page').hidden = templates || market || history || edit;
   el('templates-page').hidden = !templates && !marketDetail;
   el('market-page').hidden = !market || marketDetail;
-  const active = el(history ? 'history-menu' : market ? 'market-menu' : templates ? 'templates-menu' : 'compose-menu');
-  for (const id of ['compose-menu','templates-menu','market-menu','history-menu']) el(id).removeAttribute('aria-current');
+  const active = el(edit ? 'edit-menu' : history ? 'history-menu' : market ? 'market-menu' : templates ? 'templates-menu' : 'compose-menu');
+  for (const id of ['compose-menu','edit-menu','templates-menu','market-menu','history-menu']) el(id).removeAttribute('aria-current');
   active.setAttribute('aria-current', 'page');
-  const view = history ? 'history' : market ? 'marketplace' : templates ? 'templates' : 'compose';
+  const view = edit ? 'edit' : history ? 'history' : market ? 'marketplace' : templates ? 'templates' : 'compose';
   if (view !== lastView) {
     lastView = view;
     fetch('./api/activity/view', { method: 'POST', headers: { 'Content-Type':'application/json', 'X-Studio-Request':'1' },
@@ -163,6 +167,7 @@ el('compose-menu').addEventListener('click', () => {
   if (el('compose-page').hidden) location.hash = 'compose';
   else el('workspace-title').focus();
 });
+el('edit-menu').addEventListener('click', () => { location.hash = 'edit'; });
 el('history-menu').addEventListener('click', () => { location.hash = 'history'; });
 el('market-menu').addEventListener('click', () => { location.hash = 'marketplace'; });
 el('templates-menu').addEventListener('click', () => { location.hash = 'templates'; });
@@ -602,8 +607,11 @@ function filePayload(file) {
     reader.readAsDataURL(file);
   });
 }
-async function draftPost(path, body, signal, onResponse) {
-  const response = await fetch('./api/draft' + path, {
+function draftPost(path, body, signal, onResponse) {
+  return studioPost('/draft' + path, body, signal, onResponse);
+}
+async function studioPost(path, body, signal, onResponse) {
+  const response = await fetch('./api' + path, {
     method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'X-Studio-Request': '1' },
     body: JSON.stringify(body),
   });
@@ -1021,3 +1029,5 @@ async function loadWorkHistory() {
 }
 
 const templateLibrary = setupTemplates(el, syncWritingMode, goToLogin);
+
+const resetEdit = setupPageEdit(el, studioPost);
