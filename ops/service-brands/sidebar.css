@@ -1,0 +1,12 @@
+/* The service supplies its own transparent mark next to the existing wordmark. */
+aside.sidebar > :is(.brand, .side-logo)::before {
+  content: "";
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  background: url("./mark.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+aside.sidebar > :is(.brand, .side-logo) > :is(svg, .brand-icon) {
+  display: none;
+}
