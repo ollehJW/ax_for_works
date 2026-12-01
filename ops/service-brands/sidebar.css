@@ -27,3 +27,10 @@
   font-size: 10px;
   line-height: 1.4;
 }
+
+/* Dedicated platform-return actions in the service and introduction headers. */
+:root a:is(.platform-return-link, .meet-platform-return, .meet-platform-return-link, .report-platform-return),
+:root a[href="/"]:is(.return-link, .voice-intro-return, .intro-back),
+:root .meet-access-actions > a[href$="/"]:not(.meet-access-profile) {
+  display: none !important;
+}
