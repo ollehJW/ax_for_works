@@ -465,12 +465,12 @@ button:focus-visible { outline: 3px solid #5689ca; outline-offset: 2px; }
 #library-cards #new-template span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #deebff; color: #375f93; font-size: 22px; line-height: 1; }
 
 .template-actions { display: flex; gap: 8px; justify-content: flex-end; flex: none; }
-:is(#template-name-dialog, #library-dialog, #market-copy-dialog, #history-remove-dialog) { width: min(420px, 90vw); padding: 24px; border: 1px solid #d9e3f0; border-radius: 14px; color: #253e5c; }
-:is(#template-name-dialog, #library-dialog, #market-copy-dialog, #history-remove-dialog)::backdrop { background: #172e4e66; }
-:is(#template-name-dialog, #library-dialog, #market-copy-dialog, #history-remove-dialog) h2 { margin: 0 0 20px; font-size: 20px; }
+:is(#template-name-dialog, #library-dialog, #market-copy-dialog, #history-remove-dialog, #edit-saved-dialog) { width: min(420px, 90vw); padding: 24px; border: 1px solid #d9e3f0; border-radius: 14px; color: #253e5c; }
+:is(#template-name-dialog, #library-dialog, #market-copy-dialog, #history-remove-dialog, #edit-saved-dialog)::backdrop { background: #172e4e66; }
+:is(#template-name-dialog, #library-dialog, #market-copy-dialog, #history-remove-dialog, #edit-saved-dialog) h2 { margin: 0 0 20px; font-size: 20px; }
 :is(#template-name, #library-name, #market-copy-name) { border: 1px solid #bacce2; border-radius: 8px; padding: 10px; }
-:is(#template-name-dialog, #library-dialog, #market-copy-dialog, #history-remove-dialog) .template-actions { margin-top: 16px; }
-:is(#template-name-dialog, #library-dialog, #market-copy-dialog, #history-remove-dialog) button { margin: 0; width: auto; padding: 8px 16px; }
+:is(#template-name-dialog, #library-dialog, #market-copy-dialog, #history-remove-dialog, #edit-saved-dialog) .template-actions { margin-top: 16px; }
+:is(#template-name-dialog, #library-dialog, #market-copy-dialog, #history-remove-dialog, #edit-saved-dialog) button { margin: 0; width: auto; padding: 8px 16px; }
 #template-save-error, #market-copy-error { color: #a24232; font-size: 13px; }
 .blueprint-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; }
 #blueprint-purpose { margin: 0; align-self: center; color: #405771; font-size: 14px; overflow-wrap: anywhere; }
@@ -639,3 +639,6 @@ button:focus-visible { outline: 3px solid #5689ca; outline-offset: 2px; }
 #edit-url { flex: 1; min-width: 0; border: 1px solid #c3d3e5; border-radius: 8px; padding: 10px 12px; font: inherit; }
 #edit-load-status, #edit-status { color: #526983; font-size: 13px; }
 #edit-load-status:empty, #edit-status:empty { display: none; }
+
+#edit-saved-message { margin: 0 0 20px; font-size: 18px; font-weight: 650; }
+#edit-saved-dialog form { text-align: right; }

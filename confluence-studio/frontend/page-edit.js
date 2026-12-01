@@ -156,18 +156,18 @@ export function setupPageEdit(el, post) {
       work = null;
       history = [];
       el('edit-log').replaceChildren();
-      const notice = '변경사항을 저장했습니다. 버전 ' + result.version;
+      status.textContent = '';
+      if (!el('edit-page').hidden) el('edit-saved-dialog').showModal();
       saved = {storage: page.storage, title};
       el('edit-title').value = title;
       try {
         const latest = await post('/edit/load', {url: result.url}, signal);
         saved = {storage: latest.storage, title: latest.title};
         display(latest);
-        status.textContent = notice;
       } catch (error) {
         if (signal.aborted) return;
         page.stale = true;
-        status.textContent = notice + ' 계속 편집하려면 페이지를 다시 불러와 주세요.';
+        status.textContent = '계속 편집하려면 페이지를 다시 불러와 주세요.';
       }
     });
   });
@@ -199,6 +199,7 @@ export function setupPageEdit(el, post) {
   }
 
   function reset() {
+    el('edit-saved-dialog').close();
     clearTimeout(timer);
     work = null;
     pending?.abort();

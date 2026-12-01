@@ -276,6 +276,10 @@
             <div><input id="edit-url" type="url" required maxlength="2048" placeholder="https://confluence.hmg-corp.io/…"><button class="primary">불러오기</button></div>
             <p id="edit-load-status" role="status"></p>
           </form>
+          <dialog id="edit-saved-dialog" aria-labelledby="edit-saved-message">
+            <p id="edit-saved-message">변경사항 저장했습니다</p>
+            <form method="dialog"><button class="primary" autofocus>확인</button></form>
+          </dialog>
           <div id="edit-review" hidden>
             <aside class="chat-panel" aria-labelledby="edit-chat-heading">
               <h2 id="edit-chat-heading">페이지 수정</h2>
