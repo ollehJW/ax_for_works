@@ -8,15 +8,23 @@
   <link rel="stylesheet" href="./introduction.css">
   <script src="./introduction.js" defer></script>
 </head>
-<body>
-  <header><a class="brand" href="./"><img src="./brand/confluence.svg" alt="">Confluence Studio</a><a href="/">AX for Works로 돌아가기 ↗</a></header>
-  <main>
-    <section class="hero">
-      <div><p class="eyebrow">HYUNDAI WIA · CONFLUENCE STUDIO</p>
-        <h1>업무 자료를<br>Confluence 페이지로.</h1>
-        <p class="lead">문서를 첨부하면 표와 이미지를 활용해 초안을 작성합니다.<br>대화로 다듬고 원하는 스페이스에 발행하세요.</p>
-        <a class="start" href="./agent">Confluence Studio 시작하기 <span aria-hidden="true">→</span></a>
+<body class="intro-page">
+  <header class="intro-header">
+    <a class="intro-brand" href="./"><img src="./brand/confluence.svg" width="25" height="25" alt="">Confluence Studio</a>
+    <a class="intro-back" href="/">AX for Works로 돌아가기 <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-right" aria-hidden="true"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a>
+  </header>
+  <main class="intro-main">
+    <section class="intro-hero">
+      <div class="intro-hero-copy">
+        <div class="intro-eyebrow"><span></span>HYUNDAI WIA · CONFLUENCE STUDIO</div>
+        <h1>업무 자료를 모아,<br>팀이 함께 읽는 페이지로.<br><em>Confluence Studio.</em></h1>
+        <p>문서를 첨부하면 표와 이미지를 활용해 초안을 작성합니다.<br>대화로 내용을 다듬고 팀 스페이스에 발행하세요.</p>
+        <div class="intro-hero-actions">
+          <a class="intro-primary" href="./agent">Confluence Studio 시작하기 <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a>
+          <a class="intro-secondary" href="#intro-how">어떻게 이용하나요?</a>
+        </div>
       </div>
+      <div class="intro-video-column">
       <figure aria-label="페이지 작성 예시">
         <figcaption><img src="./brand/confluence.svg" alt="">페이지 작성 <span>초안 미리보기</span></figcaption>
         <article><small>프로젝트 스페이스 › 주간 회의</small><h2>프로젝트 진행 보고</h2>
@@ -24,13 +32,46 @@
           <h3>후속 작업</h3><table><thead><tr><th>항목</th><th>담당</th></tr></thead><tbody><tr><td>시범 운영 일정 정리</td><td>기획팀</td></tr><tr><td>테스트 결과 검토</td><td>개발팀</td></tr></tbody></table>
         </article>
       </figure>
+        <button class="film-status" disabled>소개 영상 · 준비 중</button>
+      </div>
     </section>
-    <section class="how"><h2>이용 방법</h2><ol>
-      <li><h3>초안 작성</h3><p>자료를 첨부하고 작성 방식과 발행할 상위 페이지를 선택하세요.</p></li>
-      <li><h3>검토 및 수정</h3><p>미리보기에서 직접 고치거나 채팅으로 수정할 내용을 요청하세요.</p></li>
-      <li><h3>발행</h3><p>제목을 확인하고 발행하세요. 작업 기록에서 발행한 페이지를 다시 열 수 있습니다.</p></li>
-    </ol></section>
-    <section class="resources" aria-label="서비스 이용 자료"><h2>이용 자료</h2><button disabled>서비스 가이드 · 준비 중</button><button disabled>소개 영상 · 준비 중</button></section>
+    <section class="intro-benefits" aria-label="주요 기능">
+      <div><span><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg></span><div><h2>자료에서 페이지 초안으로</h2><p>표와 이미지를 활용한 문서 작성</p></div></div>
+      <div><span><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-message-square" aria-hidden="true"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"></path></svg></span><div><h2>대화로 편집하는 페이지</h2><p>초안과 기존 페이지에 수정 요청 반영</p></div></div>
+      <div><span><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layers lucide-layers-3" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path></svg></span><div><h2>다시 쓰는 문서 양식</h2><p>템플릿 추출 및 마켓플레이스 공유</p></div></div>
+    </section>
+    <section class="intro-how" id="intro-how">
+      <div class="intro-section-head"><div><span class="intro-eyebrow">HOW IT WORKS</span><h2>자료 첨부부터 페이지 발행까지.</h2></div></div>
+      <div class="intro-steps">
+        <article>
+          <div class="intro-step-top"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-link-2" aria-hidden="true"><path d="M9 17H7A5 5 0 0 1 7 7h2"></path><path d="M15 7h2a5 5 0 1 1 0 10h-2"></path><line x1="8" x2="16" y1="12" y2="12"></line></svg><span>01</span></div>
+          <span class="intro-step-tag">계정 연결</span>
+          <h3>Confluence를 연결하세요</h3><p>개인 액세스 토큰을 입력하고 페이지를 발행할 스페이스를 등록하세요.</p>
+        </article>
+        <article>
+          <div class="intro-step-top"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-plus-corner lucide-file-plus-2" aria-hidden="true"><path d="M11.35 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v5.35"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M14 19h6"></path><path d="M17 16v6"></path></svg><span>02</span></div>
+          <span class="intro-step-tag">초안 작성</span>
+          <h3>작성 자료를 첨부하세요</h3><p>문서와 작성 방식을 고르고 새 페이지가 들어갈 상위 페이지를 선택하세요.</p>
+        </article>
+        <article>
+          <div class="intro-step-top"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil-line" aria-hidden="true"><path d="M13 21h8"></path><path d="m15 5 4 4"></path><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path></svg><span>03</span></div>
+          <span class="intro-step-tag">검토 및 수정</span>
+          <h3>초안을 다듬으세요</h3><p>미리보기에서 직접 편집하거나 채팅으로 표와 본문에 반영할 내용을 요청하세요.</p>
+        </article>
+        <article>
+          <div class="intro-step-top"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-send" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"></path><path d="m21.854 2.147-10.94 10.939"></path></svg><span>04</span></div>
+          <span class="intro-step-tag">발행</span>
+          <h3>팀 스페이스에 발행하세요</h3><p>제목을 확인하고 발행하세요. 작업 기록에서 완성된 페이지를 다시 열 수 있습니다.</p>
+        </article>
+      </div>
+    </section>
+    <section class="intro-guide">
+      <div class="intro-guide-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg><span>PDF</span></div>
+      <div class="intro-guide-copy"><span class="intro-eyebrow">QUICK START GUIDE</span>
+        <h2>Confluence Studio 이용 가이드</h2><p>페이지 작성과 편집, 템플릿 활용 방법을 담은 가이드를 준비하고 있습니다.</p></div>
+      <div class="intro-guide-ready"><button disabled><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg> 서비스 가이드 · 준비 중</button></div>
+    </section>
   </main>
+  <footer class="intro-footer"><span><b>HYUNDAI WIA</b><i></i>Confluence Studio</span></footer>
 </body>
 </html>
