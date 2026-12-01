@@ -5,6 +5,7 @@ import './agent-introduction.css';
 // Add a service here to enable its introduction tab. Tab labels/order follow /api/agents.
 const introductions = {
   confluencestudio: {
+    film: '/confluencestudio/media/Confluence_Studio_intro.mp4',
     eyebrow: 'CONFLUENCE STUDIO', title: '업무 자료를 정리해,\n팀이 함께 읽는 페이지로,',
     description: '업무 자료를 첨부하고 원하는 스페이스를 선택하세요.\n초안을 직접 편집하거나 대화로 수정해 Confluence에 발행합니다.',
     caption: '초안을 검토하고 원하는 스페이스에 페이지를 발행하세요.',

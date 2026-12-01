@@ -56,21 +56,8 @@ body { margin:0; word-break:keep-all; }
 .intro-page .intro-steps article { padding:24px; }
 .intro-page .intro-steps article p, .intro-page .intro-benefits p, .intro-page .intro-guide-copy p, .intro-page .intro-section-head>p { font-size:14px; color:#58718c; }
 .intro-page .intro-steps h3 { font-size:17px; line-height:1.6; }
-figure { margin:0; background:white; border:1px solid #cfdded; border-radius:16px; overflow:hidden; box-shadow:0 18px 46px #1f498618; }
-figcaption { display:flex; align-items:center; gap:10px; padding:14px 22px; background:#eaf2ff; font-weight:700; }
-figcaption img { width:23px; }
-figcaption span { margin-left:auto; font-size:12px; color:#4c6587; }
-figure article { padding:22px 30px 28px; }
-figure article h2 { margin:8px 0 20px; }
-figure article h3 { margin:14px 0 6px; font-size:15px; }
-figure article p, td, th { font-size:14px; }
-figure article p { margin:0; line-height:1.6; }
-table { width:100%; border-collapse:collapse; }
-th, td { border:1px solid #dce4ee; padding:6px 10px; text-align:left; }
-th { background:#f2f6fb; }
 .intro-page { min-width:1100px; }
-.intro-video-column { padding:20px; border:1px solid #dce7f2; border-radius:20px; background:linear-gradient(135deg,#f2f7ff,#edf7f4); }
-.film-status { display:block; margin:12px auto 0; padding:4px 12px; background:transparent; border:0; font:inherit; font-size:13px; color:#58718c; }
+.intro-video-column video { display:block; width:100%; aspect-ratio:16/9; object-fit:contain; background:#14213a; border-radius:18px; }
 .intro-back svg { width:16px; }
 .intro-primary svg, .intro-guide-download svg { width:18px; }
 .intro-guide-icon svg { width:35px; height:35px; }

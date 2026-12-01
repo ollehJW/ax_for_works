@@ -1,5 +1,7 @@
 import { createServer, request as backendRequest } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
+import { readFile, stat } from 'node:fs/promises';
 
 const { config } = JSON.parse(await readFile(new URL('./package.json', import.meta.url)));
 const host = process.env.FRONTEND_HOST || '127.0.0.1';
@@ -35,7 +37,7 @@ createServer(async (request, response) => {
   response.setHeader('X-Content-Type-Options', 'nosniff');
   response.setHeader('Referrer-Policy', 'no-referrer');
   response.setHeader('Content-Security-Policy',
-    "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'");
+    "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self'; script-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'");
   const path = request.url.split('?')[0];
   if (path === '/agent/') {
     response.writeHead(308, { Location: '../agent' + request.url.slice(path.length) }).end();
@@ -104,6 +106,32 @@ createServer(async (request, response) => {
   }
   if (!['GET', 'HEAD'].includes(request.method)) {
     response.writeHead(405, { Allow: 'GET, HEAD' }).end();
+    return;
+  }
+  if (path === '/media/Confluence_Studio_intro.mp4') {
+    const file = new URL('./frontend' + path, import.meta.url);
+    try {
+      const { size } = await stat(file);
+      const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range || '');
+      let start = 0, end = size - 1;
+      const partial = request.method === 'GET' && range && (range[1] || range[2]);
+      if (partial) {
+        start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+        if (range[1] && range[2]) end = Math.min(end, Number(range[2]));
+        if (start > end || start >= size) {
+          response.writeHead(416, { 'Content-Range': 'bytes */' + size }).end();
+          return;
+        }
+        response.setHeader('Content-Range', `bytes ${start}-${end}/${size}`);
+      }
+      response.writeHead(partial ? 206 : 200, {
+        'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1,
+      });
+      if (request.method === 'HEAD') response.end();
+      else await pipeline(createReadStream(file, { start, end }), response);
+    } catch {
+      if (!response.headersSent) response.writeHead(500).end();
+    }
     return;
   }
   const asset = assets.get(request.url.split('?')[0]);
