@@ -87,7 +87,8 @@ button:focus-visible { outline: 3px solid #5689ca; outline-offset: 2px; }
 .guide-icon { display: grid; place-items: center; flex: none; width: 40px; height: 44px; color: #5279ad; background: #f1f5fb; border-radius: 9px; }
 .token-guide h3 { margin: 0 0 5px; color: #3a5578; font-size: 15px; }
 .token-guide p { margin: 0 0 10px; color: #586c86; font-size: 14px; line-height: 1.7; }
-.guide-download:disabled { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border: 1px solid #dfe6ef; background: #f6f8fb; color: #66788f; font-size: 14px; cursor: not-allowed; }
+.guide-download:hover { text-decoration: underline; }
+.guide-download { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border: 1px solid #dfe6ef; background: #f6f8fb; color: #28588d; font-size: 14px; font-weight: 650; text-decoration: none; border-radius: 8px; }
 @media (max-width: 700px) {
   .topbar { min-height: 64px; }
   main { padding: 24px 16px; }

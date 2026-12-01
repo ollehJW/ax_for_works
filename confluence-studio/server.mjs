@@ -10,6 +10,7 @@ const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/brand/confluence.svg', ['brand/confluence.svg', 'image/svg+xml']],
   ['/brand/paper-studio.webp', ['brand/paper-studio.webp', 'image/webp']],
+  ['/access-token-guide.pdf', ['access-token-guide.pdf', 'application/pdf']],
   ['/favicon.svg', ['favicon.svg', 'image/svg+xml']],
   ['/studio.css', ['studio.css', 'text/css']],
   ['/marketplace.js', ['marketplace.js', 'text/javascript']],
@@ -104,7 +105,7 @@ createServer(async (request, response) => {
   }
   try {
     const body = await readFile(new URL('./frontend/' + asset[0], import.meta.url));
-    response.writeHead(200, { 'Content-Type': asset[1] + '; charset=utf-8' });
+    response.writeHead(200, { 'Content-Type': asset[1] === 'application/pdf' ? asset[1] : asset[1] + '; charset=utf-8' });
     response.end(request.method === 'HEAD' ? undefined : body);
   } catch {
     response.writeHead(500).end();

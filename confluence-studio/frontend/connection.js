@@ -25,7 +25,6 @@ function screen(state, result = {}) {
   const adminWorkspace = state === 'admin_workspace';
   const connected = state === 'connected' || adminWorkspace;
   isAdmin = adminWorkspace || result.is_admin === true;
-  el('workspace-switch').hidden = !isAdmin;
   if (!connected) admin.reset();
   if (connected && isAdmin && !location.hash) history.replaceState(null, '', '#admin/overview');
   if (state === 'loading' || state === 'connected') optionalConnection = false;
@@ -151,8 +150,7 @@ function showWorkspacePage() {
   el('admin-page').hidden = !adminView;
   el('admin-menu').hidden = !adminView;
   el('user-menu').hidden = !!adminView;
-  el('workspace-switch').textContent = adminView ? '사용자 화면으로 이동' : '관리자 화면으로 이동';
-  el('workspace-switch').href = adminView ? '#compose' : '#admin/overview';
+  el('workspace-switch').hidden = !isAdmin || !!adminView;
   const templates = /^#templates(?:\/|$)/.test(location.hash);
   templateLibrary.navigate(location.hash);
   const marketDetail = /^#marketplace\/\d+$/.test(location.hash);
