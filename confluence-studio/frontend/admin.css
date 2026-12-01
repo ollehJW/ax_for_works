@@ -5,7 +5,32 @@
 .admin-toolbar fieldset { padding:0; margin:0; border:0; }
 .admin-toolbar legend { font-size:12px; font-weight:650; color:#506781; margin-bottom:6px; }
 .admin-toolbar :is(select,input), #admin-pager button { font:inherit; font-size:14px; border:1px solid #cad8e7; border-radius:8px; padding:8px; background:white; color:#294869; }
-.admin-toolbar input:disabled { background:#f3f6fa; color:#576879; }
+#admin-period legend { color:#294869; }
+#admin-period legend small { margin-left:5px; font-size:11px; font-weight:500; color:#63788e; }
+.admin-period-controls { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+#admin-range { min-width:108px; height:38px; padding-inline:12px; cursor:pointer; }
+.admin-date-range {
+  display:inline-flex;
+  align-items:center;
+  padding:2px 4px;
+  border:1px solid #cad8e7;
+  border-radius:8px;
+  background:white;
+  color:#63788e;
+}
+.admin-date-range:has(input:disabled) { background:#f3f6fa; }
+.admin-date-range input {
+  width:9.5em;
+  height:32px;
+  border:0;
+  background:transparent;
+  font-variant-numeric:tabular-nums;
+  color-scheme:light;
+}
+.admin-date-range input:disabled { color:#526983; opacity:1; }
+.admin-toolbar :is(select,input):focus-visible { outline:2px solid #4777b6; outline-offset:1px; }
+#admin-query { width:12em; }
+.admin-toolbar .admin-segment label { margin-bottom:0; }
 .admin-metrics { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); }
 .admin-metric, .admin-panel { background:white; border:1px solid #d9e3ee; border-radius:14px; padding:18px 20px; }
 .admin-metric { text-align:left; color:#354e69; font-size:14px; }

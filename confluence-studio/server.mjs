@@ -10,6 +10,7 @@ const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/brand/confluence.svg', ['brand/confluence.svg', 'image/svg+xml']],
   ['/brand/paper-studio.webp', ['brand/paper-studio.webp', 'image/webp']],
+  ['/favicon.svg', ['favicon.svg', 'image/svg+xml']],
   ['/studio.css', ['studio.css', 'text/css']],
   ['/marketplace.js', ['marketplace.js', 'text/javascript']],
   ['/templates.js', ['templates.js', 'text/javascript']],
