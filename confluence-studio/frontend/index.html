@@ -107,8 +107,15 @@
           <header class="compose-heading"><div class="compose-heading-copy"><span lang="en">CONFLUENCE STUDIO</span><h1 id="admin-title">운영 현황</h1></div>
             <button type="button" id="admin-refresh" class="return-link">새로고침</button></header>
           <div class="admin-toolbar">
+            <fieldset id="admin-work-filter" hidden><legend>작업 조회</legend>
+              <div class="admin-work-controls">
+              <span class="admin-segment" id="admin-state"><label><input type="radio" name="admin-state" value="pending">미완료 <small id="admin-pending-count"></small></label><label><input type="radio" name="admin-state" value="completed" checked>완료 <small id="admin-completed-count"></small></label></span>
+              <select id="admin-kind" aria-label="작업 유형"><option value="all">전체 유형</option><option value="create">페이지 작성</option><option value="edit">페이지 편집</option></select>
+              <input type="search" id="admin-query" maxlength="200" placeholder="제목 또는 작업자" aria-label="제목 또는 작업자 검색">
+              </div>
+            </fieldset>
             <fieldset id="admin-period">
-              <legend>조회 기간 <small>한국 시간</small></legend>
+              <legend>조회 기간 <small>한국 시간</small><small id="admin-period-note" hidden>미완료 작업은 전체 기간을 조회합니다.</small></legend>
               <div class="admin-period-controls">
                 <select aria-label="조회 기간" id="admin-range"><option value="1">오늘</option><option value="7" selected>최근 7일</option><option value="30">최근 30일</option><option value="custom">직접 선택</option></select>
                 <div class="admin-date-range">
@@ -117,11 +124,6 @@
                   <input type="date" aria-label="종료일" id="admin-end">
                 </div>
               </div>
-            </fieldset>
-            <fieldset id="admin-work-filter" hidden><legend>작업 조회</legend>
-              <span class="admin-segment" id="admin-state"><label><input type="radio" name="admin-state" value="pending">미완료 <small id="admin-pending-count"></small></label><label><input type="radio" name="admin-state" value="completed" checked>완료 <small id="admin-completed-count"></small></label></span>
-              <select id="admin-kind" aria-label="작업 유형"><option value="all">전체 유형</option><option value="create">페이지 작성</option><option value="edit">페이지 편집</option></select>
-              <input type="search" id="admin-query" maxlength="200" placeholder="제목 또는 작업자" aria-label="제목 또는 작업자 검색">
             </fieldset>
             <fieldset id="admin-token-filter" hidden><legend>사용량 분석</legend><span class="admin-segment" id="admin-group"><label><input type="radio" name="admin-group" value="operation" checked>기능별</label><label><input type="radio" name="admin-group" value="model">모델별</label><label><input type="radio" name="admin-group" value="user">사용자별</label></span></fieldset>
             <fieldset id="admin-template-filter" hidden><legend>정렬</legend><select id="admin-sort" aria-label="템플릿 정렬"><option value="popular">인기순</option><option value="newest">최신순</option></select></fieldset>

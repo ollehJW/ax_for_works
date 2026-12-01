@@ -130,7 +130,8 @@ export function setupAdmin(el, post) {
     const controller = new AbortController(); request = controller;
     const view = current;
     const pending = view === 'work' && state.querySelector(':checked').value === 'pending';
-    el('admin-period').hidden = pending;
+    el('admin-period').disabled = pending;
+    el('admin-period-note').hidden = !pending;
     el('admin-pager').hidden = true;
     results.replaceChildren();
     const datesValid = start.value && end.value && start.value <= end.value;

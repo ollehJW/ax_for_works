@@ -29,7 +29,19 @@
 }
 .admin-date-range input:disabled { color:#526983; opacity:1; }
 .admin-toolbar :is(select,input):focus-visible { outline:2px solid #4777b6; outline-offset:1px; }
-#admin-query { width:12em; }
+#admin-work-filter { flex-basis:100%; min-width:0; }
+.admin-work-controls {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+}
+#admin-state { display:grid; grid-template-columns:repeat(2, minmax(6.5em, 1fr)); }
+#admin-state label { display:flex; justify-content:center; align-items:center; gap:6px; min-height:32px; }
+#admin-state small { font-variant-numeric:tabular-nums; }
+#admin-query { width:16em; }
+.admin-work-controls :is(select, input[type="search"]) { height:38px; }
+#admin-period:disabled select { color:#63788e; background:#f3f6fa; cursor:default; }
 .admin-toolbar .admin-segment label { margin-bottom:0; }
 .admin-metrics { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); }
 .admin-metric, .admin-panel { background:white; border:1px solid #d9e3ee; border-radius:14px; padding:18px 20px; }
