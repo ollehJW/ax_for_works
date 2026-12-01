@@ -1,0 +1,35 @@
+.studio-demo { display:grid; gap:10px; color:#273e60; }
+.studio-source, .studio-reply, .studio-space, .studio-revision, .studio-revision b { display:flex; align-items:center; gap:7px; }
+.studio-source { padding-bottom:10px; border-bottom:1px solid #dae4f1; font-size:11px; }
+.studio-source strong { background:#eef3fa; padding:5px 9px; border-radius:6px; }
+.studio-dialogue { display:grid; gap:7px; }
+.studio-dialogue p, .studio-paper p { margin:0; }
+.studio-prompt, .studio-revision span { justify-self:end; background:#e8efff; padding:6px 11px; border-radius:9px 9px 2px 9px; }
+.studio-reply { font-size:12px; color:#405e86; }
+.studio-reply svg { color:#315db3; flex:none; }
+.studio-paper { border:1px solid #d1dff1; border-left:3px solid #5681c4; border-radius:9px; background:white; padding:12px 17px; box-shadow:0 5px 16px #2444690d; }
+.studio-space { font-size:10px; color:#59718c; }
+.studio-paper h3 { margin:6px 0 9px; font-size:20px; letter-spacing:-.04em; }
+.studio-paragraph p { margin:3px 0 8px; line-height:1.5; }
+.studio-task-table table { width:100%; border-collapse:collapse; margin-top:4px; font-size:11px; }
+.studio-task-table :is(th,td) { border:1px solid #dce5f1; padding:3px 8px; text-align:left; }
+.studio-task-table th { background:#edf3fb; }
+.studio-revision { justify-content:flex-end; flex-wrap:wrap; font-size:11px; }
+.studio-revision b { color:#266752; }
+@media (prefers-reduced-motion:no-preference) {
+  .studio-demo :is(.studio-reply,.studio-paper,.studio-paragraph,.studio-revision span,.studio-task-table,.studio-revision b) {
+    animation:studio-write-in .44s ease-out both;
+    animation-delay:var(--write-delay);
+  }
+  .studio-reply { --write-delay:.35s; }
+  .studio-paper { --write-delay:.8s; }
+  .studio-paragraph { --write-delay:1.45s; }
+  .studio-revision span { --write-delay:2.35s; }
+  .studio-task-table { --write-delay:3.05s; }
+  .studio-revision b { --write-delay:3.65s; }
+  .demo-paused .studio-demo * { animation:none; }
+}
+@keyframes studio-write-in {
+  from { opacity:0; transform:translateY(5px); }
+  to { opacity:1; transform:translateY(0); }
+}

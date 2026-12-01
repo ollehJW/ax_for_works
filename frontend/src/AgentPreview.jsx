@@ -1,3 +1,4 @@
+import StudioPreview from './StudioPreview.jsx';
 import { AudioLines, Check, FileText, ArrowDown, Mail, Search, MessageSquare, Sparkles, Copy, CalendarDays } from 'lucide-react';
 import './agent-preview.css';
 
@@ -32,7 +33,7 @@ function Coding() {
     <div className="demo-connector"><ArrowDown size={15}/><span>과제 정의와 맞춤 질문 답변으로 생성</span></div>
     <div className="demo-prompt demo-reveal"><div><FileText size={15}/><strong>초기 개발 프롬프트.md</strong><span><Copy size={13}/>복사</span></div><p><b># 개발 목표</b><br/>팀 업무 요청을 등록하고 진행 상태를<br/>조회하는 웹 도구를 만들어 주세요.</p><small>완성한 프롬프트를 바이브코딩 도구에 붙여넣기</small></div></>;
 }
-const previews = { wiameet: Meet, wiareport: Report, wianews: News, wiacoding: Coding };
+const previews = { confluencestudio: StudioPreview, wiameet: Meet, wiareport: Report, wianews: News, wiacoding: Coding };
 export default function AgentPreview({ agent: a, playing }) {
   const Content = previews[a.id];
   return <div className={`preview service-preview ${playing ? '' : 'demo-paused'}`} style={{'--demo-color':a.color,'--demo-tint':a.tint}}>
