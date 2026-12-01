@@ -82,5 +82,26 @@
     "url": "https://dev-axforwork.wia.co.kr/wiacoding/",
     "id": "wiacoding",
     "enabled": true
+  },
+  {
+    "id": "confluencestudio",
+    "name": "Confluence Studio",
+    "enabled": true,
+    "url": "https://axforwork.wia.co.kr/confluencestudio/",
+    "sub": "Confluence 페이지 작성·편집",
+    "desc": "업무 자료로 초안을 만들고,\n대화로 다듬어 Confluence에 발행하세요.",
+    "title": "업무 자료를,\nConfluence 페이지로.",
+    "detail": "문서를 첨부하고 발행할 위치를 선택하세요.\n초안을 검토하고 수정한 뒤 팀 스페이스에 발행합니다.",
+    "tint": "#EAF2FF",
+    "color": "#245DB1",
+    "d": "M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h5",
+    "preview": "Confluence 페이지 작성",
+    "meta": "자료 첨부 → 초안 검토 → 발행",
+    "tag": "문서 작성",
+    "row1": "자료 첨부와 초안 작성",
+    "text1": "작성 방식과 발행할 상위 페이지 선택",
+    "row2": "초안 검토와 발행",
+    "text2": "대화로 수정하고 스페이스에 발행",
+    "note": "템플릿을 저장하고 팀과 공유하세요"
   }
 ]

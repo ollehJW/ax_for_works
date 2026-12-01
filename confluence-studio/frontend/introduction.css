@@ -1,0 +1,36 @@
+:root { font-family:Pretendard,"Malgun Gothic",system-ui,sans-serif; color:#172e50; background:#fbfcfe; }
+* { box-sizing:border-box; }
+body { margin:0; word-break:keep-all; }
+header, main { width:min(1200px,92%); margin:auto; }
+header, .brand, figcaption, .resources { display:flex; align-items:center; gap:12px; }
+header { height:82px; justify-content:space-between; border-bottom:1px solid #dde5f0; }
+a { color:#345576; text-decoration:none; font-weight:650; }
+a:hover { text-decoration:underline; }
+.brand { font-size:21px; color:#163561; }
+.brand img { width:32px; }
+.hero { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:6%; padding:64px 0; }
+.eyebrow, article small { color:#426995; font-weight:700; }
+.eyebrow { font-size:12px; letter-spacing:.12em; }
+h1 { margin:18px 0; font-size:clamp(40px,4.4vw,67px); line-height:1.14; letter-spacing:-.06em; }
+.lead, li p { color:#51647c; line-height:1.75; }
+.start { display:inline-flex; gap:18px; background:#245db1; color:white; padding:14px 22px; border-radius:10px; margin-top:12px; }
+figure { margin:0; background:white; border:1px solid #cfdded; border-radius:16px; overflow:hidden; box-shadow:0 18px 46px #1f498618; }
+figcaption { padding:14px 22px; background:#eaf2ff; font-weight:700; }
+figcaption img { width:23px; }
+figcaption span { margin-left:auto; font-size:12px; color:#4c6587; }
+article { padding:22px 30px 28px; }
+article h2 { margin:8px 0 20px; }
+article h3 { margin:14px 0 6px; font-size:15px; }
+article p, td, th { font-size:14px; }
+article p { margin:0; line-height:1.6; }
+table { width:100%; border-collapse:collapse; }
+th, td { border:1px solid #dce4ee; padding:6px 10px; text-align:left; }
+th { background:#f2f6fb; }
+.how ol { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; list-style:none; padding:0; counter-reset:steps; }
+.how li { counter-increment:steps; padding:22px; border:1px solid #dae3ef; border-radius:12px; background:white; }
+.how h3 { margin:0; }
+.how h3::before { content:counter(steps,decimal-leading-zero); color:#4c73a9; font-size:14px; margin-right:12px; }
+.how p { margin:10px 0 0; }
+.resources { border-top:1px solid #dde5f0; margin:32px 0; padding-top:20px; }
+.resources h2 { font-size:18px; margin-right:auto; }
+.resources button { border:1px solid #dce3ed; padding:10px 14px; background:#f1f4f8; color:#61728a; border-radius:8px; font:inherit; }

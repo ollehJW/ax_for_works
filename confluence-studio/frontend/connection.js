@@ -364,7 +364,7 @@ el('compose-space').addEventListener('change', event => {
 
 function goToLogin() {
   window.location.replace(window.location.pathname.startsWith('/confluencestudio/')
-    ? '/login?next=%2Fconfluencestudio%2F' : '/login');
+    ? '/login?next=%2Fconfluencestudio%2Fagent' : '/login');
 }
 
 async function loadPlatformAccount() {

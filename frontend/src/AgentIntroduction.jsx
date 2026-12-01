@@ -4,6 +4,11 @@ import './agent-introduction.css';
 
 // Add a service here to enable its introduction tab. Tab labels/order follow /api/agents.
 const introductions = {
+  confluencestudio: {
+    eyebrow: 'CONFLUENCE STUDIO', title: '업무 자료를 정리해,\n팀이 함께 읽는 페이지로,',
+    description: '업무 자료를 첨부하고 원하는 스페이스를 선택하세요.\n초안을 직접 편집하거나 대화로 수정해 Confluence에 발행합니다.',
+    guideFormat: 'PDF', tags: ['페이지 작성·편집', '대화로 초안 수정', '템플릿 공유'],
+  },
   wianews: {
     eyebrow: 'TECH INTELLIGENCE', title: '기술의 흐름을 읽는\n나만의 뉴스레터,',
     description: '관심 있는 기술은 깊게, 읽어야 할 소식은 간결하게.\n신뢰할 수 있는 출처에서 찾은 기술 뉴스를\nAI가 정리하고, 원하는 주기로 전해드립니다.',
@@ -46,9 +51,9 @@ export default function AgentIntroduction({ agents, loading, error, onRetry, sel
       {selected ? <section className="ai-service" key={selected.id} id={`intro-panel-${selected.id}`} role="tabpanel" aria-labelledby={`intro-tab-${selected.id}`} tabIndex={0} style={{'--ai-color':selected.color,'--ai-tint':selected.tint}}>
         <div className="ai-service-top"><span><i/>{selected.name}</span><small>AGENT OVERVIEW</small></div>
         <div className="ai-overview"><div className="ai-overview-copy"><span className="ai-kicker">{content.eyebrow}</span><h2>{content.title}<br/><em>{selected.name}.</em></h2><p>{content.description}</p><div className="ai-tags">{content.tags.map(tag=><span key={tag}>{tag}</span>)}</div></div>
-          <div className="ai-film"><div className="ai-film-heading"><span>SERVICE FILM</span><small>{selected.name} 이야기</small></div><video key={content.film} controls preload="metadata" aria-label={`${selected.name} 서비스 소개 영상`}><source src={content.film} type="video/mp4"/>이 브라우저는 영상 재생을 지원하지 않습니다.</video><p>{content.caption}</p></div>
+          <div className="ai-film"><div className="ai-film-heading"><span>SERVICE FILM</span><small>{selected.name} 이야기</small></div>{content.film ? <video key={content.film} controls preload="metadata" aria-label={`${selected.name} 서비스 소개 영상`}><source src={content.film} type="video/mp4"/>이 브라우저는 영상 재생을 지원하지 않습니다.</video> : <button type="button" disabled>소개 영상 준비 중</button>}<p>{content.caption}</p></div>
         </div>
-        <section className="ai-guide" aria-labelledby={`guide-${selected.id}`}><div className="ai-guide-icon"><Presentation size={31}/><span>PPT GUIDE</span></div><div className="ai-guide-copy"><span className="ai-kicker">QUICK START GUIDE</span><h3 id={`guide-${selected.id}`}>처음이라면, 가이드와 함께.</h3><p>{content.guideDescription}<br/>{content.guideUrl ? '단계별 사용 방법을 담은 가이드를 내려받아 확인하세요.' : '단계별 사용 방법을 담은 가이드를 준비하고 있습니다.'}</p></div><div className="ai-guide-action">{content.guideUrl ? <a href={content.guideUrl} download={content.guideFilename}><Download size={16}/>PPT 가이드 다운로드<ArrowUpRight size={16}/></a> : <><button disabled><Download size={16}/>PPT 가이드 준비 중</button><small>등록 후 다운로드할 수 있습니다.</small></>}</div></section>
+        <section className="ai-guide" aria-labelledby={`guide-${selected.id}`}><div className="ai-guide-icon"><Presentation size={31}/><span>{content.guideFormat || 'PPT'} GUIDE</span></div><div className="ai-guide-copy"><span className="ai-kicker">QUICK START GUIDE</span><h3 id={`guide-${selected.id}`}>처음이라면, 가이드와 함께.</h3><p>{content.guideDescription}<br/>{content.guideUrl ? '단계별 사용 방법을 담은 가이드를 내려받아 확인하세요.' : '단계별 사용 방법을 담은 가이드를 준비하고 있습니다.'}</p></div><div className="ai-guide-action">{content.guideUrl ? <a href={content.guideUrl} download={content.guideFilename}><Download size={16}/>PPT 가이드 다운로드<ArrowUpRight size={16}/></a> : <><button disabled><Download size={16}/>{content.guideFormat || 'PPT'} 가이드 준비 중</button><small>등록 후 다운로드할 수 있습니다.</small></>}</div></section>
       </section> : <div className="state-panel">서비스 소개를 준비하고 있습니다.</div>}
     </>}
   </div>;

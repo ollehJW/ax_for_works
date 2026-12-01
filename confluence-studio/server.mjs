@@ -7,7 +7,10 @@ const port = Number(process.env.FRONTEND_PORT || config.frontend_port);
 const backendPort = Number(process.env.BACKEND_PORT || config.backend_port);
 const loginUrl = process.env.PLATFORM_LOGIN_URL || 'https://axforwork.wia.co.kr/';
 const assets = new Map([
-  ['/', ['index.html', 'text/html']],
+  ['/', ['introduction.html', 'text/html']],
+  ['/introduction.css', ['introduction.css', 'text/css']],
+  ['/introduction.js', ['introduction.js', 'text/javascript']],
+  ['/agent', ['index.html', 'text/html']],
   ['/brand/confluence.svg', ['brand/confluence.svg', 'image/svg+xml']],
   ['/brand/paper-studio.webp', ['brand/paper-studio.webp', 'image/webp']],
   ['/access-token-guide.pdf', ['access-token-guide.pdf', 'application/pdf']],
@@ -33,9 +36,13 @@ createServer(async (request, response) => {
   response.setHeader('Content-Security-Policy',
     "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'");
   const path = request.url.split('?')[0];
+  if (path === '/agent/') {
+    response.writeHead(308, { Location: '../agent' + request.url.slice(path.length) }).end();
+    return;
+  }
   if (path === '/login' && request.method === 'GET') {
     const destination = new URL('/login', loginUrl);
-    destination.searchParams.set('next', '/confluencestudio/');
+    destination.searchParams.set('next', '/confluencestudio/agent');
     const localHost = /^(localhost|127\.0\.0\.1)(?::[0-9]+)?$/.exec(request.headers.host || '');
     if (localHost && ['localhost', '127.0.0.1'].includes(destination.hostname)) {
       destination.hostname = localHost[1];

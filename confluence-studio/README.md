@@ -1,6 +1,6 @@
 # Confluence Studio
 
-운영 접속 주소는 https://axforwork.wia.co.kr/confluencestudio/ 이다. 플랫폼 게이트웨이가 로그인 세션을 확인하고, 로그인이 필요하면 플랫폼 로그인 화면으로 이동한 뒤 Studio로 복귀한다. 프런트엔드는 기본 포트 1008에서 서비스 경로 아래의 API 요청을 루프백 백엔드(1018)로 전달한다.
+소개 페이지는 https://axforwork.wia.co.kr/confluencestudio/ 이며 서비스 작업 화면은 https://axforwork.wia.co.kr/confluencestudio/agent 이다. 플랫폼 게이트웨이가 로그인 세션을 확인하고, 로그인이 필요하면 플랫폼 로그인 화면으로 이동한 뒤 Studio로 복귀한다. 프런트엔드는 기본 포트 1008에서 서비스 경로 아래의 API 요청을 루프백 백엔드(1018)로 전달한다.
 
 ## 실행
 
