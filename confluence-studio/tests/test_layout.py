@@ -82,3 +82,10 @@ class DraftLayoutTests(unittest.TestCase):
         prepared, assets = prepare_layout(equation + '<p><br/></p>' + definitions, set())
         self.assertIn('</ac:image></p>' + definitions, prepared)
         self.assertEqual(prepare_layout(prepared, {a['name'] for a in assets}), (prepared, []))
+
+    def test_chapter_bold_is_explicit_in_new_storage(self):
+        source = '<h2>1. <b>한 눈에</b> <em>보기</em></h2><p>일반 본문</p>'
+        expected = '<h2><strong>1. 한 눈에 <em>보기</em></strong></h2><p>일반 본문</p>'
+        self.assertEqual(prepare_layout(source, set(), bold_chapters=True)[0], expected)
+        self.assertEqual(prepare_layout(expected, set(), bold_chapters=True)[0], expected)
+        self.assertEqual(prepare_layout(source, set(), normalize_spacing=False)[0], source)

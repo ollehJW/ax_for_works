@@ -82,7 +82,7 @@ async def generate(body: DraftRequest, token=Depends(connected_token), user=Depe
                 content.append({'type':'text','text':json.dumps({'template_blueprint':template}, ensure_ascii=False)})
             result = await complete(prompt, content)
             storage = place_images(result['storage'], images)
-            storage, formulas = await run_in_threadpool(prepare_layout, storage, {i['name'] for i in images})
+            storage, formulas = await run_in_threadpool(prepare_layout, storage, {i['name'] for i in images}, bold_chapters=True)
             validate_storage(storage, {i['name'] for i in images + formulas})
             return {'title':result['title'].strip(), 'storage':storage,
                     'images':[{k:v for k,v in i.items() if k != 'thumbnail'} for i in images + formulas]}

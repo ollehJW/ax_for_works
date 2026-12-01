@@ -66,8 +66,18 @@ def space_blocks(root, keep_existing_gaps):
             node.addprevious(etree.fromstring(b'<p><br/></p>'))
 
 
-def prepare_layout(storage, image_names, *, normalize_spacing=True, keep_existing_gaps=False):
+def prepare_layout(storage, image_names, *, normalize_spacing=True, keep_existing_gaps=False, bold_chapters=False):
     root = validate_storage(storage, image_names)
+    if bold_chapters:
+        for heading in root.iter('h2'):
+            if not ''.join(heading.itertext()).strip():
+                continue
+            # A chapter is a single bold run, retaining any inline math or emphasis.
+            etree.strip_tags(heading, 'strong', 'b')
+            bold = etree.Element('strong')
+            bold.text, heading.text = heading.text, None
+            bold.extend(list(heading))
+            heading.append(bold)
     if normalize_spacing:
         space_blocks(root, keep_existing_gaps)
 

@@ -373,6 +373,14 @@ button:focus-visible { outline: 3px solid #5689ca; outline-offset: 2px; }
 #publish-status { font-size: 13px; color: #405979; }
 #publish-status:empty, #preview-status:empty, #draft-status:empty { display: none; }
 :is(#draft-view, #edit-view, #template-view) { padding-top: 20px; overflow: auto; overflow-wrap: anywhere; color: #172b4d; font: 15px/1.65 "Studio Pretendard", "Malgun Gothic", sans-serif; }
+/* Content heading sizes follow the Confluence site's wiki-content stylesheet. */
+:is(#draft-view, #edit-view, #template-view) :is(h1,h2,h3,h4,h5,h6) { color: inherit; letter-spacing: normal; }
+:is(#draft-view, #edit-view, #template-view) h1 { font-size: 24px; line-height: 1.25; font-weight: 400; }
+:is(#draft-view, #edit-view, #template-view) h2 { font-size: 20px; line-height: 1.5; font-weight: 400; letter-spacing: -.008em; }
+:is(#draft-view, #edit-view, #template-view) h3 { font-size: 16px; line-height: 1.5; }
+:is(#draft-view, #edit-view, #template-view) :is(h4,h5) { font-size: 14px; }
+:is(#draft-view, #edit-view, #template-view) h6 { font-size: 12px; }
+:is(#draft-view, #edit-view, #template-view) :is(strong,b) { font-weight: 700; }
 :is(#draft-view, #edit-view, #template-view) :is(th,td) { border: 1px solid #dfe1e6; padding: 6px 10px; }
 :is(#draft-view, #edit-view, #template-view) th { background: #f4f5f7; }
 :is(#draft-view, #edit-view, #template-view) table { border-collapse: collapse; }
