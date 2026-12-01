@@ -13,6 +13,7 @@ const assets = new Map([
   ['/agent', ['index.html', 'text/html']],
   ['/brand/confluence.svg', ['brand/confluence.svg', 'image/svg+xml']],
   ['/brand/paper-studio.webp', ['brand/paper-studio.webp', 'image/webp']],
+  ['/studio-user-guide.pdf', ['studio-user-guide.pdf', 'application/pdf']],
   ['/access-token-guide.pdf', ['access-token-guide.pdf', 'application/pdf']],
   ['/favicon.svg', ['favicon.svg', 'image/svg+xml']],
   ['/studio.css', ['studio.css', 'text/css']],

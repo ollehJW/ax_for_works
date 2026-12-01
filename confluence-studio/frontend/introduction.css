@@ -39,9 +39,7 @@ body { margin:0; word-break:keep-all; }
 .intro-guide-copy { flex:1; }
 .intro-guide h2 { font-size:24px; letter-spacing:-.7px; margin:9px 0 10px; color:#294568; }
 .intro-guide-copy>p { font-size:12px; line-height:1.9; color:#7086a3; margin:0; }
-.intro-guide-ready>button { display:flex; align-items:center; gap:12px; padding:14px 18px; border:1px solid #c9d8ed; border-radius:8px; background:#fff; color:#4a6d9b; font:inherit; font-size:12px; font-weight:550; }
-.intro-guide-ready>button:disabled { opacity:1; cursor:default; color:#7c90aa; background:#ffffff85; }
-.intro-guide-ready>span { display:block; margin-top:10px; font-size:10px; color:#8295b0; }
+.intro-guide-download { display:flex; align-items:center; gap:12px; padding:14px 18px; border:1px solid #c9d8ed; border-radius:8px; background:#fff; color:#4a6d9b; font:inherit; font-size:12px; font-weight:550; }
 .intro-footer { border-top:1px solid #e6ecf5; max-width:1320px; margin:0 auto; padding:27px 44px; display:flex; align-items:center; justify-content:space-between; color:#7c8fa6; }
 .intro-footer>span { display:flex; align-items:center; gap:15px; font-size:12px; }
 .intro-footer b { font-size:11px; letter-spacing:1.5px; color:#3b587b; }
@@ -74,5 +72,5 @@ th { background:#f2f6fb; }
 .intro-video-column { padding:20px; border:1px solid #dce7f2; border-radius:20px; background:linear-gradient(135deg,#f2f7ff,#edf7f4); }
 .film-status { display:block; margin:12px auto 0; padding:4px 12px; background:transparent; border:0; font:inherit; font-size:13px; color:#58718c; }
 .intro-back svg { width:16px; }
-.intro-primary svg, .intro-guide-ready svg { width:18px; }
+.intro-primary svg, .intro-guide-download svg { width:18px; }
 .intro-guide-icon svg { width:35px; height:35px; }

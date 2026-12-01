@@ -9,7 +9,8 @@ const introductions = {
     description: '업무 자료를 첨부하고 원하는 스페이스를 선택하세요.\n초안을 직접 편집하거나 대화로 수정해 Confluence에 발행합니다.',
     caption: '초안을 검토하고 원하는 스페이스에 페이지를 발행하세요.',
     guideDescription: '스페이스 등록부터 페이지 작성·편집, 템플릿 공유까지.',
-    guideFormat: 'PDF', tags: ['페이지 작성·편집', '대화로 초안 수정', '템플릿 공유'],
+    guideUrl: '/confluencestudio/studio-user-guide.pdf', guideFilename: 'Confluence Studio 사용 가이드.pdf',
+    guideFormat: 'PDF', guidePages: 18, tags: ['페이지 작성·편집', '대화로 초안 수정', '템플릿 공유'],
   },
   wianews: {
     eyebrow: 'TECH INTELLIGENCE', title: '기술의 흐름을 읽는\n나만의 뉴스레터,',
@@ -58,7 +59,7 @@ export default function AgentIntroduction({ agents, loading, error, onRetry, sel
             <Film size={32} aria-hidden="true"/><span>소개 영상 준비 중</span>
           </div>}<p>{content.caption}</p></div>
         </div>
-        <section className="ai-guide" aria-labelledby={`guide-${selected.id}`}><div className="ai-guide-icon"><GuideIcon size={31}/><span>{content.guideFormat || 'PPT'} GUIDE</span></div><div className="ai-guide-copy"><span className="ai-kicker">QUICK START GUIDE</span><h3 id={`guide-${selected.id}`}>처음이라면, 가이드와 함께.</h3><p>{content.guideDescription}<br/>{content.guideUrl ? '단계별 사용 방법을 담은 가이드를 내려받아 확인하세요.' : '단계별 사용 방법을 담은 가이드를 준비하고 있습니다.'}</p></div><div className="ai-guide-action">{content.guideUrl ? <a href={content.guideUrl} download={content.guideFilename}><Download size={16}/>PPT 가이드 다운로드<ArrowUpRight size={16}/></a> : <><button disabled><Download size={16}/>{content.guideFormat || 'PPT'} 가이드 준비 중</button><small>등록 후 다운로드할 수 있습니다.</small></>}</div></section>
+        <section className="ai-guide" aria-labelledby={`guide-${selected.id}`}><div className="ai-guide-icon"><GuideIcon size={31}/><span>{content.guideFormat || 'PPT'} GUIDE</span></div><div className="ai-guide-copy"><span className="ai-kicker">QUICK START GUIDE</span><h3 id={`guide-${selected.id}`}>처음이라면, 가이드와 함께.</h3><p>{content.guideDescription}<br/>{content.guideUrl ? '단계별 사용 방법을 담은 가이드를 내려받아 확인하세요.' : '단계별 사용 방법을 담은 가이드를 준비하고 있습니다.'}</p></div><div className="ai-guide-action">{content.guideUrl ? <a href={content.guideUrl} download={content.guideFilename}><Download size={16}/>{content.guideFormat || 'PPT'} 가이드 다운로드<ArrowUpRight size={16}/></a> : <><button disabled><Download size={16}/>{content.guideFormat || 'PPT'} 가이드 준비 중</button><small>등록 후 다운로드할 수 있습니다.</small></>}</div></section>
       </section> : <div className="state-panel">서비스 소개를 준비하고 있습니다.</div>}
     </>}
   </div>;
