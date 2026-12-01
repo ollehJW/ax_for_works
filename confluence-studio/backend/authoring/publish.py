@@ -64,7 +64,6 @@ def check_page_title(token, space_key, title):
                                   'message': '발행 실패 · 이 스페이스에 같은 제목의 페이지가 있습니다. 제목을 바꾼 뒤 다시 발행해 주세요.'})
 
 
-@router.post('/api/draft/publish')
 def publish(body: Publication, user_id=Depends(account)):
     title = body.title.strip()
     if not title:
@@ -108,3 +107,13 @@ def publish(body: Publication, user_id=Depends(account)):
             except httpx.HTTPError:
                 result['warning'] = '페이지가 작성되었습니다. Confluence에서 첨부 이미지의 업로드 상태를 확인해 주세요.'
         return result
+
+@router.post('/api/draft/publish')
+def publish_direct(body: Publication, user_id=Depends(account)):
+    from uuid import uuid4
+    result = publish(body, user_id)
+    with database() as db:
+        db.execute("""INSERT INTO confluence_studio.page_completions
+            (kind,work_id,user_id,title,completed_at,chat_count) VALUES ('create',%s,%s,%s,now(),0)""",
+            (uuid4(), user_id, body.title.strip()))
+    return result

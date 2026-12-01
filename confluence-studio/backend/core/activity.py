@@ -14,6 +14,9 @@ active = ContextVar('studio_activity', default=None)
 logger = logging.getLogger(__name__)
 
 
+LLM_OPERATIONS = {'/api/draft': '초안 생성', '/api/draft/revise': '초안 수정',
+                  '/api/edit/revise': '기존 페이지 수정', '/api/templates/extract': '템플릿 추출'}
+
 VIEW_AREAS = {'edit': '페이지 편집', 'compose': '페이지 작성', 'templates': '템플릿 관리',
               'marketplace': '마켓플레이스', 'history': '작업 기록'}
 # Count explicit user operations. Preview rendering, automatic saves, and list refreshes are support requests.
@@ -47,7 +50,7 @@ class ActivityMiddleware:
             return await self.app(scope, receive, send)
         started = datetime.now(STUDIO_TIMEZONE)
         clock = monotonic()
-        event = {'id':uuid4(), 'action':WORK_AREAS.get(scope['method'] + ' ' + scope['path']), 'kind':'작업', 'failed':False}
+        event = {'id':uuid4(), 'action':WORK_AREAS.get(scope['method'] + ' ' + scope['path']), 'kind':'작업', 'operation':LLM_OPERATIONS.get(scope['path']), 'failed':False}
         scope.setdefault('state', {})['activity'] = event
         token = active.set(event)
         status = 500
@@ -90,8 +93,8 @@ async def measured_completion(client, **kwargs):
         usage = getattr(response, 'usage', None)
         await run_in_threadpool(write, """INSERT INTO confluence_studio.llm_token_usage
             (request_id,user_id,action,model,called_at,outcome,input_tokens,output_tokens,total_tokens,
-            cached_input_tokens,reasoning_tokens) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+            cached_input_tokens,reasoning_tokens,operation) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
             (event['id'],event['user'],event['action'],getattr(response,'model',None) or kwargs['model'],
              started,outcome,getattr(usage,'prompt_tokens',None),getattr(usage,'completion_tokens',None),
              getattr(usage,'total_tokens',None),getattr(getattr(usage,'prompt_tokens_details',None),'cached_tokens',None),
-             getattr(getattr(usage,'completion_tokens_details',None),'reasoning_tokens',None)))
+             getattr(getattr(usage,'completion_tokens_details',None),'reasoning_tokens',None),event.get('operation')))

@@ -130,3 +130,41 @@ CREATE TABLE IF NOT EXISTS confluence_studio.llm_token_usage (
 );
 CREATE INDEX IF NOT EXISTS llm_usage_time ON confluence_studio.llm_token_usage (called_at,model);
 CREATE INDEX IF NOT EXISTS llm_usage_request ON confluence_studio.llm_token_usage (request_id);
+
+-- Studio operations: independent completion receipts survive removal of personal history.
+ALTER TABLE confluence_studio.llm_token_usage ADD COLUMN IF NOT EXISTS operation text;
+CREATE TABLE IF NOT EXISTS confluence_studio.page_completions (
+    kind text NOT NULL CHECK (kind IN ('create','edit')),
+    work_id uuid NOT NULL,
+    user_id text NOT NULL,
+    title text NOT NULL,
+    completed_at timestamptz NOT NULL,
+    chat_count integer NOT NULL,
+    PRIMARY KEY (kind, work_id)
+);
+CREATE INDEX IF NOT EXISTS page_completions_time ON confluence_studio.page_completions(completed_at);
+CREATE OR REPLACE FUNCTION confluence_studio.capture_page_completion() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO confluence_studio.page_completions(kind,work_id,user_id,title,completed_at,chat_count)
+    VALUES (TG_ARGV[0],NEW.page_id,NEW.user_id,NEW.receipt->>'title',
+            coalesce((NEW.receipt->>'published_at')::timestamptz, NEW.updated_at),
+            (SELECT count(*) FROM confluence_studio.modification_chats t WHERE
+                CASE WHEN TG_ARGV[0]='create' THEN t.page_id ELSE t.edit_page_id END=NEW.page_id))
+    ON CONFLICT DO NOTHING;
+    RETURN NEW;
+END $$;
+CREATE OR REPLACE TRIGGER record_write_completion AFTER UPDATE OF receipt ON confluence_studio.write_pages
+    FOR EACH ROW WHEN (OLD.receipt IS NULL AND NEW.receipt IS NOT NULL)
+    EXECUTE FUNCTION confluence_studio.capture_page_completion('create');
+CREATE OR REPLACE TRIGGER record_edit_completion AFTER UPDATE OF receipt ON confluence_studio.edit_pages
+    FOR EACH ROW WHEN (OLD.receipt IS NULL AND NEW.receipt IS NOT NULL)
+    EXECUTE FUNCTION confluence_studio.capture_page_completion('edit');
+INSERT INTO confluence_studio.page_completions(kind,work_id,user_id,title,completed_at,chat_count)
+SELECT 'create',page_id,user_id,receipt->>'title',coalesce((receipt->>'published_at')::timestamptz,updated_at),
+       (SELECT count(*) FROM confluence_studio.modification_chats t WHERE t.page_id=h.page_id)
+FROM confluence_studio.write_pages h WHERE receipt IS NOT NULL
+UNION ALL
+SELECT 'edit',page_id,user_id,receipt->>'title',coalesce((receipt->>'published_at')::timestamptz,updated_at),
+       (SELECT count(*) FROM confluence_studio.modification_chats t WHERE t.edit_page_id=h.page_id)
+FROM confluence_studio.edit_pages h WHERE receipt IS NOT NULL
+ON CONFLICT DO NOTHING;

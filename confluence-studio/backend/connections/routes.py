@@ -41,7 +41,7 @@ def connection(request: Request, user_id: str = Depends(account)):
                 (key,name,user_id,row["token"])).fetchone()
         if not latest:
             raise HTTPException(409, "연결 정보가 변경되었습니다. 다시 확인해 주세요.")
-        return connected(latest, db, user_id, key)
+        return {**connected(latest, db, user_id, key), 'is_admin': request.state.is_admin}
 
 
 class TokenInput(BaseModel):
@@ -50,7 +50,7 @@ class TokenInput(BaseModel):
 
 
 @router.post("/api/connection")
-def connect(body: TokenInput, user_id: str = Depends(account)):
+def connect(body: TokenInput, request: Request, user_id: str = Depends(account)):
     token = body.token.get_secret_value().strip()
     if not 1 <= len(token) <= 8192 or not all(33 <= ord(c) <= 126 for c in token):
         raise HTTPException(422, "Access Token 값을 확인해 주세요.")
@@ -66,4 +66,4 @@ def connect(body: TokenInput, user_id: str = Depends(account)):
                 connected_date=excluded.connected_date,last_verified_at=excluded.last_verified_at
                 RETURNING display_name,connected_date,last_verified_at""",
                 (user_id,cipher().encrypt(token.encode("ascii")),key,name)).fetchone()
-        return connected(row, db, user_id, key)
+        return {**connected(row, db, user_id, key), 'is_admin': request.state.is_admin}

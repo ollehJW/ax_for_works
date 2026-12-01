@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from .admin.routes import router as admin
 from .authoring.publish import router as publishing
 from .authoring.routes import router as authoring
 from .connections.routes import router as connections
@@ -55,6 +56,7 @@ def health():
     return {"ok": True}
 
 
+app.include_router(admin)
 app.include_router(connections)
 app.include_router(spaces)
 app.include_router(authoring)

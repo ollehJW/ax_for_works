@@ -1,4 +1,5 @@
 import { enableDraftEditing } from './draft-editor.js';
+import { setupAdmin } from './admin.js';
 import { setupPageEdit } from './page-edit.js';
 import { setupTemplates } from './templates.js';
 
@@ -19,9 +20,14 @@ function reveal(visible) {
   visibility.setAttribute('aria-pressed', String(visible));
 }
 let optionalConnection = false;
+let isAdmin = false;
 function screen(state, result = {}) {
   const adminWorkspace = state === 'admin_workspace';
   const connected = state === 'connected' || adminWorkspace;
+  isAdmin = adminWorkspace || result.is_admin === true;
+  el('workspace-switch').hidden = !isAdmin;
+  if (!connected) admin.reset();
+  if (connected && isAdmin && !location.hash) history.replaceState(null, '', '#admin/overview');
   if (state === 'loading' || state === 'connected') optionalConnection = false;
   if (adminWorkspace) optionalConnection = true;
   el('return-workspace').disabled = false;
@@ -141,6 +147,12 @@ el('space-list').addEventListener('wheel', event => {
 }, { passive: false });
 let lastView = '';
 function showWorkspacePage() {
+  const adminView = admin.navigate(isAdmin, location.hash);
+  el('admin-page').hidden = !adminView;
+  el('admin-menu').hidden = !adminView;
+  el('user-menu').hidden = !!adminView;
+  el('workspace-switch').textContent = adminView ? '사용자 화면으로 이동' : '관리자 화면으로 이동';
+  el('workspace-switch').href = adminView ? '#compose' : '#admin/overview';
   const templates = /^#templates(?:\/|$)/.test(location.hash);
   templateLibrary.navigate(location.hash);
   const marketDetail = /^#marketplace\/\d+$/.test(location.hash);
@@ -150,9 +162,15 @@ function showWorkspacePage() {
   el('edit-page').hidden = !edit;
   el('history-page').hidden = !history;
   if (history) loadWorkHistory();
-  el('compose-page').hidden = templates || market || history || edit;
+  el('compose-page').hidden = !!adminView || templates || market || history || edit;
   el('templates-page').hidden = !templates && !marketDetail;
   el('market-page').hidden = !market || marketDetail;
+  if (adminView) {
+    el('breadcrumb-menu').textContent = adminView;
+    document.title = adminView + ' · Confluence Studio';
+    lastView = '';
+    return;
+  }
   const active = el(edit ? 'edit-menu' : history ? 'history-menu' : market ? 'market-menu' : templates ? 'templates-menu' : 'compose-menu');
   for (const id of ['compose-menu','edit-menu','templates-menu','market-menu','history-menu']) el(id).removeAttribute('aria-current');
   active.setAttribute('aria-current', 'page');
@@ -1048,3 +1066,5 @@ async function loadWorkHistory() {
 const templateLibrary = setupTemplates(el, syncWritingMode, goToLogin);
 
 const pageEditor = setupPageEdit(el, studioPost);
+
+const admin = setupAdmin(el, studioPost);
