@@ -47,6 +47,12 @@
 version: 1
 
 gateways:
+  - prefix: /wiaocr
+    upstream: http://127.0.0.1:1009
+    enabled: true
+    require_login: false
+    read_timeout_seconds: 1800
+
   - prefix: /confluencestudio
     upstream: http://127.0.0.1:1008
     enabled: true

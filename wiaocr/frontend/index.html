@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>문서 인식 · WiaOCR</title><link rel="icon" href="./favicon.svg"><link rel="stylesheet" href="./style.css"><script src="./app.js" defer></script>
+</head><body>
+<aside><strong class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 4H5v6m16-6h6v6M5 22v6h6m16-6v6h-6M10 12h12m-12 5h9m-9 5h7"/></svg>WiaOCR</strong><nav><a href="./" aria-current="page">문서 인식</a></nav></aside>
+<main><header><a href="/">AX for Works</a><span>›</span>WiaOCR<span>›</span>문서 인식</header>
+<div class="workspace"><div class="heading"><h1>문서 인식</h1><p>이미지나 PDF에서 텍스트, 표, 수식을 추출하세요.</p></div>
+<div class="panels"><form><h2>작성 자료</h2>
+<label class="drop" id="drop"><input id="file" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M3 16v5h18v-5"/></svg>
+<strong id="filename">클릭하거나 파일을 끌어오세요</strong><small>PNG · JPG · WebP · PDF / 최대 20 MB · PDF 10페이지</small></label>
+<label class="prompt-label" for="prompt">인식 프롬프트</label>
+<div class="presets"><button type="button" data-prompt="OCR:">텍스트</button><button type="button" data-prompt="Table Recognition:">표</button><button type="button" data-prompt="Formula Recognition:">수식</button></div>
+<textarea id="prompt" maxlength="500" rows="3" required>OCR:</textarea>
+<button class="primary" id="run" disabled>인식 시작</button><p id="status" role="status"></p></form>
+<section class="result"><h2>인식 결과</h2><div id="output"><p class="empty">인식을 시작하면 여기에 결과가 표시됩니다.</p></div></section>
+</div></div></main></body></html>
