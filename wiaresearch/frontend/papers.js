@@ -70,27 +70,29 @@ async function eventCount(kind, paperId) {
   $("account-status").textContent = "활동 기록을 저장하지 못했습니다.";
 }
 
-function showPaper(paper) {
+export function showPaper(paper) {
   $("paper-title").textContent = paper.title;
-  $("paper-ref").textContent = ["arXiv " + paper.id, paper.organization].filter(Boolean).join(" · ");
+  $("paper-ref").textContent = [paper.id ? "arXiv " + paper.id : "Papers with Code", paper.organization].filter(Boolean).join(" · ");
   $("paper-abstract").textContent = paper.abstract?.trim() || "이 논문의 원문 초록이 제공되지 않았습니다.";
-  $("paper-original").href = "https://arxiv.org/abs/" + encodeURIComponent(paper.id);
+  $("paper-original").href = paper.id ? "https://arxiv.org/abs/" + paper.id : paper.catalogUrl;
+  $("paper-original").lastChild.textContent = paper.id ? " arXiv에서 보기" : " Papers with Code에서 보기";
+  $("paper-download").hidden = !paper.id;
   $("download-status").textContent = "";
   $("paper-download").disabled = false;
-  $("paper-download").onclick = () => downloadPaper(paper.id, edition.value);
+  $("paper-download").onclick = () => downloadPaper(paper.id);
   dialog.showModal();
-  void eventCount("view", paper.id);
+  if (paper.id) void eventCount("view", paper.id);
   dialog.querySelector(".paper-reading").scrollTop = 0;
 }
 
-async function downloadPaper(id, day) {
+async function downloadPaper(id) {
   const request = new AbortController();
   downloadRequest = request;
   $("paper-download").disabled = true;
   $("download-status").textContent = "arXiv에서 PDF를 가져오는 중입니다…";
   try {
     const options = {signal: request.signal};
-    const metadata = await fetch("./api/pdf/" + day + "/" + encodeURIComponent(id), options);
+    const metadata = await fetch("./api/pdf/" + encodeURIComponent(id), options);
     if (!metadata.ok) throw new Error();
     const {url} = await metadata.json();
     const response = await fetch(url, {...options, credentials: "omit"});
@@ -223,7 +225,7 @@ async function loadAccount() {
     if (user.must_change_password) return login();
     $("account-name").textContent = user.full_name;
     $("account-team").textContent = user.team_name || "소속 팀 미지정";
-    await load();
+    await navigate();
   } catch {
     status.textContent = "플랫폼 계정을 확인하지 못했습니다.";
     $("retry").hidden = false;
@@ -241,4 +243,24 @@ $("logout").onclick = async () => {
     $("account-status").textContent = "로그아웃하지 못했습니다. 다시 시도해 주세요.";
   }
 };
+import { displaySubjects } from "./subjects.js";
+let dailyLoaded = false;
+async function navigate() {
+  const match = /^#subjects(?:\/([a-z0-9-]+))?$/.exec(location.hash);
+  $("daily-page").hidden = Boolean(match);
+  $("subjects-page").hidden = !match;
+  const title = match ? "분야별 연구 동향" : "오늘의 화제 논문";
+  $("menu-crumb").textContent = title;
+  document.title = title + " · WiaResearch";
+  for (const item of document.querySelectorAll(".research-menu a")) {
+    if (item.textContent === title) item.setAttribute("aria-current", "page");
+    else item.removeAttribute("aria-current");
+  }
+  if (match) await displaySubjects(match[1], showPaper);
+  else if (!dailyLoaded) {
+    dailyLoaded = true;
+    await load();
+  }
+}
+window.addEventListener("hashchange", navigate);
 loadAccount();

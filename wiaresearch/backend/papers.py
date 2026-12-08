@@ -8,13 +8,14 @@ import time
 from http.cookies import CookieError, SimpleCookie
 from uuid import UUID
 import store
+import subjects
 from functools import lru_cache
 from xml.etree import ElementTree
 from datetime import date, datetime, timezone
 from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, unquote, urlsplit
 from urllib.request import Request, urlopen
 
 DATA = Path(os.environ.get("WIARESEARCH_DATA", "/data/wiaresearch/editions"))
@@ -121,7 +122,7 @@ class Handler(BaseHTTPRequestHandler):
         return None
 
     def do_POST(self):
-        event = re.fullmatch(r"/api/events/(view|download)/([\w./-]{1,80})", self.path)
+        event = re.fullmatch(r"/api/events/(view|download)/([\w./-]{1,80})", unquote(self.path))
         if not event:
             return self.send_error(404)
         try:
@@ -141,11 +142,32 @@ class Handler(BaseHTTPRequestHandler):
         if self.user() is None:
             return
         path = urlsplit(self.path).path
-        download = re.fullmatch(r"/api/pdf/(\d{4}-\d{2}-\d{2})/(\d{4}\.\d{4,5}(?:v\d+)?)", path)
+        subject = re.fullmatch(r"/api/subjects/([a-z0-9-]+)/(papers|benchmarks|detail)", path)
+        if path == "/api/subjects" or subject:
+            try:
+                params = dict(parse_qsl(urlsplit(self.path).query))
+                if not subject:
+                    data = subjects.list_subjects()
+                elif subject.group(2) == "detail":
+                    data = subjects.detail(subject.group(1),params.get("id",""))
+                else:
+                    data = subjects.fetch_page(*subject.groups(),params)
+            except KeyError:
+                return self.send_error(404)
+            except ValueError:
+                return self.send_error(400)
+            except OSError:
+                return self.send_error(503, "Research catalog temporarily unavailable")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(json.dumps(data, ensure_ascii=False).encode())
+            return
+        download = re.fullmatch(r"/api/pdf/(?:\d{4}-\d{2}-\d{2}/)?(\d{4}\.\d{4,5}(?:v\d+)?|[A-Za-z.-]+/\d{7})", unquote(path))
         if download:
-            day, paper_id = download.groups()
+            paper_id = download.group(1)
             with store.database() as db:
-                exists = db.execute("SELECT 1 FROM wiaresearch.trending WHERE edition_date=%s AND paper_id=%s", (day,paper_id)).fetchone()
+                exists = db.execute("SELECT 1 FROM wiaresearch.papers WHERE paper_id=%s", (paper_id,)).fetchone()
             if not exists:
                 self.send_error(404)
                 return
@@ -181,4 +203,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     store.migrate(DATA)
     threading.Thread(target=refresh, daemon=True).start()
+    threading.Thread(target=subjects.refresh, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", int(os.getenv("BACKEND_PORT", "1019"))), Handler).serve_forever()

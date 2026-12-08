@@ -33,3 +33,36 @@ CREATE TABLE IF NOT EXISTS wiaresearch.paper_downloads (
 );
 CREATE INDEX IF NOT EXISTS paper_views_paper_time ON wiaresearch.paper_views (paper_id,event_time);
 CREATE INDEX IF NOT EXISTS paper_downloads_paper_time ON wiaresearch.paper_downloads (paper_id,event_time);
+
+ALTER TABLE wiaresearch.papers
+    ADD COLUMN IF NOT EXISTS pwc_id text,
+    ADD COLUMN IF NOT EXISTS citation_count integer,
+    ADD COLUMN IF NOT EXISTS topic_names text[],
+    ADD COLUMN IF NOT EXISTS pwc_thumbnail text,
+    ADD COLUMN IF NOT EXISTS pwc_excerpt text;
+CREATE UNIQUE INDEX IF NOT EXISTS papers_pwc_id ON wiaresearch.papers(pwc_id);
+
+CREATE TABLE IF NOT EXISTS wiaresearch.subjects (
+    subject_id text PRIMARY KEY,
+    parent_id text REFERENCES wiaresearch.subjects(subject_id),
+    name text NOT NULL,
+    pwc_task_id text UNIQUE,
+    description text,
+    image_url text,
+    image_credit text,
+    paper_count integer,
+    benchmark_count integer,
+    sort_index integer NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS wiaresearch.subject_papers (
+    subject_id text REFERENCES wiaresearch.subjects,
+    paper_id text REFERENCES wiaresearch.papers,
+    PRIMARY KEY(subject_id,paper_id)
+);
+CREATE TABLE IF NOT EXISTS wiaresearch.subject_cache (
+    subject_id text REFERENCES wiaresearch.subjects,
+    query_key text NOT NULL,
+    result jsonb NOT NULL,
+    fetched_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY(subject_id,query_key)
+);

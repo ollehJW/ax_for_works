@@ -4,6 +4,8 @@ import { readFile } from "node:fs/promises";
 const assets = new Map([
   ["/", ["index.html", "text/html"]],
   ["/papers.css", ["papers.css", "text/css"]],
+  ["/subjects.js", ["subjects.js", "text/javascript"]],
+  ["/subjects.css", ["subjects.css", "text/css"]],
   ["/papers.js", ["papers.js", "text/javascript"]],
 ]);
 
@@ -14,18 +16,18 @@ createServer(async (req, res) => {
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; connect-src 'self' https://arxiv.org; img-src 'self' https://*.huggingface.co https://huggingface.co; media-src https://*.huggingface.co https://huggingface.co; object-src 'none'; base-uri 'none'",
+    "default-src 'self'; connect-src 'self' https://arxiv.org; img-src 'self' https://github.com https://raw.githubusercontent.com https://images.ctfassets.net https://research.aimultiple.com https://mindy-support.com https://cdn.prod.website-files.com https://www.mlwires.com https://miro.medium.com https://wellsr.com https://aihub.org https://paperswithcode.co https://*.huggingface.co https://huggingface.co; media-src https://*.huggingface.co https://huggingface.co; object-src 'none'; base-uri 'none'",
   );
   try {
-    const event = /^\/api\/events\/(view|download)\/[\w./-]{1,80}$/.test(path);
+    const event = /^\/api\/events\/(view|download)\/[\w.%/-]{1,80}$/.test(path);
     if (event && (req.method !== "POST" || !req.headers["x-event-id"] ||
         req.headers["sec-fetch-site"] === "cross-site")) return res.writeHead(403).end();
     if (!event && req.method !== "GET" && req.method !== "HEAD")
       return res.writeHead(405).end();
-    if (event || /^\/api\/papers(?:\/\d{4}-\d{2}-\d{2})?$/.test(path) ||
-        /^\/api\/pdf\/\d{4}-\d{2}-\d{2}\/\d{4}\.\d{4,5}(?:v\d+)?$/.test(path)) {
+    if (event || /^\/api\/subjects(?:\/[a-z0-9-]+\/(papers|benchmarks|detail))?$/.test(path) || /^\/api\/papers(?:\/\d{4}-\d{2}-\d{2})?$/.test(path) ||
+        /^\/api\/pdf\/(?:\d{4}-\d{2}-\d{2}\/)?(?:\d{4}\.\d{4,5}(?:v\d+)?|[A-Za-z.-]+(?:%2F|\/)\d{7})$/.test(path)) {
       const response = await fetch(
-        "http://127.0.0.1:" + (process.env.BACKEND_PORT || 1019) + path,
+        "http://127.0.0.1:" + (process.env.BACKEND_PORT || 1019) + req.url,
         { method: event ? "POST" : "GET", headers: {
           cookie: req.headers.cookie || "",
           ...(event ? {"X-Event-Id": req.headers["x-event-id"]} : {}),
