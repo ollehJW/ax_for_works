@@ -2,6 +2,56 @@ const $ = (id) => document.getElementById(id);
 const grid = $("papers");
 const status = $("status");
 const edition = $("edition");
+const picker = $("edition-picker");
+const options = $("edition-options");
+const dateLabel = new Intl.DateTimeFormat("ko-KR", {
+  year: "numeric", month: "long", day: "numeric", weekday: "short", timeZone: "UTC",
+});
+
+function setPicker(open) {
+  options.hidden = !open;
+  edition.setAttribute("aria-expanded", String(open));
+  if (open) options.querySelector('[aria-current="date"]')?.focus();
+}
+
+function updateDates(days, selected) {
+  edition.value = selected;
+  const label = day => dateLabel.format(new Date(day + "T00:00:00Z"));
+  $("edition-label").textContent = label(selected);
+  edition.setAttribute("aria-label", "조회 날짜 변경, " + label(selected));
+  options.replaceChildren(...days.map(day => {
+    const option = element("button", "edition-option", label(day));
+    option.type = "button";
+    if (day === selected) option.setAttribute("aria-current", "date");
+    option.onclick = async () => {
+      setPicker(false);
+      if (day !== selected || !$("retry").hidden) await load(day);
+      edition.focus();
+    };
+    return option;
+  }));
+}
+
+edition.onclick = () => setPicker(options.hidden);
+picker.onkeydown = event => {
+  if (event.key === "Escape" && !options.hidden) {
+    setPicker(false);
+    edition.focus();
+  } else if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+    event.preventDefault();
+    if (options.hidden) return setPicker(true);
+    const items = [...options.children];
+    const index = items.indexOf(document.activeElement);
+    const target = {Home: 0, End: items.length - 1, ArrowDown: index + 1, ArrowUp: index - 1};
+    items[Math.min(items.length - 1, Math.max(0, target[event.key]))]?.focus();
+  }
+};
+picker.onfocusout = event => {
+  if (!picker.contains(event.relatedTarget)) setPicker(false);
+};
+document.addEventListener("pointerdown", event => {
+  if (!picker.contains(event.target)) setPicker(false);
+});
 let papers = [];
 const dialog = $("paper-dialog");
 let downloadRequest;
@@ -162,9 +212,7 @@ async function load(day = "") {
     if (!response.ok) throw new Error();
     const data = await response.json();
     papers = data.papers;
-    edition.replaceChildren(
-      ...data.dates.map((d) => new Option(d, d, false, d === data.date)),
-    );
+    updateDates(data.dates, data.date);
     edition.disabled = false;
     $("search").disabled = false;
     render();
@@ -174,11 +222,12 @@ async function load(day = "") {
     $("count").textContent = "";
     status.textContent = "논문 목록을 불러오지 못했습니다.";
     $("retry").hidden = false;
+    $("retry").onclick = () => load(day);
+    edition.disabled = !options.childElementCount;
   }
 }
 
 $("retry").onclick = () => load(edition.value);
-edition.onchange = () => load(edition.value);
 $("search").oninput = render;
 async function loadAccount() {
   try {
