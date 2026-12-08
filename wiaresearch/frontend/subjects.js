@@ -103,7 +103,8 @@ function directory(rows) {
 }
 function panel(title, subtitle) {
   const section = el("section", "catalog-panel");
-  section.append(el("small", "kicker", subtitle), el("h2", "", title));
+  if (subtitle) section.append(el("small", "kicker", subtitle));
+  section.append(el("h2", "", title));
   return section;
 }
 async function benchmarks(node, task, open) {
@@ -357,7 +358,7 @@ export async function displaySubjects(slug, showPaper) {
       figure.append(img, el("figcaption", "", task.image_credit || task.name));
       hero.append(figure);
     }
-    const bench = panel("Benchmarks", "90-day reporting activity");
+    const bench = panel("Benchmarks");
     const body = el("div", "", "벤치마크를 불러오는 중입니다…");
     bench.append(body);
     const notice = el("p", "detail-notice");
