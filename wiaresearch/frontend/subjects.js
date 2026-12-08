@@ -177,9 +177,9 @@ function paperSection(task, open) {
     page = 1,
     sequence = 0;
   const sorts = [
-    ["trending", "trending"],
-    ["newest", "date_published"],
-    ["most cited", "citation_count"],
+    ["Trending", "trending"],
+    ["Newest", "date_published"],
+    ["Most cited", "citation_count"],
   ];
   const start = el("input"),
     end = el("input");
