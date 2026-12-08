@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Trending Papers · WiaResearch</title>
+    <link rel="stylesheet" href="./papers.css" />
+    <script type="module" src="./papers.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <a href="/" class="platform">AX for Works</a
+        ><span class="divider"></span
+        ><a class="brand" href="./">Wia<span>Research</span></a>
+      </div>
+    </header>
+    <main>
+      <section class="heading">
+        <div>
+          <h1>Trending Papers</h1>
+          <a
+            class="source"
+            href="https://huggingface.co/papers"
+            target="_blank"
+            rel="noreferrer"
+            >🤗 Hugging Face Daily Papers ↗</a
+          >
+        </div>
+        <div class="tools">
+          <input
+            id="search"
+            type="search"
+            aria-label="논문 검색"
+            placeholder="제목 · 기관 검색"
+          /><select
+            id="edition"
+            aria-label="수집된 Daily Papers 날짜"
+            disabled
+          ></select>
+        </div>
+      </section>
+      <div class="section-line">
+        <h2>Daily Papers</h2>
+        <span id="count"></span>
+      </div>
+      <p role="status" id="status">논문을 불러오는 중입니다…</p>
+      <button hidden id="retry">다시 불러오기</button>
+      <section id="papers" aria-label="논문 목록"></section>
+    </main>
+  </body>
+</html>

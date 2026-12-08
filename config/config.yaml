@@ -47,6 +47,13 @@
 version: 1
 
 gateways:
+  - prefix: /wiaresearch
+    upstream: http://127.0.0.1:1009
+    enabled: true
+    require_login: true
+    redirect_hosts: []
+    read_timeout_seconds: 30
+
   - prefix: /confluencestudio
     upstream: http://127.0.0.1:1008
     enabled: true

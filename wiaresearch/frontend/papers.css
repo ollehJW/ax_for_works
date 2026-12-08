@@ -1,0 +1,243 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f8fafc;
+  color: #152236;
+  font:
+    16px Inter,
+    "Segoe UI",
+    "Malgun Gothic",
+    sans-serif;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+header {
+  border-bottom: 1px solid #dfe6ef;
+  background: white;
+}
+.bar,
+main {
+  max-width: 1680px;
+  margin: auto;
+  padding-inline: clamp(20px, 4vw, 72px);
+}
+.bar {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.platform {
+  font-weight: 650;
+  color: #526278;
+  font-size: 0.88rem;
+}
+.divider {
+  height: 20px;
+  border-left: 1px solid #d6dfe9;
+}
+.brand {
+  font-size: 1.23rem;
+  font-weight: 750;
+  letter-spacing: -0.05em;
+}
+.brand span {
+  color: #2466a7;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 45px 0 33px;
+}
+.heading h1 {
+  font-size: clamp(2rem, 3vw, 3rem);
+  letter-spacing: -0.055em;
+  margin: 0 0 9px;
+}
+.source {
+  color: #526278;
+  font-size: 0.93rem;
+}
+.tools {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+input,
+select,
+button {
+  font: inherit;
+  border: 1px solid #ccd6e1;
+  border-radius: 10px;
+  background: white;
+  padding: 10px 14px;
+  color: #24364c;
+}
+input {
+  width: 230px;
+}
+.section-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 17px;
+}
+.section-line h2 {
+  font-size: 1.02rem;
+  margin: 0;
+}
+.section-line span,
+#status {
+  color: #5a697d;
+  font-size: 0.9rem;
+}
+#papers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  padding-bottom: 48px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #dbe2eb;
+  border-radius: 15px;
+  background: white;
+  transition:
+    box-shadow 0.16s,
+    border-color 0.16s;
+}
+.card:hover,
+.card:focus-visible {
+  border-color: #91aec9;
+  box-shadow: 0 6px 20px #213d5612;
+}
+.visual {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.88;
+  background: #eaf0f5;
+  color: #607489;
+  overflow: hidden;
+  border-bottom: 1px solid #e4eaf0;
+}
+.visual > img,
+.visual > video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.by {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: white;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: #415167;
+  box-shadow: 0 1px 5px #0002;
+  font-size: 0.75rem;
+}
+.by img {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+.body {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  padding: 21px;
+  flex: 1;
+}
+.votes {
+  display: grid;
+  place-items: center;
+  gap: 3px;
+  padding: 8px;
+  min-width: 43px;
+  border: 1px solid #e0e6ed;
+  border-radius: 10px;
+  font-size: 0.87rem;
+  color: #30445d;
+}
+.votes b {
+  font-size: 0.7rem;
+}
+.details {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+}
+.details h3 {
+  font-size: clamp(1.05rem, 1.28vw, 1.35rem);
+  line-height: 1.32;
+  letter-spacing: -0.025em;
+  margin: 0 0 16px;
+  overflow-wrap: anywhere;
+}
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: auto;
+  color: #61728a;
+  font-size: 0.78rem;
+}
+.org {
+  border-radius: 20px;
+  background: #edf4fc;
+  color: #2464a7;
+  padding: 4px 9px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.metrics {
+  margin-left: auto;
+  white-space: nowrap;
+}
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: 3px solid #397fbc;
+  outline-offset: 2px;
+}
+@media (max-width: 1050px) {
+  #papers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .heading {
+    align-items: flex-start;
+    flex-direction: column;
+    padding-top: 28px;
+  }
+  #papers {
+    grid-template-columns: 1fr;
+  }
+  .tools {
+    gap: 5px;
+  }
+  input {
+    width: 180px;
+  }
+}
