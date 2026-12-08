@@ -9,18 +9,13 @@ let downloadRequest;
 function showPaper(paper) {
   $("paper-title").textContent = paper.title;
   $("paper-ref").textContent = ["arXiv " + paper.id, paper.organization].filter(Boolean).join(" · ");
-  const abstract = paper.abstract?.trim() || "";
-  const sentences = Array.from(new Intl.Segmenter("en", {granularity: "sentence"}).segment(abstract), item => item.segment.trim());
-  const excerpt = [sentences[0], sentences.length > 1 && sentences.at(-1)].filter(Boolean).join(" ");
-  $("paper-summary").textContent = paper.shortSummary || excerpt || "이 논문의 핵심 요약을 준비 중입니다.";
-  $("paper-abstract").textContent = abstract;
-  $("abstract-section").hidden = !abstract;
-  $("abstract-section").open = false;
+  $("paper-abstract").textContent = paper.abstract?.trim() || "이 논문의 원문 초록이 제공되지 않았습니다.";
   $("paper-original").href = "https://arxiv.org/abs/" + encodeURIComponent(paper.id);
   $("download-status").textContent = "";
   $("paper-download").disabled = false;
   $("paper-download").onclick = () => downloadPaper(paper.id, edition.value);
   dialog.showModal();
+  dialog.querySelector(".paper-reading").scrollTop = 0;
 }
 
 async function downloadPaper(id, day) {

@@ -119,32 +119,101 @@ input {
     border-color 0.16s;
 }
 #paper-dialog {
-  width: min(740px, 92vw);
-  max-height: 86vh;
+  width: min(820px, 94vw);
+  max-height: 90dvh;
   padding: 0;
-  border: 1px solid #d4dfeb;
-  border-radius: 20px;
-  color: #152236;
-  box-shadow: 0 24px 80px #10254238;
+  overflow: hidden;
+  border: 1px solid #cfdae4;
+  border-radius: 18px;
+  color: #162d43;
+  background: #fffefa;
+  box-shadow: 0 28px 100px #0d233f45;
 }
-#paper-dialog::backdrop { background: #13263b85; }
+#paper-dialog::backdrop { background: #15273d8c; backdrop-filter: blur(3px); }
 body:has(dialog[open]) { overflow: hidden; }
-.paper-sheet { padding: clamp(20px, 4vw, 36px); }
+.paper-sheet {
+  --margin: clamp(18px, 4vw, 48px);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(90dvh - 2px);
+  border-top: 4px solid #284a69;
+}
 .paper-top, .paper-actions { display: flex; align-items: center; gap: 12px; }
-.paper-top { justify-content: space-between; color: #526c89; font-size: .88rem; }
-#paper-close { padding: 2px 9px; font-size: 1.3rem; cursor: pointer; }
-#paper-title { font-size: clamp(1.45rem, 3vw, 2.1rem); letter-spacing: -.035em; margin: 16px 0 24px; }
-.paper-summary { padding: 18px 22px; border-radius: 14px; background: #edf4fc; }
-.paper-summary h3 { margin: 0; font-size: 1.05rem; }
-.paper-summary small { padding: 3px 8px; border-radius: 12px; background: white; color: #38628c; font-size: .72rem; }
-.paper-sheet p { line-height: 1.65; margin-bottom: 0; }
-#abstract-section { padding: 20px 0; }
-#abstract-section summary { cursor: pointer; font-weight: 600; }
-.paper-actions { justify-content: flex-end; flex-wrap: wrap; border-top: 1px solid #dde5ef; padding-top: 18px; margin-top: 12px; }
-.paper-actions a, .paper-actions button { border: 1px solid #cad6e2; padding: 10px 16px; border-radius: 10px; font-size: .92rem; }
-#paper-download { background: #225e9b; color: white; border-color: #225e9b; cursor: pointer; }
-#paper-download:disabled { opacity: .65; }
-#download-status { color: #526278; font-size: .86rem; text-align: right; }
+.paper-top {
+  justify-content: space-between;
+  padding: 16px var(--margin) 10px;
+  color: #53677a;
+  font: 500 .82rem/1.4 "IBM Plex Mono", ui-monospace, monospace;
+}
+#paper-close {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.35rem;
+  cursor: pointer;
+}
+.paper-reading {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px var(--margin) 30px;
+}
+#paper-title {
+  margin: 0 0 24px;
+  font: 600 clamp(1.65rem, 3.2vw, 2.6rem)/1.12 "Source Serif 4", Georgia, serif;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+.paper-summary {
+  border-left: 4px solid #deb849;
+  border-radius: 0 12px 12px 0;
+  padding: 20px clamp(16px, 3vw, 28px);
+  background: #fbf5df;
+}
+.paper-summary h3 { margin: 0; font-size: 1rem; color: #473a19; }
+.paper-summary h3 span {
+  margin-left: 8px;
+  padding-left: 10px;
+  border-left: 1px solid #cabc94;
+  color: #695e42;
+  font-size: .78rem;
+  font-weight: 500;
+}
+#paper-abstract {
+  margin: 12px 0 0;
+  color: #38382f;
+  font: 1.08rem/1.68 Georgia, serif;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.paper-footer {
+  padding: 16px var(--margin);
+  background: white;
+  border-top: 1px solid #dce3e8;
+}
+.paper-actions { flex-wrap: wrap; justify-content: flex-end; gap: 9px; }
+.paper-actions a, .paper-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #c2cfdb;
+  border-radius: 10px;
+  padding: 11px 16px;
+  color: #2e4b65;
+  font-family: inherit;
+  font-size: .9rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.paper-actions svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#paper-original:hover, #paper-close:hover { background: #edf4f9; }
+#paper-download { background: #234e78; border-color: #234e78; color: white; cursor: pointer; }
+#paper-download:hover { background: #173b60; }
+#paper-download:disabled { opacity: .65; cursor: progress; }
+#download-status { margin: 9px 0 0; color: #526278; font-size: .86rem; text-align: right; }
 #download-status:empty { display: none; }
 .card:hover,
 .card:focus-visible {

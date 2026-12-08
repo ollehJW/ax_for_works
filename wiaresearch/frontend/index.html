@@ -50,15 +50,30 @@
     </main>
     <dialog id="paper-dialog" aria-labelledby="paper-title">
       <div class="paper-sheet">
-        <div class="paper-top"><span id="paper-ref"></span><button id="paper-close" aria-label="논문 상세 닫기" autofocus>×</button></div>
-        <h2 id="paper-title"></h2>
-        <section class="paper-summary"><h3>핵심 요약 <small>가안</small></h3><p id="paper-summary"></p></section>
-        <details id="abstract-section"><summary>원문 초록</summary><p id="paper-abstract" lang="en"></p></details>
-        <div class="paper-actions">
-          <a id="paper-original" target="_blank" rel="noreferrer">arXiv에서 보기 ↗</a>
-          <button id="paper-download" type="button">PDF 다운로드 ↓</button>
+        <div class="paper-top">
+          <span id="paper-ref"></span>
+          <button id="paper-close" aria-label="논문 상세 닫기" autofocus>×</button>
         </div>
-        <p id="download-status" role="status"></p>
+        <article class="paper-reading" tabindex="0" aria-labelledby="paper-title">
+          <h2 id="paper-title"></h2>
+          <section class="paper-summary" aria-labelledby="abstract-title">
+            <h3 id="abstract-title">핵심 요약 <span>원문 초록</span></h3>
+            <p id="paper-abstract"></p>
+          </section>
+        </article>
+        <footer class="paper-footer">
+          <div class="paper-actions">
+            <a id="paper-original" target="_blank" rel="noreferrer">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-10 10m0-9H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg>
+              arXiv에서 보기
+            </a>
+            <button id="paper-download" type="button">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+              PDF 다운로드
+            </button>
+          </div>
+          <p id="download-status" role="status"></p>
+        </footer>
       </div>
     </dialog>
   </body>
