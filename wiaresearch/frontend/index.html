@@ -8,16 +8,25 @@
     <script type="module" src="./papers.js"></script>
   </head>
   <body>
-    <header>
-      <div class="bar">
-        <a href="/" class="platform">AX for Works</a
-        ><span class="divider"></span
-        ><a class="brand" href="./">Wia<span>Research</span></a>
+    <aside class="sidebar" aria-label="서비스 사이드바">
+      <a class="sidebar-brand" href="./">Wia<strong>Research</strong></a>
+      <nav aria-label="주요 메뉴"><a class="active-menu" href="./" aria-current="page">Trending Papers</a></nav>
+      <div class="ax-account">
+        <div class="ax-account__identity">
+          <span class="ax-account__avatar" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></span>
+          <span class="ax-account__text"><strong id="account-name"></strong><small id="account-team"></small></span>
+          <span class="ax-account__online" aria-hidden="true"></span>
+        </div>
+        <button class="ax-account__logout" id="logout" type="button"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4m7 14 5-5-5-5m5 5H9"/></svg>로그아웃</button>
+        <span id="account-status" role="status"></span>
       </div>
-    </header>
+    </aside>
+    <div class="workspace-body">
+      <header class="workspace-header"><nav aria-label="현재 위치"><a href="/">AX for Works</a><span>›</span>WiaResearch<span>›</span><strong aria-current="page">Trending Papers</strong></nav></header>
     <main>
       <section class="heading">
         <div>
+          <span class="product-label">WIARESEARCH</span>
           <h1>Trending Papers</h1>
           <a
             class="source"
@@ -48,6 +57,7 @@
       <button hidden id="retry">다시 불러오기</button>
       <section id="papers" aria-label="논문 목록"></section>
     </main>
+    </div>
     <dialog id="paper-dialog" aria-labelledby="paper-title">
       <div class="paper-sheet">
         <div class="paper-top">

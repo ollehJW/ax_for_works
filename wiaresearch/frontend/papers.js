@@ -6,6 +6,23 @@ let papers = [];
 const dialog = $("paper-dialog");
 let downloadRequest;
 
+function login() {
+  location.replace("/login?next=" + encodeURIComponent(location.pathname + location.search));
+}
+
+async function eventCount(kind, paperId) {
+  const url = "./api/events/" + kind + "/" + encodeURIComponent(paperId);
+  const options = {method: "POST", headers: {"X-Event-Id": crypto.randomUUID()}, keepalive: true};
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetch(url, options);
+      if (response.status === 401) return login();
+      if (response.ok) return;
+    } catch { /* Retry once with the same event ID. */ }
+  }
+  $("account-status").textContent = "활동 기록을 저장하지 못했습니다.";
+}
+
 function showPaper(paper) {
   $("paper-title").textContent = paper.title;
   $("paper-ref").textContent = ["arXiv " + paper.id, paper.organization].filter(Boolean).join(" · ");
@@ -15,6 +32,7 @@ function showPaper(paper) {
   $("paper-download").disabled = false;
   $("paper-download").onclick = () => downloadPaper(paper.id, edition.value);
   dialog.showModal();
+  void eventCount("view", paper.id);
   dialog.querySelector(".paper-reading").scrollTop = 0;
 }
 
@@ -36,6 +54,7 @@ async function downloadPaper(id, day) {
     link.href = URL.createObjectURL(blob);
     link.download = id + ".pdf";
     link.click();
+    void eventCount("download", id);
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     $("download-status").textContent = "PDF 다운로드를 시작했습니다.";
   } catch {
@@ -110,23 +129,12 @@ function makeCard(paper) {
     visual.append(by);
   }
   const body = element("div", "body");
-  const votes = element("span", "votes");
-  votes.title = "Hugging Face 추천 수";
-  votes.append(element("b", "", "▲"), String(paper.votes));
   const details = element("div", "details");
   const meta = element("div", "meta");
   if (paper.organization)
     meta.append(element("span", "org", paper.organization));
-  const metrics = element(
-    "span",
-    "metrics",
-    (paper.stars != null ? "☆ " + paper.stars.toLocaleString() + "　" : "") +
-      "댓글 " +
-      paper.comments,
-  );
-  meta.append(metrics);
   details.append(element("h3", "", paper.title), meta);
-  body.append(votes, details);
+  body.append(details);
   link.append(visual, body);
   return link;
 }
@@ -150,6 +158,7 @@ async function load(day = "") {
   status.textContent = "논문을 불러오는 중입니다…";
   try {
     const response = await fetch("./api/papers" + (day ? "/" + day : ""));
+    if (response.status === 401) return login();
     if (!response.ok) throw new Error();
     const data = await response.json();
     papers = data.papers;
@@ -171,4 +180,31 @@ async function load(day = "") {
 $("retry").onclick = () => load(edition.value);
 edition.onchange = () => load(edition.value);
 $("search").oninput = render;
-load();
+async function loadAccount() {
+  try {
+    const response = await fetch("/api/auth/me", {cache: "no-store"});
+    if (response.status === 401) return login();
+    if (!response.ok) throw new Error();
+    const user = await response.json();
+    if (user.must_change_password) return login();
+    $("account-name").textContent = user.full_name;
+    $("account-team").textContent = user.team_name || "소속 팀 미지정";
+    await load();
+  } catch {
+    status.textContent = "플랫폼 계정을 확인하지 못했습니다.";
+    $("retry").hidden = false;
+    $("retry").onclick = () => location.reload();
+  }
+}
+
+$("logout").onclick = async () => {
+  try {
+    const response = await fetch("/api/auth/logout", {method: "POST",
+      headers: {"X-AX-Request": "1", "Content-Type": "application/json"}, body: "{}"});
+    if (response.ok || response.status === 401) return login();
+    throw new Error();
+  } catch {
+    $("account-status").textContent = "로그아웃하지 못했습니다. 다시 시도해 주세요.";
+  }
+};
+loadAccount();

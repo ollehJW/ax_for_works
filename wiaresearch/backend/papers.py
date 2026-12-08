@@ -5,6 +5,9 @@ import os
 import re
 import threading
 import time
+from http.cookies import CookieError, SimpleCookie
+from uuid import UUID
+import store
 from functools import lru_cache
 from xml.etree import ElementTree
 from datetime import date, datetime, timezone
@@ -64,14 +67,14 @@ def card(row):
     org = row.get("organization") or {}
     media = row.get("mediaUrls") or paper.get("mediaUrls") or []
     return {
-        "id": paper["id"], "title": row["title"], "votes": paper.get("upvotes", 0),
+        "id": paper["id"], "title": row["title"],
         "media": next((url for item in media if (url := media_url(item))), None),
         "thumbnail": media_url(row.get("thumbnail")),
         "submitter": submitter.get("name"), "avatar": media_url(submitter.get("avatarUrl")),
-        "organization": org.get("name"), "comments": row.get("numComments", 0),
-        "stars": paper.get("githubStars"),
+        "organization": org.get("name"),
+        "authors": [a["name"] for a in paper.get("authors", []) if a.get("name")],
+        "publishedAt": paper.get("publishedAt"),
         "abstract": paper.get("summary") or row.get("summary"),
-        "shortSummary": paper.get("ai_summary"),
     }
 
 
@@ -86,9 +89,8 @@ def sync():
     if not cards:
         raise ValueError("Empty edition")
     snapshot = {"date": day, "collectedAt": datetime.now(timezone.utc).isoformat(), "papers": cards}
-    temporary = DATA / "edition.tmp"
-    temporary.write_text(json.dumps(snapshot, ensure_ascii=False), encoding="utf-8")
-    temporary.replace(DATA / (day + ".json"))
+    with store.database() as db:
+        store.save_edition(db, snapshot)
 
 
 def refresh():
@@ -103,13 +105,48 @@ def refresh():
 
 
 class Handler(BaseHTTPRequestHandler):
+    def user(self):
+        cookies = SimpleCookie()
+        try:
+            cookies.load(self.headers.get("Cookie", ""))
+        except CookieError:
+            pass
+        cookie = cookies.get("ax_platform_session")
+        if cookie and 0 < len(cookie.value) <= 256:
+            with store.database() as db:
+                user = store.session_user(db, cookie.value)
+            if user:
+                return user["user_id"]
+        self.send_error(401)
+        return None
+
+    def do_POST(self):
+        event = re.fullmatch(r"/api/events/(view|download)/([\w./-]{1,80})", self.path)
+        if not event:
+            return self.send_error(404)
+        try:
+            event_id = UUID(self.headers.get("X-Event-Id", ""))
+        except ValueError:
+            return self.send_error(400)
+        user_id = self.user()
+        if user_id is None:
+            return
+        kind, paper_id = event.groups()
+        with store.database() as db:
+            status = store.record_event(db, kind, user_id, paper_id, event_id)
+        self.send_response(status)
+        self.end_headers()
+
     def do_GET(self):
+        if self.user() is None:
+            return
         path = urlsplit(self.path).path
         download = re.fullmatch(r"/api/pdf/(\d{4}-\d{2}-\d{2})/(\d{4}\.\d{4,5}(?:v\d+)?)", path)
         if download:
             day, paper_id = download.groups()
-            edition = DATA / (day + ".json")
-            if not edition.is_file() or not any(p["id"] == paper_id for p in json.loads(edition.read_text())["papers"]):
+            with store.database() as db:
+                exists = db.execute("SELECT 1 FROM wiaresearch.trending WHERE edition_date=%s AND paper_id=%s", (day,paper_id)).fetchone()
+            if not exists:
                 self.send_error(404)
                 return
             try:
@@ -122,19 +159,17 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(json.dumps({"url": url}).encode())
             return
-        days = sorted((p.stem for p in DATA.glob("????-??-??.json")), reverse=True)
-        if path == "/api/papers" and not days:
-            self.send_error(503, "Awaiting first edition")
-            return
         if path == "/api/papers":
-            day = days[0]
-        elif re.fullmatch(r"/api/papers/[0-9]{4}-[0-9]{2}-[0-9]{2}", path) and path[12:] in days:
+            day = None
+        elif re.fullmatch(r"/api/papers/[0-9]{4}-[0-9]{2}-[0-9]{2}", path):
             day = path[12:]
         else:
             self.send_error(404)
             return
-        snapshot = json.loads((DATA / (day + ".json")).read_text())
-        body = json.dumps({**snapshot, "dates": days}, ensure_ascii=False).encode()
+        snapshot = store.edition(day)
+        if not snapshot:
+            return self.send_error(404 if day else 503)
+        body = json.dumps(snapshot, ensure_ascii=False).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-cache")
@@ -144,6 +179,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    DATA.mkdir(parents=True, exist_ok=True)
+    store.migrate(DATA)
     threading.Thread(target=refresh, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", int(os.getenv("BACKEND_PORT", "1019"))), Handler).serve_forever()

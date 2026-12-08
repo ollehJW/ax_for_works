@@ -19,35 +19,16 @@ header {
   border-bottom: 1px solid #dfe6ef;
   background: white;
 }
-.bar,
-main {
-  max-width: 1680px;
-  margin: auto;
-  padding-inline: clamp(20px, 4vw, 72px);
-}
-.bar {
-  height: 64px;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-.platform {
-  font-weight: 650;
-  color: #526278;
-  font-size: 0.88rem;
-}
-.divider {
-  height: 20px;
-  border-left: 1px solid #d6dfe9;
-}
-.brand {
-  font-size: 1.23rem;
-  font-weight: 750;
-  letter-spacing: -0.05em;
-}
-.brand span {
-  color: #2466a7;
-}
+body { display: grid; grid-template-columns: 230px minmax(0, 1fr); }
+.sidebar { display: flex; flex-direction: column; position: sticky; top: 0; height: 100dvh; padding: 32px 17px 18px; background: linear-gradient(180deg,#0b2d8e,#062372); color: white; overflow-y: auto; }
+.sidebar-brand { margin: 6px 10px 32px; font-size: 1.65rem; letter-spacing: -.055em; }
+.active-menu { display: block; border-radius: 8px; padding: 12px 14px; background: #ffffff2b; font-size: 14px; font-weight: 600; }
+.workspace-header { min-height: 67px; display: flex; align-items: center; padding: 12px clamp(16px,3vw,42px); }
+.workspace-header nav { display: flex; align-items: center; gap: 12px; color: #465a73; font-size: 13px; }
+.workspace-body { min-width: 0; }
+main { max-width: 1680px; margin: auto; padding-inline: clamp(16px,3vw,42px); }
+.product-label { color: #446bb5; font-size: .75rem; font-weight: 750; letter-spacing: .12em; }
+#account-status { font-size: .8rem; }
 .heading {
   display: flex;
   align-items: center;
@@ -265,20 +246,6 @@ body:has(dialog[open]) { overflow: hidden; }
   padding: 21px;
   flex: 1;
 }
-.votes {
-  display: grid;
-  place-items: center;
-  gap: 3px;
-  padding: 8px;
-  min-width: 43px;
-  border: 1px solid #e0e6ed;
-  border-radius: 10px;
-  font-size: 0.87rem;
-  color: #30445d;
-}
-.votes b {
-  font-size: 0.7rem;
-}
 .details {
   flex: 1;
   min-width: 0;
@@ -310,10 +277,6 @@ body:has(dialog[open]) { overflow: hidden; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.metrics {
-  margin-left: auto;
-  white-space: nowrap;
-}
 a:focus-visible,
 input:focus-visible,
 select:focus-visible,
@@ -341,4 +304,23 @@ button:focus-visible {
   input {
     width: 180px;
   }
+}
+
+.ax-account{--ax-account-text:#fff;--ax-account-muted:#d3e0f7;--ax-account-line:#ffffff15;--ax-account-fill:#ffffff12;--ax-account-hover:#ffffff22;margin-top:auto;padding-top:19px;border-top:1px solid var(--ax-account-line);width:100%;flex-shrink:0;font-family:inherit}
+.ax-account .ax-account__identity{display:flex;align-items:center;gap:11px;width:100%;min-width:0;margin:0;padding:0 9px;border:0;border-radius:6px;background:transparent;color:var(--ax-account-text);text-align:left;font:inherit;box-shadow:none}
+.ax-account .ax-account__avatar{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border:0;border-radius:8px;background:var(--ax-account-line);color:var(--ax-account-text)}
+.ax-account .ax-account__text{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.ax-account .ax-account__text strong{display:block;margin:0;font-size:13px;line-height:18px;font-weight:600;color:var(--ax-account-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ax-account .ax-account__text small{display:block;margin:0;font-size:12px;line-height:17px;font-weight:400;color:var(--ax-account-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ax-account .ax-account__online{flex:0 0 6px;width:6px;height:6px;border-radius:50%;background:#9fbdab;margin-left:auto}
+.ax-account .ax-account__logout{display:flex;align-items:center;justify-content:flex-start;gap:9px;width:100%;min-height:38px;margin:16px 0 0;padding:10px 12px;border:0;border-radius:6px;background:var(--ax-account-fill);color:var(--ax-account-muted);font-family:inherit;font-size:13px;font-weight:400;line-height:18px;cursor:pointer;box-shadow:none;transition:background .15s}
+.ax-account .ax-account__logout:hover:not(:disabled){background:var(--ax-account-hover);color:var(--ax-account-text)}
+.ax-account .ax-account__logout:disabled{opacity:.5;cursor:not-allowed}
+.ax-account button:focus-visible{outline:2px solid #83b4ff;outline-offset:3px}
+@media (max-width: 760px) {
+  body { display: block; }
+  .sidebar { position: static; height: auto; padding: 12px 16px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .sidebar-brand { margin: 0 auto 0 0; }
+  .ax-account { display: flex; align-items: center; gap: 8px; padding-top: 8px; }
+  .ax-account .ax-account__logout { margin: 0; width: auto; }
 }
