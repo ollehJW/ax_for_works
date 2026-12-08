@@ -125,6 +125,7 @@ async function benchmarks(node, task, open) {
     const body = table.createTBody();
     let visible = 0;
     const more = button("벤치마크 더 보기", append);
+    more.className = "bench-more";
     function append() {
       for (const r of data.results.slice(visible, visible + 5)) {
         const tr = body.insertRow();
@@ -153,7 +154,9 @@ async function benchmarks(node, task, open) {
     append();
     node.closest("section").querySelector("h2").textContent =
       "Benchmarks [" + numbers.format(data.results.length) + "]";
-    node.append(table, more);
+    const scroll = el("div", "bench-scroll");
+    scroll.append(table);
+    node.append(scroll, more);
   } catch {
     errorState(node, () => benchmarks(node, task, open));
   }
@@ -349,7 +352,7 @@ export async function displaySubjects(slug, showPaper) {
       hero.append(figure);
     }
     const bench = panel("Benchmarks", "90-day reporting activity");
-    const body = el("div", "bench-scroll", "벤치마크를 불러오는 중입니다…");
+    const body = el("div", "", "벤치마크를 불러오는 중입니다…");
     bench.append(body);
     const notice = el("p", "detail-notice");
     notice.setAttribute("role", "status");

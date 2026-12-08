@@ -214,8 +214,20 @@
   margin: 12px 0;
 }
 .task-intro p {
-  font-size: 1.07rem;
-  line-height: 1.6;
+  margin: 16px 0 12px;
+  padding: 16px 20px;
+  border-inline-start: 3px solid #7499bf;
+  border-radius: 0 10px 10px 0;
+  background: #edf3f9;
+  color: #30475f;
+  font-size: 1.05rem;
+  line-height: 1.7;
+  text-align: justify;
+  text-align-last: start;
+  overflow-wrap: anywhere;
+}
+.task-intro p:empty {
+  display: none;
 }
 .task-hero figure {
   padding: 12px;
@@ -248,6 +260,34 @@
 .bench-scroll {
   overflow: auto;
 }
+.bench-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: fit-content;
+  min-height: 42px;
+  margin: 24px auto 0;
+  padding: 8px 20px;
+  border: 1px solid #c8d7e8;
+  border-radius: 999px;
+  background: #eff5fc;
+  color: #254c7b;
+  font-size: .94rem;
+  font-weight: 600;
+}
+.bench-more::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.bench-more:is(:hover, :focus-visible) {
+  background: #e2edf9;
+  border-color: #91aec9;
+}
 .bench-list {
   width: 100%;
   border-collapse: collapse;
@@ -278,8 +318,7 @@
 }
 .paper-controls button,
 .custom-range button,
-.catalog-pager button,
-.bench-scroll > button {
+.catalog-pager button {
   border: 1px solid var(--line);
   background: transparent;
   padding: 5px 9px;
