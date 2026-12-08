@@ -230,6 +230,8 @@ body:has(dialog[open]) { overflow: hidden; }
   margin: 12px 0 0;
   color: #38382f;
   font: 1.08rem/1.68 Georgia, serif;
+  text-align: justify;
+  text-align-last: start;
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
