@@ -119,6 +119,9 @@ input {
   flex-wrap: wrap;
   gap: 8px 16px;
 }
+@media (min-width: 1180px) {
+  .heading-title { display: contents; }
+}
 .edition-badge {
   display: inline-flex;
   align-items: center;
