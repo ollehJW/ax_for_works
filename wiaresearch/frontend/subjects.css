@@ -56,13 +56,12 @@
   opacity: 0.45;
   cursor: default;
 }
-.catalog-title {
-  font:
-    700 clamp(1.8rem, 3vw, 3rem)/1.15 Georgia,
-    "Malgun Gothic",
-    serif;
-  margin: 6px 0 32px;
-  letter-spacing: -0.045em;
+#subjects-page:has(> .catalog-heading) {
+  padding-top: 0;
+}
+.catalog-heading {
+  justify-content: flex-start;
+  font-family: "Hyundai Harmony M", "Malgun Gothic", sans-serif;
 }
 .paper-controls,
 .custom-range,

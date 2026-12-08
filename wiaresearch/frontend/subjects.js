@@ -66,8 +66,15 @@ function errorState(node, retry) {
   );
 }
 function directory(rows) {
-  root.replaceChildren(el("h1", "catalog-title", "분야별 연구 동향"));
-  for (const group of rows.filter((r) => !r.parent_id)) {
+  const domains = rows.filter((r) => !r.parent_id);
+  const heading = el("div", "heading catalog-heading");
+  const title = el("h1");
+  title.append("분야별 ", el("em", "", "연구 동향"));
+  const badge = el("span", "edition-badge", "연구 분야");
+  badge.append(el("strong", "", domains.length + "개"));
+  heading.append(title, badge);
+  root.replaceChildren(heading);
+  for (const group of domains) {
     const tasks = rows.filter((r) => r.parent_id === group.subject_id);
     const section = el("section", "domain-group");
     section.dataset.domain = group.subject_id;
