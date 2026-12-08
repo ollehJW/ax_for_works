@@ -3,6 +3,56 @@ const grid = $("papers");
 const status = $("status");
 const edition = $("edition");
 let papers = [];
+const dialog = $("paper-dialog");
+let downloadRequest;
+
+function showPaper(paper) {
+  $("paper-title").textContent = paper.title;
+  $("paper-ref").textContent = ["arXiv " + paper.id, paper.organization].filter(Boolean).join(" · ");
+  const abstract = paper.abstract?.trim() || "";
+  const sentences = Array.from(new Intl.Segmenter("en", {granularity: "sentence"}).segment(abstract), item => item.segment.trim());
+  const excerpt = [sentences[0], sentences.length > 1 && sentences.at(-1)].filter(Boolean).join(" ");
+  $("paper-summary").textContent = paper.shortSummary || excerpt || "이 논문의 핵심 요약을 준비 중입니다.";
+  $("paper-abstract").textContent = abstract;
+  $("abstract-section").hidden = !abstract;
+  $("abstract-section").open = false;
+  $("paper-original").href = "https://arxiv.org/abs/" + encodeURIComponent(paper.id);
+  $("download-status").textContent = "";
+  $("paper-download").disabled = false;
+  $("paper-download").onclick = () => downloadPaper(paper.id, edition.value);
+  dialog.showModal();
+}
+
+async function downloadPaper(id, day) {
+  const request = new AbortController();
+  downloadRequest = request;
+  $("paper-download").disabled = true;
+  $("download-status").textContent = "arXiv에서 PDF를 가져오는 중입니다…";
+  try {
+    const options = {signal: request.signal};
+    const metadata = await fetch("./api/pdf/" + day + "/" + encodeURIComponent(id), options);
+    if (!metadata.ok) throw new Error();
+    const {url} = await metadata.json();
+    const response = await fetch(url, {...options, credentials: "omit"});
+    if (!response.ok || !response.headers.get("Content-Type")?.includes("application/pdf")) throw new Error();
+    const blob = await response.blob();
+    if (request.signal.aborted) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = id + ".pdf";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    $("download-status").textContent = "PDF 다운로드를 시작했습니다.";
+  } catch {
+    if (!request.signal.aborted) $("download-status").textContent = "PDF를 가져오지 못했습니다. 다시 시도하거나 arXiv에서 원문을 열어 주세요.";
+  } finally {
+    if (request === downloadRequest) $("paper-download").disabled = false;
+  }
+}
+
+$("paper-close").onclick = () => dialog.close();
+dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
+dialog.onclose = () => downloadRequest?.abort();
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -19,10 +69,11 @@ const visibility = new IntersectionObserver((entries) => {
 });
 
 function makeCard(paper) {
-  const link = element("a", "card");
-  link.href = "https://huggingface.co/papers/" + encodeURIComponent(paper.id);
-  link.target = "_blank";
-  link.rel = "noreferrer";
+  const link = element("button", "card");
+  link.type = "button";
+  link.setAttribute("aria-haspopup", "dialog");
+  link.setAttribute("aria-label", paper.title);
+  link.onclick = () => showPaper(paper);
   const visual = element("div", "visual", "arXiv · " + paper.id);
   function addImage(url, fallback) {
     const image = element("img", "");

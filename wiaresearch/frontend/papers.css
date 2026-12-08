@@ -104,6 +104,10 @@ input {
   padding-bottom: 48px;
 }
 .card {
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -114,6 +118,34 @@ input {
     box-shadow 0.16s,
     border-color 0.16s;
 }
+#paper-dialog {
+  width: min(740px, 92vw);
+  max-height: 86vh;
+  padding: 0;
+  border: 1px solid #d4dfeb;
+  border-radius: 20px;
+  color: #152236;
+  box-shadow: 0 24px 80px #10254238;
+}
+#paper-dialog::backdrop { background: #13263b85; }
+body:has(dialog[open]) { overflow: hidden; }
+.paper-sheet { padding: clamp(20px, 4vw, 36px); }
+.paper-top, .paper-actions { display: flex; align-items: center; gap: 12px; }
+.paper-top { justify-content: space-between; color: #526c89; font-size: .88rem; }
+#paper-close { padding: 2px 9px; font-size: 1.3rem; cursor: pointer; }
+#paper-title { font-size: clamp(1.45rem, 3vw, 2.1rem); letter-spacing: -.035em; margin: 16px 0 24px; }
+.paper-summary { padding: 18px 22px; border-radius: 14px; background: #edf4fc; }
+.paper-summary h3 { margin: 0; font-size: 1.05rem; }
+.paper-summary small { padding: 3px 8px; border-radius: 12px; background: white; color: #38628c; font-size: .72rem; }
+.paper-sheet p { line-height: 1.65; margin-bottom: 0; }
+#abstract-section { padding: 20px 0; }
+#abstract-section summary { cursor: pointer; font-weight: 600; }
+.paper-actions { justify-content: flex-end; flex-wrap: wrap; border-top: 1px solid #dde5ef; padding-top: 18px; margin-top: 12px; }
+.paper-actions a, .paper-actions button { border: 1px solid #cad6e2; padding: 10px 16px; border-radius: 10px; font-size: .92rem; }
+#paper-download { background: #225e9b; color: white; border-color: #225e9b; cursor: pointer; }
+#paper-download:disabled { opacity: .65; }
+#download-status { color: #526278; font-size: .86rem; text-align: right; }
+#download-status:empty { display: none; }
 .card:hover,
 .card:focus-visible {
   border-color: #91aec9;

@@ -14,15 +14,16 @@ createServer(async (req, res) => {
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; img-src 'self' https://*.huggingface.co https://huggingface.co; media-src https://*.huggingface.co https://huggingface.co; object-src 'none'; base-uri 'none'",
+    "default-src 'self'; connect-src 'self' https://arxiv.org; img-src 'self' https://*.huggingface.co https://huggingface.co; media-src https://*.huggingface.co https://huggingface.co; object-src 'none'; base-uri 'none'",
   );
   try {
     if (req.method !== "GET" && req.method !== "HEAD")
       return res.writeHead(405).end();
-    if (/^\/api\/papers(?:\/\d{4}-\d{2}-\d{2})?$/.test(path)) {
+    if (/^\/api\/papers(?:\/\d{4}-\d{2}-\d{2})?$/.test(path) ||
+        /^\/api\/pdf\/\d{4}-\d{2}-\d{2}\/\d{4}\.\d{4,5}(?:v\d+)?$/.test(path)) {
       const response = await fetch(
         "http://127.0.0.1:" + (process.env.BACKEND_PORT || 1019) + path,
-        { signal: AbortSignal.timeout(8000) },
+        { signal: AbortSignal.timeout(25000) },
       );
       res.writeHead(response.status, {
         "Content-Type": response.headers.get("content-type"),

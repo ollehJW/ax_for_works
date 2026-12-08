@@ -4,6 +4,9 @@ import logging
 import os
 import re
 import threading
+import time
+from functools import lru_cache
+from xml.etree import ElementTree
 from datetime import date, datetime, timezone
 from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -13,6 +16,27 @@ from urllib.request import Request, urlopen
 
 DATA = Path(os.environ.get("WIARESEARCH_DATA", "/data/wiaresearch/editions"))
 SOURCE = "https://huggingface.co/papers"
+query_lock = threading.Lock()
+last_query = 0.0
+
+
+@lru_cache(maxsize=512)
+def pdf_link(paper_id):
+    global last_query
+    with query_lock:
+        wait = 3 - (time.monotonic() - last_query)
+        if wait > 0:
+            time.sleep(wait)
+        last_query = time.monotonic()
+        with urlopen("https://export.arxiv.org/api/query?id_list=" + paper_id, timeout=12) as reply:
+            feed = ElementTree.parse(reply)
+    for link in feed.findall(".//{*}entry/{*}link[@title='pdf']"):
+        url = urlsplit(link.get("href", ""))
+        if url.hostname == "arxiv.org" and re.fullmatch(
+            "/pdf/" + re.escape(paper_id) + r"(?:v\d+)?(?:\.pdf)?", url.path
+        ):
+            return "https://arxiv.org" + url.path
+    raise ValueError("No matching arXiv PDF")
 
 
 class EditionParser(HTMLParser):
@@ -46,6 +70,8 @@ def card(row):
         "submitter": submitter.get("name"), "avatar": media_url(submitter.get("avatarUrl")),
         "organization": org.get("name"), "comments": row.get("numComments", 0),
         "stars": paper.get("githubStars"),
+        "abstract": paper.get("summary") or row.get("summary"),
+        "shortSummary": paper.get("ai_summary"),
     }
 
 
@@ -79,6 +105,23 @@ def refresh():
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlsplit(self.path).path
+        download = re.fullmatch(r"/api/pdf/(\d{4}-\d{2}-\d{2})/(\d{4}\.\d{4,5}(?:v\d+)?)", path)
+        if download:
+            day, paper_id = download.groups()
+            edition = DATA / (day + ".json")
+            if not edition.is_file() or not any(p["id"] == paper_id for p in json.loads(edition.read_text())["papers"]):
+                self.send_error(404)
+                return
+            try:
+                url = pdf_link(paper_id)
+            except (OSError, ValueError, ElementTree.ParseError):
+                self.send_error(502, "arXiv PDF lookup failed")
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({"url": url}).encode())
+            return
         days = sorted((p.stem for p in DATA.glob("????-??-??.json")), reverse=True)
         if path == "/api/papers" and not days:
             self.send_error(503, "Awaiting first edition")

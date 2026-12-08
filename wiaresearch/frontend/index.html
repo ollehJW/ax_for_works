@@ -48,5 +48,18 @@
       <button hidden id="retry">다시 불러오기</button>
       <section id="papers" aria-label="논문 목록"></section>
     </main>
+    <dialog id="paper-dialog" aria-labelledby="paper-title">
+      <div class="paper-sheet">
+        <div class="paper-top"><span id="paper-ref"></span><button id="paper-close" aria-label="논문 상세 닫기" autofocus>×</button></div>
+        <h2 id="paper-title"></h2>
+        <section class="paper-summary"><h3>핵심 요약 <small>가안</small></h3><p id="paper-summary"></p></section>
+        <details id="abstract-section"><summary>원문 초록</summary><p id="paper-abstract" lang="en"></p></details>
+        <div class="paper-actions">
+          <a id="paper-original" target="_blank" rel="noreferrer">arXiv에서 보기 ↗</a>
+          <button id="paper-download" type="button">PDF 다운로드 ↓</button>
+        </div>
+        <p id="download-status" role="status"></p>
+      </div>
+    </dialog>
   </body>
 </html>
