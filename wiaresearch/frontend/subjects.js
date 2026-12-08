@@ -130,10 +130,7 @@ async function benchmarks(node, task, open) {
         const tr = body.insertRow();
         const bench =
           "https://paperswithcode.co/benchmark/" + encodeURIComponent(r.slug);
-        tr.insertCell().append(
-          link(r.name, bench, true),
-          el("small", "", r.all_time_paper_count + " reporting papers"),
-        );
+        tr.insertCell().append(link(r.name, bench, true));
         tr.insertCell().textContent = r.best_model_name || "—";
         const title = tr.insertCell();
         if (r.best_paper_route)
