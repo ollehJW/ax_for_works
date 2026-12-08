@@ -24,7 +24,8 @@ createServer(async (req, res) => {
         req.headers["sec-fetch-site"] === "cross-site")) return res.writeHead(403).end();
     if (!event && req.method !== "GET" && req.method !== "HEAD")
       return res.writeHead(405).end();
-    if (event || /^\/api\/subjects(?:\/[a-z0-9-]+\/(papers|benchmarks|detail))?$/.test(path) || /^\/api\/papers(?:\/\d{4}-\d{2}-\d{2})?$/.test(path) ||
+    const thumbnail = /^\/api\/thumbnails\/[\w.%/-]{1,90}$/.test(path);
+    if (event || thumbnail || /^\/api\/subjects(?:\/[a-z0-9-]+\/(papers|benchmarks|detail))?$/.test(path) || /^\/api\/papers(?:\/\d{4}-\d{2}-\d{2})?$/.test(path) ||
         /^\/api\/pdf\/(?:\d{4}-\d{2}-\d{2}\/)?(?:\d{4}\.\d{4,5}(?:v\d+)?|[A-Za-z.-]+(?:%2F|\/)\d{7})$/.test(path)) {
       const response = await fetch(
         "http://127.0.0.1:" + (process.env.BACKEND_PORT || 1019) + req.url,
@@ -34,6 +35,7 @@ createServer(async (req, res) => {
         }, signal: AbortSignal.timeout(25000) },
       );
       res.writeHead(response.status, {
+        ...(thumbnail && response.ok ? {"Cache-Control": "private, max-age=3600"} : {}),
         "Content-Type": response.headers.get("content-type") || "text/plain",
       });
       return res.end(Buffer.from(await response.arrayBuffer()));

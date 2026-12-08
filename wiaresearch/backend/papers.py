@@ -9,6 +9,7 @@ from http.cookies import CookieError, SimpleCookie
 from uuid import UUID
 import store
 import subjects
+import thumbnails
 from functools import lru_cache
 from xml.etree import ElementTree
 from datetime import date, datetime, timezone
@@ -142,6 +143,21 @@ class Handler(BaseHTTPRequestHandler):
         if self.user() is None:
             return
         path = urlsplit(self.path).path
+        thumbnail = re.fullmatch(r"/api/thumbnails/([\w./-]{1,80})", unquote(path))
+        if thumbnail:
+            with store.database() as db:
+                image = db.execute("""
+                    SELECT content_type, image_data FROM wiaresearch.paper_thumbnails WHERE paper_id=%s
+                """, (thumbnail.group(1),)).fetchone()
+            if not image:
+                return self.send_error(404)
+            self.send_response(200)
+            self.send_header("Content-Type", image["content_type"])
+            self.send_header("Content-Length", str(len(image["image_data"])))
+            self.send_header("Cache-Control", "private, max-age=3600")
+            self.end_headers()
+            self.wfile.write(image["image_data"])
+            return
         subject = re.fullmatch(r"/api/subjects/([a-z0-9-]+)/(papers|benchmarks|detail)", path)
         if path == "/api/subjects" or subject:
             try:
@@ -203,5 +219,6 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     store.migrate(DATA)
     threading.Thread(target=refresh, daemon=True).start()
+    threading.Thread(target=thumbnails.refresh, daemon=True).start()
     threading.Thread(target=subjects.refresh, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", int(os.getenv("BACKEND_PORT", "1019"))), Handler).serve_forever()

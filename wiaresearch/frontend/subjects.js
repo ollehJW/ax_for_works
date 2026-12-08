@@ -172,7 +172,8 @@ function paperSection(task, open) {
   const controls = el("div", "paper-controls");
   const range = el("form", "custom-range");
   const results = el("div", "catalog-results");
-  const pager = el("div", "catalog-pager");
+  const pager = el("nav", "catalog-pager");
+  pager.setAttribute("aria-label", "논문 목록 페이지 이동");
   const params = new URLSearchParams({ order_by: "trending" });
   let period = "All Time",
     page = 1,
@@ -259,7 +260,9 @@ function paperSection(task, open) {
       for (const p of data.papers) {
         const row = button("", () => open(p.id));
         row.className = "catalog-paper";
-        const thumb = asset(p.pwc_thumbnail);
+        const thumb = p.thumbnail_cached
+          ? "./api/thumbnails/" + encodeURIComponent(p.id)
+          : asset(p.pwc_thumbnail);
         if (thumb) {
           const img = el("img", "paper-thumb");
           img.alt = "";
@@ -288,17 +291,19 @@ function paperSection(task, open) {
       }
       if (!data.papers.length)
         results.append(el("p", "", "조건에 맞는 논문이 없습니다."));
-      const prev = button("← 이전", () => {
+      const prev = button("이전", () => {
         page--;
         load();
       });
-      const next = button("다음 →", () => {
+      const next = button("다음", () => {
         page++;
         load();
       });
       prev.disabled = page === 1;
       next.disabled = !data.next || page >= 100;
-      pager.append(prev, el("span", "", String(page)), next);
+      const current = el("span", "pager-current", String(page));
+      current.setAttribute("aria-current", "page");
+      pager.append(prev, current, next);
     } catch {
       if (seq === sequence) errorState(results, load);
     }

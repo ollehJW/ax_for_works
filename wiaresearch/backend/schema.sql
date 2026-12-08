@@ -66,3 +66,11 @@ CREATE TABLE IF NOT EXISTS wiaresearch.subject_cache (
     fetched_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY(subject_id,query_key)
 );
+
+CREATE TABLE IF NOT EXISTS wiaresearch.paper_thumbnails (
+    paper_id text PRIMARY KEY REFERENCES wiaresearch.papers ON DELETE CASCADE,
+    source_url text NOT NULL,
+    content_type text NOT NULL,
+    image_data bytea NOT NULL CHECK (octet_length(image_data) > 0),
+    cached_at timestamptz NOT NULL DEFAULT now()
+);

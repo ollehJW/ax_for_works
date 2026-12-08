@@ -147,9 +147,10 @@ def fetch_page(slug, kind, params):
         if kind == "benchmarks":
             return data
         papers = db.execute("""SELECT p.paper_id AS id,p.title,coalesce(p.abstract,p.pwc_excerpt) AS excerpt,p.authors,p.published_at::date::text AS published,
-            p.organization,p.citation_count,p.topic_names,p.pwc_thumbnail FROM
+            p.organization,p.citation_count,p.topic_names,p.pwc_thumbnail, t.paper_id IS NOT NULL AS thumbnail_cached FROM
             unnest(%s::text[]) WITH ORDINALITY AS r(id,position)
-            JOIN wiaresearch.papers p ON p.paper_id=r.id ORDER BY r.position""",(data["ids"],)).fetchall()
+            JOIN wiaresearch.papers p ON p.paper_id=r.id LEFT JOIN wiaresearch.paper_thumbnails t ON t.paper_id=p.paper_id
+            ORDER BY r.position""",(data["ids"],)).fetchall()
         return {"papers":papers,"count":data["count"],"next":data["next"]}
 
 

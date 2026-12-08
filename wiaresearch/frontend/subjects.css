@@ -362,8 +362,7 @@
   flex: 1;
 }
 .paper-controls button,
-.custom-range button,
-.catalog-pager button {
+.custom-range button {
   border: 1px solid var(--line);
   background: transparent;
   padding: 5px 9px;
@@ -432,8 +431,50 @@
   background: #efe5d6;
 }
 .catalog-pager {
-  justify-content: center;
-  margin-top: 16px;
+  width: fit-content;
+  margin: 24px auto 0;
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid #d5e1ed;
+  border-radius: 999px;
+  background: white;
+  box-shadow: 0 2px 6px #233b5610;
+}
+.catalog-pager:empty { display: none; }
+.catalog-pager button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #28496e;
+  font-weight: 600;
+}
+.catalog-pager button:enabled:hover { background: #eaf2fa; }
+.catalog-pager button:first-child::before,
+.catalog-pager button:last-child::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+.catalog-pager button:first-child::before { transform: rotate(-135deg); }
+.pager-current {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding-inline: 8px;
+  border-radius: 999px;
+  background: #264f7e;
+  color: white;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 @media (max-width: 900px) {
   .task-grid {
