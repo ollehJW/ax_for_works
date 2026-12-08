@@ -106,28 +106,6 @@ function panel(title, subtitle) {
   section.append(el("small", "kicker", subtitle), el("h2", "", title));
   return section;
 }
-function spark(history) {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 100 30");
-  svg.setAttribute("aria-hidden", "true");
-  const line = document.createElementNS(svg.namespaceURI, "polyline");
-  const counts = history.map((h) => h.paper_count);
-  const max = Math.max(1, ...counts);
-  line.setAttribute(
-    "points",
-    counts
-      .map(
-        (v, i) =>
-          2 +
-          (i * 96) / Math.max(1, counts.length - 1) +
-          "," +
-          (28 - (v / max) * 25),
-      )
-      .join(" "),
-  );
-  svg.append(line);
-  return svg;
-}
 async function benchmarks(node, task, open) {
   try {
     const data = await request("/" + task.subject_id + "/benchmarks");
@@ -137,7 +115,6 @@ async function benchmarks(node, task, open) {
     const table = el("table", "bench-list");
     const header = table.createTHead().insertRow();
     for (const name of [
-      "Trend",
       "Benchmark",
       "Best model",
       "Paper title",
@@ -151,24 +128,6 @@ async function benchmarks(node, task, open) {
     function append() {
       for (const r of data.results.slice(visible, visible + 5)) {
         const tr = body.insertRow();
-        const trend = tr.insertCell();
-        trend.append(
-          spark(r.history || []),
-          el(
-            "small",
-            "",
-            r.recent_paper_count + " papers / " + data.recent_days + "d",
-          ),
-        );
-        if (r.rate_change != null) {
-          const ratio = el(
-            "small",
-            "trend-rate",
-            Number(r.rate_change).toFixed(1) + "×",
-          );
-          ratio.title = "기준 기간 대비 논문 보고 빈도";
-          trend.append(ratio);
-        }
         const bench =
           "https://paperswithcode.co/benchmark/" + encodeURIComponent(r.slug);
         tr.insertCell().append(
@@ -185,6 +144,7 @@ async function benchmarks(node, task, open) {
           );
         else title.textContent = "—";
         const code = tr.insertCell();
+        code.className = "bench-code";
         if (/^https:\/\//.test(r.best_code_url || ""))
           code.append(link("Code ↗", r.best_code_url, true));
         else code.textContent = "—";

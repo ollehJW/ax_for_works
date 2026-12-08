@@ -277,21 +277,9 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
-.bench-list td:first-child {
-  min-width: 100px;
-}
+.bench-list .bench-code,
 .bench-list td:last-child {
   white-space: nowrap;
-}
-.bench-list svg {
-  display: block;
-  width: 85px;
-  height: 28px;
-}
-.bench-list polyline {
-  stroke: #305d7f;
-  stroke-width: 2;
-  fill: none;
 }
 .paper-controls,
 .custom-range {
