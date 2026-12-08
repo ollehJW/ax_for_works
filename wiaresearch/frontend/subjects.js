@@ -321,11 +321,18 @@ export async function displaySubjects(slug, showPaper) {
     const task = catalog.find((r) => r.subject_id === slug && r.parent_id);
     if (!task) return directory(catalog);
     const group = catalog.find((r) => r.subject_id === task.parent_id);
+    const toolbar = el("div", "subject-toolbar");
     const crumb = el("nav", "catalog-crumb");
-    crumb.append(
-      link("분야 선택", "#subjects"),
-      " / " + group.name + " / " + task.name,
-    );
+    crumb.setAttribute("aria-label", "연구 분야 경로");
+    const separator = el("span", "crumb-separator", "/");
+    separator.setAttribute("aria-hidden", "true");
+    const current = el("strong", "", task.name);
+    current.setAttribute("aria-current", "page");
+    crumb.append(el("span", "crumb-domain", group.name), separator, current);
+    const back = link("이전", "#subjects");
+    back.className = "subject-back";
+    back.setAttribute("aria-label", "이전 · 분야 선택으로 돌아가기");
+    toolbar.append(crumb, back);
     const hero = el("section", "task-hero"),
       intro = el("div", "task-intro");
     intro.append(
@@ -373,7 +380,7 @@ export async function displaySubjects(slug, showPaper) {
         loading = false;
       }
     }
-    root.replaceChildren(crumb, hero, bench, paperSection(task, open), notice);
+    root.replaceChildren(toolbar, hero, bench, paperSection(task, open), notice);
     await benchmarks(body, task, open);
   } catch {
     errorState(root, () => displaySubjects(slug, showPaper));
