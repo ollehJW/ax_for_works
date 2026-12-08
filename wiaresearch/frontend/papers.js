@@ -163,18 +163,6 @@ function makeCard(paper) {
   } else if (paper.media || paper.thumbnail) {
     addImage(paper.media || paper.thumbnail, paper.media && paper.thumbnail);
   }
-  if (paper.submitter) {
-    const by = element("span", "by", "Submitted by " + paper.submitter);
-    if (paper.avatar) {
-      const avatar = element("img", "");
-      avatar.alt = "";
-      avatar.loading = "lazy";
-      avatar.src = paper.avatar;
-      avatar.onerror = () => avatar.remove();
-      by.prepend(avatar);
-    }
-    visual.append(by);
-  }
   const body = element("div", "body");
   const details = element("div", "details");
   const meta = element("div", "meta");
