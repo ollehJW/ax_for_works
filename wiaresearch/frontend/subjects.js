@@ -336,7 +336,6 @@ export async function displaySubjects(slug, showPaper) {
     const hero = el("section", "task-hero"),
       intro = el("div", "task-intro");
     intro.append(
-      el("small", "kicker", "Task"),
       el("h1", "", task.name),
       el("p", "", task.description?.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")),
       el(
