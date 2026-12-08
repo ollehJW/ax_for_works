@@ -23,6 +23,9 @@
   font-weight: 500;
   font-display: swap;
 }
+.sidebar {
+  font-family: "Hyundai Harmony M", "Malgun Gothic", sans-serif;
+}
 #subjects-page {
   --ink: #252422;
   --line: #ded9d0;
