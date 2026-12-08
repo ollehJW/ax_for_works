@@ -1,15 +1,26 @@
 const root = document.getElementById("subjects-page");
 const source = "https://paperswithcode.co";
 const numbers = new Intl.NumberFormat("en");
-const groups = [
-  "robotics-automation",
-  "mobility",
-  "digital-twin",
-  "inspection",
-  "diagnostics",
-  "work-agents",
-];
-const symbols = ["⚙", "⟐", "⬡", "◎", "∿", "⌘"];
+// Line icons share a 24 × 24 coordinate system.
+const domainPaths = {
+  "robotics-automation": "M3 21h14 M6 21v-4l5-5 M9 8l5-4 4 3-6 6 M17 5l3-2 2 3-3 2 M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z",
+  mobility: "M3 14l2-5 3-4h8l3 4 2 5v4h-3v-2H6v2H3z M5 10h14 M6 13h2m8 0h2",
+  "digital-twin": "M12 2l9 5v10l-9 5-9-5V7z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5",
+  inspection: "M3 8V4h4m10 0h4v4m0 8v4h-4M7 20H3v-4 M4 12q8-11 16 0-8 11-16 0Z M12 10a2 2 0 1 0 .01 0Z",
+  diagnostics: "M2 13h4l3-8 4 15 3-11 2 4h4",
+  "work-agents": "M5 4h5v5H5z M15 15h5v5h-5z M10 6.5h5a3 3 0 0 1 3 3v2 M15 17.5h-5a3 3 0 0 1-3-3v-2",
+};
+function domainMark(id) {
+  const mark = el("span", "domain-mark");
+  mark.setAttribute("aria-hidden", "true");
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  const path = document.createElementNS(svg.namespaceURI, "path");
+  path.setAttribute("d", domainPaths[id] || "M3 4h18v16H3z M8 4v16");
+  svg.append(path);
+  mark.append(svg);
+  return mark;
+}
 let catalog;
 let navigation = 0;
 
@@ -59,25 +70,29 @@ function directory(rows) {
   for (const group of rows.filter((r) => !r.parent_id)) {
     const tasks = rows.filter((r) => r.parent_id === group.subject_id);
     const section = el("section", "domain-group");
-    const head = el("div", "domain-head");
-    head.append(
-      el("h2", "", group.name),
-      el("small", "", tasks.length + " tasks"),
-    );
+    section.dataset.domain = group.subject_id;
+    const head = el("header", "domain-head");
+    const title = el("h2", "", group.name);
+    title.id = "domain-" + group.subject_id;
+    section.setAttribute("aria-labelledby", title.id);
+    const summary = el("div", "domain-summary");
+    summary.append(title, el("p", "domain-desc", group.description));
+    head.append(domainMark(group.subject_id), summary);
+    const count = el("span", "domain-count", "세부 주제 " + tasks.length + "개");
+    head.append(count);
     const grid = el("div", "task-grid");
     for (const task of tasks) {
       const a = link("", "#subjects/" + task.subject_id);
-      const name = el("span", "task-name");
-      const icon = el("i", "", symbols[groups.indexOf(group.subject_id)]);
-      icon.setAttribute("aria-hidden", "true");
-      name.append(icon, task.name);
+      const arrow = el("span", "task-arrow", "›");
+      arrow.setAttribute("aria-hidden", "true");
       a.append(
-        name,
-        el("small", "", numbers.format(task.paper_count) + " papers"),
+        el("span", "task-name", task.name),
+        el("span", "task-count", "논문 " + numbers.format(task.paper_count) + "편"),
+        arrow,
       );
       grid.append(a);
     }
-    section.append(head, el("p", "domain-desc", group.description), grid);
+    section.append(head, grid);
     root.append(section);
   }
 }

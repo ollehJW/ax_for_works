@@ -64,11 +64,6 @@
   margin: 6px 0 32px;
   letter-spacing: -0.045em;
 }
-.domain-group {
-  margin-bottom: 36px;
-}
-.domain-head,
-.task-name,
 .paper-controls,
 .custom-range,
 .catalog-pager {
@@ -76,51 +71,106 @@
   align-items: center;
   gap: 10px;
 }
+.domain-group {
+  --accent: #265ca3;
+  --tint: #eaf2fd;
+  background: white;
+  border: 1px solid #dbe4ee;
+  border-radius: 18px;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 16px #233e6108;
+}
+.domain-group[data-domain="mobility"] { --accent: #16706a; --tint: #e5f4ef; }
+.domain-group[data-domain="digital-twin"] { --accent: #65529c; --tint: #f0edfa; }
+.domain-group[data-domain="inspection"] { --accent: #226e89; --tint: #e5f4fa; }
+.domain-group[data-domain="diagnostics"] { --accent: #946031; --tint: #faf1e6; }
+.domain-group[data-domain="work-agents"] { --accent: #515da7; --tint: #edf0fb; }
 .domain-head {
-  justify-content: space-between;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 21px 24px;
+  border-radius: 17px 17px 0 0;
+  background: linear-gradient(105deg, var(--tint), #fbfdff 88%);
+}
+.domain-mark {
+  display: grid;
+  flex: 0 0 48px;
+  height: 48px;
+  place-items: center;
+  color: var(--accent);
+  background: #ffffffdf;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px #20385912;
+}
+.domain-mark svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
 }
 .domain-head h2 {
-  font-size: 1.55rem;
+  color: #192e46;
+  font-size: 1.42rem;
+  line-height: 1.25;
   margin: 0;
-  letter-spacing: -0.045em;
+  letter-spacing: -.035em;
+}
+.domain-desc, .domain-count, .task-count {
+  font-family: system-ui, "Malgun Gothic", sans-serif;
 }
 .domain-desc {
-  margin: 6px 0 14px;
-  color: #595751;
-  font-style: italic;
+  margin: 5px 0 0;
+  color: #475c71;
+  font-size: .89rem;
+  word-break: keep-all;
+}
+.domain-count {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, white);
+  border-radius: 20px;
+  background: white;
+  padding: 3px 10px;
+  font-size: .78rem;
 }
 .task-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 1px solid #bdb5a8;
+  gap: 8px;
+  padding: 14px;
 }
 .task-grid a {
-  padding: 20px 17px;
-  border-bottom: 1px solid var(--line);
-  border-right: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: center;
+  gap: 3px 10px;
+  padding: 13px 16px;
+  border: 1px solid #e3e9f0;
+  border-radius: 10px;
+  color: #263c53;
+  text-decoration: none;
 }
-.task-grid a:nth-child(3n) {
-  border-right: 0;
-}
-.task-grid a:hover,
-.catalog-paper:hover {
-  background: #edf3f9;
+.task-grid a:is(:hover, :focus-visible) {
+  background: var(--tint);
+  border-color: var(--accent);
 }
 .task-name {
-  font-size: 1.12rem;
-  line-height: 1.2;
+  font: 500 1.04rem/1.3 "Hyundai Harmony M", sans-serif;
+  overflow-wrap: anywhere;
 }
-.task-name i {
-  background: #deebe7;
-  color: #27796b;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  min-width: 32px;
-  height: 32px;
-  font: 20px Georgia;
+.task-count { grid-column: 1; color: #596c80; font-size: .78rem; }
+.task-arrow {
+  grid-area: 1 / 2 / span 2;
+  align-self: center;
+  color: var(--accent);
+  font: 1.3rem/1 system-ui, sans-serif;
 }
-.task-grid small,
+.catalog-paper:hover { background: #edf3f9; }
 .bench-list small {
   display: block;
   margin-top: 6px;
@@ -322,6 +372,9 @@
   }
 }
 @media (max-width: 580px) {
+  .domain-head { flex-wrap: wrap; gap: 10px; padding: 16px; }
+  .domain-summary { flex: 1; min-width: 150px; }
+  .domain-count { margin-left: 0; }
   .task-grid {
     grid-template-columns: 1fr;
   }
