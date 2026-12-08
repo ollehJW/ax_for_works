@@ -38,6 +38,10 @@ createServer(async (req, res) => {
       });
       return res.end(Buffer.from(await response.arrayBuffer()));
     }
+    if (/^\/fonts\/MaruBuri-(Regular|SemiBold|Bold)\.ttf$/.test(path)) {
+      const font = await readFile(new URL("." + path, import.meta.url));
+      return res.writeHead(200, {"Content-Type": "font/ttf", "Cache-Control": "private, max-age=86400"}).end(font);
+    }
     if (path === "/fonts/harmony-m.ttf") {
       const font = await readFile(process.env.WIARESEARCH_FONT_PATH || new URL("../현대하모니 M.TTF", import.meta.url));
       return res.writeHead(200, {"Content-Type": "font/ttf", "Cache-Control": "private, max-age=86400"}).end(font);

@@ -35,15 +35,6 @@
   outline: 2px solid white;
   outline-offset: 3px;
 }
-@font-face {
-  font-family: "Hyundai Harmony M";
-  src: url("./fonts/harmony-m.ttf") format("truetype");
-  font-weight: 500;
-  font-display: swap;
-}
-.sidebar {
-  font-family: "Hyundai Harmony M", "Malgun Gothic", sans-serif;
-}
 #subjects-page {
   --ink: #252422;
   --line: #ded9d0;
@@ -51,9 +42,7 @@
   color: var(--ink);
   padding-block: 32px 60px;
   font:
-    16px/1.55 Georgia,
-    "Malgun Gothic",
-    serif;
+    16px/1.55 var(--research-font);
 }
 #subjects-page [hidden] {
   display: none;
@@ -65,9 +54,7 @@
 .paper-controls,
 .custom-range {
   font:
-    0.79rem/1.5 ui-monospace,
-    "Malgun Gothic",
-    monospace;
+    .875rem/1.5 var(--research-font);
   color: #615f59;
 }
 #subjects-page button {
@@ -82,7 +69,7 @@
 }
 .catalog-heading {
   justify-content: flex-start;
-  font-family: "Hyundai Harmony M", "Malgun Gothic", sans-serif;
+  font-family: var(--research-font);
 }
 .paper-controls,
 .custom-range,
@@ -92,7 +79,7 @@
   gap: 10px;
 }
 .domain-group {
-  font: 500 1rem/1.55 "Hyundai Harmony M", "Malgun Gothic", sans-serif;
+  font: 400 1rem/1.55 var(--research-font);
   --accent: #265ca3;
   --tint: #eaf2fd;
   background: white;
@@ -178,6 +165,7 @@
   border-color: var(--accent);
 }
 .task-name {
+  font-weight: 600;
   font-size: 1.125rem;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -187,7 +175,7 @@
   grid-area: 1 / 2 / span 2;
   align-self: center;
   color: var(--accent);
-  font: 1.3rem/1 system-ui, sans-serif;
+  font: 1.3rem/1 var(--research-font);
 }
 .catalog-paper:hover { background: #edf3f9; }
 .bench-list small {
@@ -218,8 +206,7 @@
 }
 .task-intro h1 {
   font:
-    750 clamp(2rem, 3vw, 3.7rem)/1.05 system-ui,
-    sans-serif;
+    750 clamp(2rem, 3vw, 3.7rem)/1.05 var(--research-font);
   text-transform: uppercase;
   letter-spacing: -0.05em;
   margin: 12px 0;
@@ -244,7 +231,7 @@
 .task-hero figcaption {
   margin-top: 9px;
   color: #716d65;
-  font: italic 0.78rem/1.45 Georgia;
+  font: italic 0.78rem/1.45 var(--research-font);
   text-align: center;
 }
 .catalog-panel {
@@ -253,8 +240,7 @@
 .catalog-panel h2 {
   margin: 3px 0 14px;
   font:
-    700 1.22rem/1.4 ui-monospace,
-    monospace;
+    700 1.22rem/1.4 var(--research-font);
   text-transform: uppercase;
 }
 .bench-scroll {
@@ -272,8 +258,7 @@
 }
 .bench-list th {
   font:
-    600 0.7rem ui-monospace,
-    monospace;
+    600 .83rem var(--research-font);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -332,8 +317,7 @@
 }
 .catalog-copy strong {
   font:
-    600 1.23rem/1.3 Georgia,
-    serif;
+    600 1.23rem/1.3 var(--research-font);
 }
 .excerpt {
   display: -webkit-box;
@@ -341,8 +325,7 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   font:
-    0.98rem/1.5 Georgia,
-    serif;
+    0.98rem/1.5 var(--research-font);
 }
 .topic-tags {
   display: flex;
@@ -354,8 +337,7 @@
   background: #dcece7;
   padding: 2px 6px;
   font:
-    0.73rem/1.45 ui-monospace,
-    monospace;
+    .82rem/1.45 var(--research-font);
 }
 .topic-tags span:nth-child(3n + 2) {
   background: #e8e1ef;
@@ -415,11 +397,4 @@
 }
 .paper-actions [hidden] {
   display: none;
-}
-#subjects-page :is(h1, h2, .kicker, button),
-#subjects-page .bench-list td:last-child a,
-#subjects-page .catalog-copy strong,
-body:has(#subjects-page:not([hidden])) .paper-actions :is(button, a) {
-  font-family: "Hyundai Harmony M", "Malgun Gothic", sans-serif;
-  font-weight: 500;
 }

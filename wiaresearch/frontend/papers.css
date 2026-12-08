@@ -1,3 +1,22 @@
+@font-face {
+  font-family: "MaruBuri";
+  src: url("./fonts/MaruBuri-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "MaruBuri";
+  src: url("./fonts/MaruBuri-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "MaruBuri";
+  src: url("./fonts/MaruBuri-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+:root { --research-font: "MaruBuri", serif; }
 * {
   box-sizing: border-box;
 }
@@ -6,10 +25,7 @@ body {
   background: #f8fafc;
   color: #152236;
   font:
-    16px Inter,
-    "Segoe UI",
-    "Malgun Gothic",
-    sans-serif;
+    16px/1.5 var(--research-font);
 }
 a {
   color: inherit;
@@ -38,7 +54,7 @@ main { max-width: 1680px; margin: auto; padding-inline: clamp(16px,3vw,42px); }
 }
 .heading h1 {
   color: #172e49;
-  font: 700 clamp(2.2rem, 3.6vw, 3.55rem)/1.12 Georgia, serif;
+  font: 700 clamp(2.2rem, 3.6vw, 3.55rem)/1.12 var(--research-font);
   letter-spacing: -.045em;
   margin: 0;
 }
@@ -191,7 +207,7 @@ body:has(dialog[open]) { overflow: hidden; }
   justify-content: space-between;
   padding: 16px var(--margin) 10px;
   color: #53677a;
-  font: 500 .82rem/1.4 "IBM Plex Mono", ui-monospace, monospace;
+  font: 600 .86rem/1.4 var(--research-font);
 }
 #paper-close {
   display: grid;
@@ -210,7 +226,7 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 #paper-title {
   margin: 0 0 24px;
-  font: 600 clamp(1.65rem, 3.2vw, 2.6rem)/1.12 "Source Serif 4", Georgia, serif;
+  font: 600 clamp(1.65rem, 3.2vw, 2.6rem)/1.12 var(--research-font);
   letter-spacing: -.035em;
   overflow-wrap: anywhere;
 }
@@ -232,7 +248,7 @@ body:has(dialog[open]) { overflow: hidden; }
 #paper-abstract {
   margin: 12px 0 0;
   color: #38382f;
-  font: 1.08rem/1.68 Georgia, serif;
+  font: 1.08rem/1.68 var(--research-font);
   text-align: justify;
   text-align-last: start;
   white-space: pre-line;
@@ -316,7 +332,7 @@ body:has(dialog[open]) { overflow: hidden; }
   gap: 9px;
   margin-top: auto;
   color: #61728a;
-  font-size: 0.78rem;
+  font-size: .85rem;
 }
 .org {
   border-radius: 20px;
