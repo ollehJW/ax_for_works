@@ -34,6 +34,7 @@ main { max-width: 1680px; margin: auto; padding-inline: clamp(16px,3vw,42px); }
   justify-content: space-between;
   gap: 20px;
   padding: 45px 0 33px;
+  flex-wrap: wrap;
 }
 .heading h1 {
   color: #172e49;
@@ -112,17 +113,31 @@ input {
 .edition-option:hover, .edition-option:focus-visible { background: #f0f4f9; outline-offset: -2px; }
 .edition-option[aria-current] { background: #e8f0fc; color: #194e90; font-weight: 600; }
 .edition-option[aria-current]::after { content: "✓"; }
-.section-line {
+.heading-title {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 17px;
+  flex-wrap: wrap;
+  gap: 8px 16px;
 }
-.section-line h2 {
-  font-size: 1.02rem;
-  margin: 0;
+.edition-badge {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  padding: 5px 11px;
+  border: 1px solid #d4e1ee;
+  border-radius: 999px;
+  background: #edf3f9;
+  color: #465e77;
+  font-size: .8rem;
+  font-weight: 600;
 }
-.section-line span,
+.edition-badge strong:not(:empty) {
+  margin-left: 8px;
+  padding-left: 8px;
+  border-left: 1px solid #bdd0e3;
+  color: #244f7c;
+  font-variant-numeric: tabular-nums;
+}
 #status {
   color: #5a697d;
   font-size: 0.9rem;
