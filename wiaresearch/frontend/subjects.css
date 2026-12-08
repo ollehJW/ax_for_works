@@ -1,3 +1,15 @@
+@font-face {
+  font-family: Pretendard;
+  src: url("/fonts/Pretendard-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: Pretendard;
+  src: url("/fonts/Pretendard-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
 .research-menu {
   display: grid;
   gap: 14px;
@@ -10,8 +22,9 @@
   padding: 12px 16px;
   border-radius: 12px;
   color: #eef3ff;
-  font-size: 16px;
-  font-weight: 600;
+  font-family: Pretendard, -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
   line-height: 1.35;
 }
 .research-menu svg {
@@ -28,6 +41,7 @@
   background: #ffffff20;
 }
 .research-menu a[aria-current="page"] {
+  font-weight: 600;
   background: #eef4ff;
   color: #173c84;
   box-shadow: 0 2px 8px #06184426;
