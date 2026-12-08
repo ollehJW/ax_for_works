@@ -201,10 +201,6 @@ function paperSection(task, open) {
     ["newest", "date_published"],
     ["most cited", "citation_count"],
   ];
-  const filters = [
-    ["Has code", "has_code"],
-    ["Has artifacts", "has_hf_artifacts"],
-  ];
   const start = el("input"),
     end = el("input");
   for (const [input, label] of [
@@ -245,10 +241,6 @@ function paperSection(task, open) {
     for (const [name, value] of sorts)
       chip(name, params.get("order_by") === value, () =>
         params.set("order_by", value),
-      );
-    for (const [name, key] of filters)
-      chip(name, params.has(key), () =>
-        params.has(key) ? params.delete(key) : params.set(key, "true"),
       );
     controls.append(el("span", "filter-spacer"));
     for (const name of [

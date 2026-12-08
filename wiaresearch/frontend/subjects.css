@@ -17,8 +17,11 @@
 .research-menu a[aria-current] {
   font-weight: 650;
 }
-.workspace-body:has(#subjects-page:not([hidden])) {
-  background: #faf8f4;
+@font-face {
+  font-family: "Hyundai Harmony M";
+  src: url("./fonts/harmony-m.ttf") format("truetype");
+  font-weight: 500;
+  font-display: swap;
 }
 #subjects-page {
   --ink: #252422;
@@ -101,7 +104,7 @@
 }
 .task-grid a:hover,
 .catalog-paper:hover {
-  background: #f0ede6;
+  background: #edf3f9;
 }
 .task-name {
   font-size: 1.12rem;
@@ -352,4 +355,11 @@
 }
 .paper-actions [hidden] {
   display: none;
+}
+#subjects-page :is(h1, h2, .kicker, button),
+#subjects-page .bench-list td:last-child a,
+#subjects-page .catalog-copy strong,
+body:has(#subjects-page:not([hidden])) .paper-actions :is(button, a) {
+  font-family: "Hyundai Harmony M", "Malgun Gothic", sans-serif;
+  font-weight: 500;
 }
