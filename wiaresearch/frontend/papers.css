@@ -27,7 +27,6 @@ body { display: grid; grid-template-columns: 230px minmax(0, 1fr); }
 .workspace-header nav { display: flex; align-items: center; gap: 12px; color: #465a73; font-size: 13px; }
 .workspace-body { min-width: 0; }
 main { max-width: 1680px; margin: auto; padding-inline: clamp(16px,3vw,42px); }
-.product-label { color: #446bb5; font-size: .75rem; font-weight: 750; letter-spacing: .12em; }
 #account-status { font-size: .8rem; }
 .heading {
   display: flex;
@@ -37,10 +36,12 @@ main { max-width: 1680px; margin: auto; padding-inline: clamp(16px,3vw,42px); }
   padding: 45px 0 33px;
 }
 .heading h1 {
-  font-size: clamp(2rem, 3vw, 3rem);
-  letter-spacing: -0.055em;
+  color: #172e49;
+  font: 700 clamp(2.2rem, 3.6vw, 3.55rem)/1.12 Georgia, serif;
+  letter-spacing: -.045em;
   margin: 0;
 }
+.heading h1 em { color: #28558c; font-weight: 500; }
 .tools {
   display: flex;
   gap: 12px;
@@ -63,7 +64,8 @@ input {
   --edge: #c7d5e5;
   position: relative;
   align-self: stretch;
-  width: 218px;
+  width: 148px;
+  font-variant-numeric: tabular-nums;
   max-width: 100%;
 }
 #edition {

@@ -4,9 +4,6 @@ const status = $("status");
 const edition = $("edition");
 const picker = $("edition-picker");
 const options = $("edition-options");
-const dateLabel = new Intl.DateTimeFormat("ko-KR", {
-  year: "numeric", month: "long", day: "numeric", weekday: "short", timeZone: "UTC",
-});
 
 function setPicker(open) {
   options.hidden = !open;
@@ -16,7 +13,7 @@ function setPicker(open) {
 
 function updateDates(days, selected) {
   edition.value = selected;
-  const label = day => dateLabel.format(new Date(day + "T00:00:00Z"));
+  const label = day => day.slice(2);
   $("edition-label").textContent = label(selected);
   edition.setAttribute("aria-label", "조회 날짜 변경, " + label(selected));
   options.replaceChildren(...days.map(day => {
