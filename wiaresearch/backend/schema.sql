@@ -74,3 +74,12 @@ CREATE TABLE IF NOT EXISTS wiaresearch.paper_thumbnails (
     image_data bytea NOT NULL CHECK (octet_length(image_data) > 0),
     cached_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- papers.media and papers.thumbnail associate each Daily Papers card with its files.
+CREATE TABLE IF NOT EXISTS wiaresearch.daily_media_files (
+    source_url text PRIMARY KEY,
+    file_name text NOT NULL UNIQUE,
+    content_type text NOT NULL,
+    byte_size bigint NOT NULL CHECK (byte_size > 0),
+    cached_at timestamptz NOT NULL DEFAULT now()
+);

@@ -1,7 +1,8 @@
 import { createServer } from "node:http";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { open, readFile } from "node:fs/promises";
 
 const assets = new Map([
   ["/", ["index.html", "text/html"]],
@@ -11,12 +12,52 @@ const assets = new Map([
   ["/papers.js", ["papers.js", "text/javascript"]],
 ]);
 
+async function serveCachedMedia(req, res, asset) {
+  if (!/^[a-f0-9]{64}\.(png|jpg|gif|webp|avif|mp4|webm|mov)$/.test(asset.file)) return false;
+  const directory = process.env.WIARESEARCH_MEDIA_DIR || "/data/wiaresearch/media";
+  let file;
+  try {
+    file = await open(join(directory, asset.file), "r");
+  } catch (error) {
+    if (error.code === "ENOENT") return false;
+    throw error;
+  }
+  try {
+    const {size} = await file.stat();
+    if (!size || size !== asset.size) return false;
+    let start = 0, end = size - 1;
+    const range = req.headers.range;
+    // Multi-range requests can receive the full representation.
+    const match = range && /^bytes=(\d*)-(\d*)$/.exec(range);
+    if (match && (match[1] || match[2])) {
+      start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
+      if (match[1] && match[2]) end = Math.min(end, Number(match[2]));
+      if (start > end) {
+        res.writeHead(416, {"Content-Range": "bytes */" + size}).end();
+        return true;
+      }
+      res.setHeader("Content-Range", `bytes ${start}-${end}/${size}`);
+    }
+    res.writeHead(res.hasHeader("Content-Range") ? 206 : 200, {
+      "Content-Type": asset.type, "Content-Length": end - start + 1,
+      "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=3600",
+    });
+    if (req.method === "HEAD") res.end();
+    else await pipeline(file.createReadStream({start, end}), res);
+    return true;
+  } finally {
+    await file.close();
+  }
+}
+
 async function serveDailyMedia(req, res, path) {
   const lookup = await fetch("http://127.0.0.1:" + (process.env.BACKEND_PORT || 1019) + path, {
     headers: {cookie: req.headers.cookie || ""}, signal: AbortSignal.timeout(5000),
   });
   if (!lookup.ok) { await lookup.body?.cancel(); return res.writeHead(lookup.status).end(); }
-  const url = new URL((await lookup.json()).url);
+  const asset = await lookup.json();
+  if (asset.file && await serveCachedMedia(req, res, asset)) return;
+  const url = new URL(asset.url);
   if (url.protocol !== "https:" || url.username || url.password || url.port ||
       !(url.hostname === "huggingface.co" || url.hostname.endsWith(".huggingface.co"))) {
     return res.writeHead(502).end();

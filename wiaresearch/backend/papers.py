@@ -10,6 +10,7 @@ from uuid import UUID
 import store
 import subjects
 import thumbnails
+import daily_media
 from functools import lru_cache
 from xml.etree import ElementTree
 from datetime import date, datetime, timezone
@@ -93,6 +94,7 @@ def sync():
     snapshot = {"date": day, "collectedAt": datetime.now(timezone.utc).isoformat(), "papers": cards}
     with store.database() as db:
         store.save_edition(db, snapshot)
+    daily_media.edition_changed.set()
 
 
 def refresh():
@@ -148,18 +150,21 @@ class Handler(BaseHTTPRequestHandler):
             paper_id, kind = daily_asset.groups()
             with store.database() as db:
                 row = db.execute("""
-                    SELECT media, thumbnail FROM wiaresearch.papers
+                    SELECT p.media, p.thumbnail, f.file_name, f.byte_size, f.content_type
+                    FROM wiaresearch.papers p LEFT JOIN wiaresearch.daily_media_files f
+                    ON f.source_url=CASE WHEN %s='media' THEN p.media ELSE p.thumbnail END
                     WHERE paper_id=%s AND EXISTS (
                         SELECT 1 FROM wiaresearch.trending WHERE paper_id=%s
                     )
-                """, (paper_id, paper_id)).fetchone()
+                """, (kind, paper_id, paper_id)).fetchone()
             url = media_url(row[kind]) if row else None
             if not url:
                 return self.send_error(404)
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
-            self.wfile.write(json.dumps({"url": url}).encode())
+            self.wfile.write(json.dumps({"url": url, "file": row["file_name"], "size": row["byte_size"],
+                                         "type": row["content_type"]}).encode())
             return
         thumbnail = re.fullmatch(r"/api/thumbnails/([\w./-]{1,80})", unquote(path))
         if thumbnail:
@@ -237,6 +242,7 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     store.migrate(DATA)
     threading.Thread(target=refresh, daemon=True).start()
+    threading.Thread(target=daily_media.refresh, daemon=True).start()
     threading.Thread(target=thumbnails.refresh, daemon=True).start()
     threading.Thread(target=subjects.refresh, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", int(os.getenv("BACKEND_PORT", "1019"))), Handler).serve_forever()
