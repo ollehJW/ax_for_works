@@ -362,7 +362,7 @@ export async function displaySubjects(slug, showPaper) {
       img.alt = task.name;
       img.onerror = () => figure.remove();
       img.src = asset(task.image_url);
-      figure.append(img, el("figcaption", "", task.image_credit || task.name));
+      figure.append(img);
       hero.append(figure);
     }
     const bench = panel("Benchmarks");

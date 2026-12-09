@@ -275,23 +275,21 @@
   display: none;
 }
 .task-hero figure {
-  padding: 12px;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
   margin: 0;
+  overflow: hidden;
   background: white;
   border: 1px solid var(--line);
   border-radius: 6px;
 }
 .task-hero img {
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
-  max-height: 220px;
-  object-fit: contain;
-}
-.task-hero figcaption {
-  margin-top: 9px;
-  color: #716d65;
-  font: italic 0.78rem/1.45 var(--research-font);
-  text-align: center;
+  height: 100%;
+  object-fit: cover;
 }
 .catalog-panel {
   margin: 34px 0;
