@@ -154,11 +154,29 @@ function renderReportHistory(reports) {
   $("report-history").hidden = false;
 }
 
+const storagePageSize = 3;
+let storagePage = 1;
+
+function renderStoragePage(papers, page) {
+  const pageCount = Math.ceil(papers.length / storagePageSize);
+  storagePage = Math.max(1, Math.min(page, pageCount));
+  const start = (storagePage - 1) * storagePageSize;
+  const visible = papers.slice(start, start + storagePageSize);
+  $("storage-results").replaceChildren(...visible.map(paper => libraryPaperRow(paper, () => showPaper(paper))));
+  $("storage-pagination").hidden = pageCount <= 1;
+  $("storage-current").textContent = String(storagePage);
+  $("storage-prev").disabled = storagePage === 1;
+  $("storage-next").disabled = storagePage >= pageCount;
+  $("storage-prev").onclick = () => renderStoragePage(papers, storagePage - 1);
+  $("storage-next").onclick = () => renderStoragePage(papers, storagePage + 1);
+}
+
 let storageVersion = 0;
 async function loadStorage() {
   const version = ++storageVersion;
   const list = $("storage-results"), state = $("storage-status");
   list.replaceChildren();
+  $("storage-pagination").hidden = true;
   $("storage-heading").hidden = true;
   $("report-history").hidden = true;
   state.textContent = "보관한 논문을 불러오는 중입니다…";
@@ -172,7 +190,7 @@ async function loadStorage() {
     $("storage-heading").hidden = false;
     renderReportHistory(reports);
     state.textContent = papers.length ? "" : "아직 보관한 논문이 없습니다.";
-    for (const paper of papers) list.append(libraryPaperRow(paper, () => showPaper(paper)));
+    renderStoragePage(papers, storagePage);
   } catch {
     if (version === storageVersion) {
       state.textContent = "보관함을 불러오지 못했습니다. ";
@@ -444,7 +462,10 @@ async function navigate() {
     if (item.textContent === title) item.setAttribute("aria-current", "page");
     else item.removeAttribute("aria-current");
   }
-  if (storage) await loadStorage();
+  if (storage) {
+    storagePage = 1;
+    await loadStorage();
+  }
   else if (searching) await initPaperSearch(showPaper, login);
   else if (match) await displaySubjects(match[1], showPaper);
   else if (!dailyLoaded) {

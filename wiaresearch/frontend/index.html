@@ -92,6 +92,13 @@
       </div>
       <p id="storage-status" role="status"></p>
       <section id="storage-results" aria-label="보관한 논문"></section>
+      <div id="storage-pagination" hidden>
+        <nav class="catalog-pager" aria-label="보관한 논문 페이지 이동">
+          <button type="button" id="storage-prev">이전</button>
+          <span class="pager-current" id="storage-current" aria-live="polite" aria-current="page"></span>
+          <button type="button" id="storage-next">다음</button>
+        </nav>
+      </div>
       <section id="report-history" aria-labelledby="report-history-title" hidden>
         <div class="box-heading">
           <h2 id="report-history-title">요약 리포트 생성 내역 <span id="report-count"></span></h2>
