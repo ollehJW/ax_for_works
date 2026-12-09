@@ -6,6 +6,7 @@ import { open, readFile } from "node:fs/promises";
 
 const assets = new Map([
   ["/", ["index.html", "text/html"]],
+  ["/wiaresearch-logo.png", ["wiaresearch-logo.png", "image/png"]],
   ["/papers.css", ["papers.css", "text/css"]],
   ["/arxiv-search.js", ["arxiv-search.js", "text/javascript"]],
   ["/arxiv-search.css", ["arxiv-search.css", "text/css"]],
@@ -141,7 +142,7 @@ createServer(async (req, res) => {
     if (!assets.has(path)) return res.writeHead(404).end();
     const [file, type] = assets.get(path);
     const data = await readFile(new URL("./frontend/" + file, import.meta.url));
-    res.writeHead(200, { "Content-Type": type + "; charset=utf-8" }).end(data);
+    res.writeHead(200, { "Content-Type": type.startsWith("text/") ? type + "; charset=utf-8" : type }).end(data);
   } catch {
     if (!res.headersSent && !res.destroyed) res.writeHead(503).end();
     else res.destroy();

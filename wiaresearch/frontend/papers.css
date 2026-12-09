@@ -43,7 +43,8 @@ header {
 }
 body { display: grid; grid-template-columns: 230px minmax(0, 1fr); }
 .sidebar { display: flex; flex-direction: column; position: sticky; top: 0; height: 100dvh; padding: 32px 17px 18px; background: linear-gradient(180deg,#0b2d8e,#062372); color: white; overflow-y: auto; }
-.sidebar-brand { margin: 6px 10px 32px; font-size: 1.65rem; letter-spacing: -.055em; }
+.sidebar-brand { display: flex; align-items: center; min-height: 40px; margin: 6px 4px 32px; }
+.sidebar-brand img { display: block; width: 188px; max-width: 100%; height: auto; }
 .active-menu { display: block; border-radius: 8px; padding: 12px 14px; background: #ffffff2b; font-size: 14px; font-weight: 600; }
 .workspace-header { min-height: 67px; display: flex; align-items: center; padding: 12px clamp(16px,3vw,42px); }
 .workspace-header nav { display: flex; align-items: center; gap: 12px; color: #465a73; font-size: 13px; }
