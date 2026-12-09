@@ -33,13 +33,20 @@ p{overflow-wrap:anywhere}figure{margin:20px 0;background:#f7f9fc;padding:12px;bo
 figcaption{font-size:15px;margin:10px 4px 0}a{color:#265d94}@media print{body,main{background:white;margin:0}main{padding:0}figure{break-inside:avoid}}"""
 
 
+def report_heading(paper_id):
+    return ('<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap">'
+            '<small>WiaResearch · 논문 요약 리포트</small>'
+            f'<a style="margin-inline-start:auto;font-size:14px" href="https://arxiv.org/abs/{escape(paper_id)}">'
+            'arXiv 원문 보기</a></div>')
+
+
 def render(report, source, paper):
     title = escape(report["title"].strip())
     summary = escape(report["summary"].strip())
     if not title or not summary or not report["sections"]:
         raise ValueError("Empty report")
     parts = [f'<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
-             f'<title>{title}</title><style>{STYLE}</style><main><header><small>WiaResearch · 논문 요약 리포트</small>',
+             f'<title>{title}</title><style>{STYLE}</style><main><header>{report_heading(paper["paper_id"])}',
              f'<h1>{title}</h1><p>{escape(paper["title"])}</p></header><p class="lead">{summary}</p>']
     used = set()
     for section in report["sections"]:
@@ -56,7 +63,7 @@ def render(report, source, paper):
             parts.append(f'<figure><img alt="{caption}" src="data:image/jpeg;base64,{source["visuals"][page]}">'
                          f'<figcaption>원문 {page}쪽 · {caption}</figcaption></figure>')
         parts.append('</section>')
-    parts.append(f'<footer><a href="https://arxiv.org/abs/{escape(paper["paper_id"])}">arXiv 원문 보기</a></footer></main></html>')
+    parts.append('</main></html>')
     return ''.join(parts)
 
 
