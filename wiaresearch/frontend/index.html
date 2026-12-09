@@ -106,6 +106,13 @@
         </div>
         <p id="report-empty">아직 생성한 요약 리포트가 없습니다.</p>
         <ul id="report-list"></ul>
+        <div id="report-pagination" hidden>
+          <nav class="catalog-pager" aria-label="요약 리포트 생성 내역 페이지 이동">
+            <button type="button" id="report-prev">이전</button>
+            <span class="pager-current" id="report-current" aria-live="polite" aria-current="page"></span>
+            <button type="button" id="report-next">다음</button>
+          </nav>
+        </div>
       </section>
     </main>
     <main id="subjects-page" hidden></main>

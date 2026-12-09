@@ -135,10 +135,26 @@ async function setupSave(paper, viewed) {
   }
 }
 
-function renderReportHistory(reports) {
+function updatePager(prefix, page, count, goTo) {
+  $(prefix + "-pagination").hidden = count <= 1;
+  $(prefix + "-current").textContent = String(page);
+  $(prefix + "-prev").disabled = page <= 1;
+  $(prefix + "-next").disabled = page >= count;
+  $(prefix + "-prev").onclick = () => goTo(page - 1);
+  $(prefix + "-next").onclick = () => goTo(page + 1);
+}
+
+const reportPageSize = 5;
+let reportPage = 1;
+
+function renderReportHistory(reports, page = reportPage) {
+  const pageCount = Math.ceil(reports.length / reportPageSize);
+  reportPage = Math.max(1, Math.min(page, pageCount));
+  const start = (reportPage - 1) * reportPageSize;
+  updatePager("report", reportPage, pageCount, next => renderReportHistory(reports, next));
   const list = $("report-list");
   list.replaceChildren();
-  for (const report of reports) {
+  for (const report of reports.slice(start, start + reportPageSize)) {
     const row = element("li", "report-row");
     const info = element("div", "report-info");
     info.append(element("strong", "", report.title), element("small", "", report.requested_at));
@@ -163,12 +179,7 @@ function renderStoragePage(papers, page) {
   const start = (storagePage - 1) * storagePageSize;
   const visible = papers.slice(start, start + storagePageSize);
   $("storage-results").replaceChildren(...visible.map(paper => libraryPaperRow(paper, () => showPaper(paper))));
-  $("storage-pagination").hidden = pageCount <= 1;
-  $("storage-current").textContent = String(storagePage);
-  $("storage-prev").disabled = storagePage === 1;
-  $("storage-next").disabled = storagePage >= pageCount;
-  $("storage-prev").onclick = () => renderStoragePage(papers, storagePage - 1);
-  $("storage-next").onclick = () => renderStoragePage(papers, storagePage + 1);
+  updatePager("storage", storagePage, pageCount, next => renderStoragePage(papers, next));
 }
 
 let storageVersion = 0;
@@ -464,6 +475,7 @@ async function navigate() {
   }
   if (storage) {
     storagePage = 1;
+    reportPage = 1;
     await loadStorage();
   }
   else if (searching) await initPaperSearch(showPaper, login);
