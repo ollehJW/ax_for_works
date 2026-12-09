@@ -15,7 +15,7 @@ function setCategories() {
     (group?.archives.length === 1 ? group.archives[0] : null);
   category.replaceChildren(new Option("전체 세부 분야", ""));
   for (const [code, name] of branch?.categories || [])
-    category.add(new Option(name + " · " + code, code));
+    category.add(new Option(name, code));
   category.disabled = !branch;
 }
 function setArchives() {

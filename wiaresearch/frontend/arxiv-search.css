@@ -17,7 +17,43 @@
 .search-limits legend { margin-bottom: 8px; padding: 0; }
 .search-limits small { font-weight: 400; color: #586b80; margin-left: 4px; }
 .category-levels { display: flex; flex-wrap: wrap; gap: 7px; }
-.category-levels select { flex: 1 1 160px; }
+.category-levels select {
+  flex: 1 1 160px;
+  border: 1px solid #bacce0;
+  border-radius: 10px;
+  padding-inline: 13px;
+  color: #234362;
+  cursor: pointer;
+}
+.category-levels select:enabled:hover { border-color: #7192b6; }
+.category-levels select:disabled { background: #f3f5f8; color: #677789; cursor: default; }
+@supports (appearance: base-select) {
+  .category-levels select, .category-levels select::picker(select) { appearance: base-select; }
+  .category-levels select { align-items: center; }
+  .category-levels select::picker-icon { color: #4b7299; }
+  .category-levels select:open { background: #eef4fb; border-color: #547fa9; }
+  .category-levels select::picker(select) {
+    margin-block: 5px;
+    padding: 5px;
+    max-block-size: min(320px, 48vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid #bfcede;
+    border-radius: 12px;
+    background: white;
+    box-shadow: 0 8px 24px #203b591c;
+    font: .92rem/1.45 var(--research-font);
+  }
+  .category-levels option {
+    padding: 9px 12px;
+    border-radius: 7px;
+    color: #334b62;
+    white-space: normal;
+  }
+  .category-levels option:is(:hover, :focus-visible) { background: #f1f5fa; }
+  .category-levels option:checked { background: #e6effa; color: #214f83; font-weight: 600; }
+  .category-levels option::checkmark { order: 1; margin-inline-start: auto; }
+}
 .search-dates, .search-actions { display: flex; align-items: center; gap: 9px; }
 .search-actions { justify-content: flex-end; margin-top: 24px; }
 .search-actions button { font-weight: 600; }
