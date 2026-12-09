@@ -139,16 +139,13 @@ def result_window(expression, offset, bucket):
     counts = citation_counts(papers) if papers else {}
     for p in papers:
         p["citation_count"] = counts.get(p["id"].lower())
-    ranked = bool(counts) and int(total) == len(papers) and offset == 0
-    if ranked:
-        papers.sort(key=lambda p: p["citation_count"] if p["citation_count"] is not None else -1, reverse=True)
     with _seen_lock:
         for p in papers:
             _seen[p["id"]] = p
             _seen.move_to_end(p["id"])
         while len(_seen) > 6400:
             _seen.popitem(last=False)
-    return int(total), papers, ranked
+    return int(total), papers
 
 
 def clicked_paper(pid):
@@ -166,8 +163,8 @@ def search(params):
         raise ValueError("조회 가능한 페이지 범위를 벗어났습니다.")
     offset = (page-1)*PAGE_SIZE
     window = offset // WINDOW * WINDOW
-    count, papers, ranked = result_window(query(params), window, int(time.time()//600))
+    count, papers = result_window(query(params), window, int(time.time()//600))
     start = offset-window
     rows = papers[start:start+PAGE_SIZE]
-    return {"count":count,"papers":rows,"order":"citations" if ranked else "submitted",
+    return {"count":count,"papers":rows,"order":"submitted",
             "next":bool(rows) and page<500 and offset+len(rows)<count}
