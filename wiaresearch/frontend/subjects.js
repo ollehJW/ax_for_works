@@ -73,7 +73,9 @@ function directory(rows) {
   heading.append(title);
   root.replaceChildren(heading);
   for (const group of domains) {
-    const tasks = rows.filter((r) => r.parent_id === group.subject_id);
+    const tasks = rows
+      .filter((r) => r.parent_id === group.subject_id)
+      .sort((a, b) => (b.paper_count ?? 0) - (a.paper_count ?? 0));
     const section = el("section", "domain-group");
     section.dataset.domain = group.subject_id;
     const head = el("header", "domain-head");
