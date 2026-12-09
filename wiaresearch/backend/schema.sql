@@ -165,3 +165,25 @@ CREATE TABLE IF NOT EXISTS wiaresearch.llm_usage (
 );
 CREATE INDEX IF NOT EXISTS llm_usage_action_time ON wiaresearch.llm_usage(action, started_at);
 CREATE INDEX IF NOT EXISTS llm_usage_user_time ON wiaresearch.llm_usage(user_id, started_at);
+
+CREATE TABLE IF NOT EXISTS wiaresearch.patent_publications (
+    authority text NOT NULL,
+    publication_number text NOT NULL,
+    kind_code text NOT NULL,
+    published_on date NOT NULL,
+    application_number text,
+    filed_on date,
+    title text,
+    abstract text,
+    applicants text[] NOT NULL,
+    ipc_codes text[] NOT NULL,
+    ipc_subclasses text[] NOT NULL,
+    details jsonb NOT NULL DEFAULT '{}',
+    source text NOT NULL,
+    PRIMARY KEY (authority, publication_number, kind_code)
+) PARTITION BY LIST (authority);
+CREATE TABLE IF NOT EXISTS wiaresearch.patents_kr PARTITION OF wiaresearch.patent_publications FOR VALUES IN ('KR');
+CREATE TABLE IF NOT EXISTS wiaresearch.patents_us PARTITION OF wiaresearch.patent_publications FOR VALUES IN ('US');
+CREATE TABLE IF NOT EXISTS wiaresearch.patents_wo PARTITION OF wiaresearch.patent_publications FOR VALUES IN ('WO');
+CREATE INDEX IF NOT EXISTS patent_publications_ipc ON wiaresearch.patent_publications USING gin (ipc_subclasses);
+CREATE INDEX IF NOT EXISTS patent_publications_date ON wiaresearch.patent_publications (published_on);
