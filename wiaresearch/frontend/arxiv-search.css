@@ -59,7 +59,18 @@
 .search-actions button { font-weight: 600; }
 .search-actions button[type=submit] { background: #234f84; color: white; border-color: #234f84; padding-inline: 24px; }
 #arxiv-status:not(:empty) { margin: 28px 0 12px; color: #2e4c6d; font-weight: 600; }
-#arxiv-results .catalog-paper { color: #213a54; border-color: #dce4ec; }
+#arxiv-results .catalog-paper {
+  align-items: flex-start;
+  gap: 13px;
+  color: #213a54;
+  border-color: #dce4ec;
+}
+#arxiv-results .catalog-copy { flex: 1; }
+#arxiv-results .excerpt {
+  text-align: justify;
+  text-align-last: start;
+  overflow-wrap: anywhere;
+}
 #arxiv-results .catalog-copy small { color: #52677e; }
 #paper-search-page .catalog-pager { display: flex; align-items: center; }
 #paper-search-page .catalog-pager:empty { display: none; }
@@ -67,24 +78,21 @@
   .search-fields,.search-limits { grid-template-columns: 1fr; gap: 14px; }
 }
 #arxiv-results .paper-document-icon {
-  flex: 0 0 clamp(48px, 6vw, 78px);
-  align-self: stretch;
-  min-height: 72px;
+  flex: 0 0 22px;
+  height: 1.6rem;
   display: grid;
   place-items: center;
-  border-radius: 10px;
-  color: #547499;
-  background: #edf3f9;
+  color: #587895;
 }
 .paper-document-icon::before {
   content: "";
-  width: 25px;
-  height: 33px;
+  width: 15px;
+  height: 19px;
   border: 1.5px solid currentColor;
-  border-radius: 4px;
-  background: linear-gradient(currentColor,currentColor) 5px 10px / 15px 2px,
-              linear-gradient(currentColor,currentColor) 5px 16px / 15px 2px,
-              linear-gradient(currentColor,currentColor) 5px 22px / 9px 2px, white;
+  border-radius: 2px;
+  background: linear-gradient(currentColor,currentColor) 3px 5px / 9px 1px,
+              linear-gradient(currentColor,currentColor) 3px 9px / 9px 1px,
+              linear-gradient(currentColor,currentColor) 3px 13px / 6px 1px;
   background-repeat: no-repeat;
 }
 #arxiv-results .search-citations { background: #e7effa; color: #284f80; font-weight: 600; }
