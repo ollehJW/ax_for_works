@@ -130,3 +130,12 @@ SELECT v.event_id,v.user_id,v.paper_id,v.event_time FROM wiaresearch.paper_views
 WHERE NOT EXISTS (SELECT 1 FROM wiaresearch.view_paper p WHERE p.event_id=v.event_id)
 ON CONFLICT DO NOTHING;
 CREATE INDEX IF NOT EXISTS view_paper_readers ON wiaresearch.view_paper(paper_id,user_id);
+
+CREATE TABLE IF NOT EXISTS wiaresearch.paper_report (
+    paper_id text PRIMARY KEY REFERENCES wiaresearch.papers,
+    status text NOT NULL CHECK (status IN ('generating','ready','failed')),
+    model text NOT NULL,
+    html text,
+    created_at timestamptz,
+    CHECK ((status='ready') = (html IS NOT NULL))
+);

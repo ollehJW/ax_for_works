@@ -112,6 +112,7 @@
         <footer class="paper-footer">
           <div class="paper-actions">
             <button id="paper-save" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h14v17l-7-4-7 4z"/></svg><span>보관함 저장</span></button>
+            <button id="paper-report" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z M8 11h8m-8 4h6"/></svg>요약 리포트 생성</button>
             <a id="paper-original" target="_blank" rel="noreferrer">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-10 10m0-9H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg>
               arXiv에서 보기
@@ -124,6 +125,12 @@
           <p id="download-status" role="status"></p>
         </footer>
       </div>
+    </dialog>
+    <dialog id="report-dialog" aria-labelledby="report-title">
+      <div class="report-spinner" aria-hidden="true"></div>
+      <h2 id="report-title">논문 요약 리포트</h2>
+      <p id="report-message" role="status"></p>
+      <button type="button" id="report-close">닫기</button>
     </dialog>
   </body>
 </html>

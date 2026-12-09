@@ -101,19 +101,21 @@ createServer(async (req, res) => {
     if (event && (req.method !== "POST" || !req.headers["x-event-id"] ||
         req.headers["sec-fetch-site"] === "cross-site")) return res.writeHead(403).end();
     const storage = path === "/api/storage" || path === "/api/storage/remove";
+    const report = /^\/api\/report\/(?:\d{4}\.\d{4,5}(?:v\d+)?|[A-Za-z.-]+(?:%2F|\/)\d{7})(?:\/download)?$/.test(path);
+    const startReport = report && !path.endsWith("/download") && req.method === "POST";
     const save = storage && req.method === "POST";
-    if (save && (req.headers["x-ax-request"] !== "1" || req.headers["sec-fetch-site"] === "cross-site"))
+    if ((save || startReport) && (req.headers["x-ax-request"] !== "1" || req.headers["sec-fetch-site"] === "cross-site"))
       return res.writeHead(403).end();
-    if (!event && !save && req.method !== "GET" && req.method !== "HEAD")
+    if (!event && !save && !startReport && req.method !== "GET" && req.method !== "HEAD")
       return res.writeHead(405).end();
     if (/^\/api\/daily-media\/[\w.%/-]{1,90}\/(media|thumbnail)$/.test(path))
       return await serveDailyMedia(req, res, path);
     const thumbnail = /^\/api\/thumbnails\/[\w.%/-]{1,90}$/.test(path);
-    if (event || storage || thumbnail || path === "/api/arxiv-search" || /^\/api\/subjects(?:\/[a-z0-9-]+\/(papers|benchmarks|detail))?$/.test(path) || /^\/api\/papers(?:\/\d{4}-\d{2}-\d{2})?$/.test(path) ||
+    if (event || storage || report || thumbnail || path === "/api/arxiv-search" || /^\/api\/subjects(?:\/[a-z0-9-]+\/(papers|benchmarks|detail))?$/.test(path) || /^\/api\/papers(?:\/\d{4}-\d{2}-\d{2})?$/.test(path) ||
         /^\/api\/pdf\/(?:\d{4}-\d{2}-\d{2}\/)?(?:\d{4}\.\d{4,5}(?:v\d+)?|[A-Za-z.-]+(?:%2F|\/)\d{7})$/.test(path)) {
       const response = await fetch(
         "http://127.0.0.1:" + (process.env.BACKEND_PORT || 1019) + req.url,
-        { method: event || save ? "POST" : "GET", headers: {
+        { method: event || save || startReport ? "POST" : "GET", headers: {
           cookie: req.headers.cookie || "",
           ...(event ? {"X-Event-Id": req.headers["x-event-id"]} : {}),
           ...(event && req.headers["x-view-source"] ? {"X-View-Source": req.headers["x-view-source"]} : {}),
@@ -121,7 +123,8 @@ createServer(async (req, res) => {
         }, signal: AbortSignal.timeout(25000) },
       );
       res.writeHead(response.status, {
-        ...(storage ? {"Cache-Control":"private, no-store"} : {}),
+        ...(report && response.headers.has("content-disposition") ? {"Content-Disposition":response.headers.get("content-disposition")} : {}),
+        ...(storage || report ? {"Cache-Control":"private, no-store"} : {}),
         ...(thumbnail && response.ok ? {"Cache-Control": "private, max-age=3600"} : {}),
         "Content-Type": response.headers.get("content-type") || "text/plain",
       });

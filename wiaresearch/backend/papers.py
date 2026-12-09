@@ -13,6 +13,7 @@ import subjects
 import thumbnails
 import arxiv_search
 import daily_media
+import paper_reports
 from functools import lru_cache
 from xml.etree import ElementTree
 from datetime import date, datetime, timezone
@@ -154,8 +155,38 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(json.dumps(payload,ensure_ascii=False).encode())
 
+    def report(self, path, start=False):
+        match = re.fullmatch(r"/api/report/(\d{4}\.\d{4,5}(?:v\d+)?|[A-Za-z.-]+/\d{7})(/download)?", unquote(path))
+        if not match:
+            return self.send_error(404)
+        pid, download = match.groups()
+        if download:
+            if start:
+                return self.send_error(405)
+            with store.database() as db:
+                row = db.execute("SELECT html FROM wiaresearch.paper_report WHERE paper_id=%s AND status='ready'", (pid,)).fetchone()
+            if not row:
+                return self.send_error(404)
+            body = row["html"].encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Disposition", f'attachment; filename="WiaResearch-{pid.replace("/", "-")}.html"')
+        else:
+            status = paper_reports.request_report(pid, start, pdf_link)
+            body = json.dumps({"status": status}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "private, no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_POST(self):
         path = urlsplit(self.path).path
+        if path.startswith("/api/report/"):
+            if self.user() is not None:
+                self.report(path, start=True)
+            return
         if path in ("/api/storage","/api/storage/remove"):
             user_id = self.user()
             if user_id is not None:
@@ -218,6 +249,8 @@ class Handler(BaseHTTPRequestHandler):
         if user_id is None:
             return
         path = urlsplit(self.path).path
+        if path.startswith("/api/report/"):
+            return self.report(path)
         if path == "/api/storage":
             return self.storage(user_id)
         if path == "/api/arxiv-search":

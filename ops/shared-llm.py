@@ -6,7 +6,7 @@ from pathlib import Path
 from dotenv import dotenv_values
 
 KEYS = ('OPENAI_MODEL', 'OPENAI_API_KEY', 'OPENAI_BASE_URL', 'OPENAI_API_VERSION')
-SERVICES = ('wiameet', 'wiareport', 'wianews', 'wiacoding', 'confluencestudio')
+SERVICES = ('wiameet', 'wiareport', 'wianews', 'wiacoding', 'confluencestudio', 'wiaresearch')
 
 
 def load_settings(path, service):
@@ -40,7 +40,7 @@ def main():
         parser.error('A service command is required')
     env = dict(os.environ)
     env.update(load_settings(args.config, args.service))
-    if args.service == 'confluencestudio':
+    if args.service in ('confluencestudio', 'wiaresearch'):
         env['PYTHONPATH'] = os.pathsep.join(filter(None, (str(Path(__file__).resolve().parent), env.get('PYTHONPATH'))))
     os.execvpe(command[0], command, env)
 

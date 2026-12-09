@@ -162,6 +162,56 @@ async function loadStorage() {
   }
 }
 
+const progress = $("report-dialog");
+let reportRequest;
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+$("report-close").onclick = () => progress.close();
+progress.onclose = () => reportRequest?.abort();
+
+async function openReport(id, viewed) {
+  const request = new AbortController();
+  const signal = request.signal;
+  reportRequest = request;
+  const started = performance.now();
+  const url = "./api/report/" + encodeURIComponent(id);
+  progress.classList.remove("report-error");
+  $("report-message").textContent = "저장된 리포트를 확인하고 있습니다.";
+  progress.showModal();
+  try {
+    await viewed;
+    let first = true;
+    while (!signal.aborted) {
+      const response = await fetch(url, {method: first ? "POST" : "GET", headers: {"X-AX-Request":"1"}, signal});
+      first = false;
+      if (response.status === 401) return login();
+      if (!response.ok) throw new Error();
+      const {status} = await response.json();
+      if (status === "ready") break;
+      if (status === "busy") throw new Error("생성 요청이 많습니다. 잠시 후 다시 시도해 주세요.");
+      if (status !== "generating") throw new Error();
+      $("report-message").textContent = "원문 PDF를 바탕으로 한국어 리포트를 작성하고 있습니다. 이 창을 닫아도 생성은 계속됩니다.";
+      await pause(1500);
+    }
+    const response = await fetch(url + "/download", {signal});
+    if (!response.ok) throw new Error();
+    const blob = await response.blob();
+    await pause(Math.max(0, 1000 - (performance.now() - started)));
+    if (signal.aborted || !progress.open) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "WiaResearch-" + id.replaceAll("/", "-") + ".html";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    progress.close();
+  } catch (error) {
+    if (signal.aborted) return;
+    progress.classList.add("report-error");
+    $("report-message").textContent = error.message.startsWith("생성 요청") ? error.message : "리포트를 준비하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+  }
+}
+
 let viewVersion = 0;
 export function showPaper(paper, searchId) {
   const version = ++viewVersion;
@@ -179,6 +229,8 @@ export function showPaper(paper, searchId) {
     if (version === viewVersion && Number.isInteger(result?.viewers))
       $("paper-viewers").textContent = "본 사람 " + result.viewers.toLocaleString("ko-KR") + "명";
   });
+  $("paper-report").hidden = !paper.id;
+  $("paper-report").onclick = () => openReport(paper.id, searchId ? viewed : null);
   void setupSave(paper, viewed);
   $("paper-download").onclick = async () => {
     if (searchId && !await viewed) {
