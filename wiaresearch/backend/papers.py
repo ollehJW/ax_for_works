@@ -154,7 +154,7 @@ class Handler(BaseHTTPRequestHandler):
                     FROM wiaresearch.papers p LEFT JOIN wiaresearch.daily_media_files f
                     ON f.source_url=CASE WHEN %s='media' THEN p.media ELSE p.thumbnail END
                     WHERE paper_id=%s AND EXISTS (
-                        SELECT 1 FROM wiaresearch.trending WHERE paper_id=%s
+                        SELECT 1 FROM wiaresearch.recent_trending WHERE paper_id=%s
                     )
                 """, (kind, paper_id, paper_id)).fetchone()
             url = media_url(row[kind]) if row else None
@@ -242,6 +242,7 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     store.migrate(DATA)
     threading.Thread(target=refresh, daemon=True).start()
+    threading.Thread(target=daily_media.schedule_cleanup, daemon=True).start()
     threading.Thread(target=daily_media.refresh, daemon=True).start()
     threading.Thread(target=thumbnails.refresh, daemon=True).start()
     threading.Thread(target=subjects.refresh, daemon=True).start()

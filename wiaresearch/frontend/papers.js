@@ -5,13 +5,21 @@ const edition = $("edition");
 const picker = $("edition-picker");
 const options = $("edition-options");
 
-function setPicker(open) {
+const seoulDate = new Intl.DateTimeFormat("sv-SE", {timeZone: "Asia/Seoul"});
+let datesLoadedOn;
+
+async function setPicker(open) {
+  if (open && datesLoadedOn && datesLoadedOn !== seoulDate.format(new Date())) {
+    await load();
+    if (edition.disabled) return;
+  }
   options.hidden = !open;
   edition.setAttribute("aria-expanded", String(open));
   if (open) options.querySelector('[aria-current="date"]')?.focus();
 }
 
 function updateDates(days, selected) {
+  datesLoadedOn = seoulDate.format(new Date());
   edition.value = selected;
   const label = day => day.slice(2);
   $("edition-label").textContent = label(selected);
@@ -22,7 +30,8 @@ function updateDates(days, selected) {
     if (day === selected) option.setAttribute("aria-current", "date");
     option.onclick = async () => {
       setPicker(false);
-      if (day !== selected || !$("retry").hidden) await load(day);
+      if (datesLoadedOn !== seoulDate.format(new Date())) await load();
+      else if (day !== selected || !$("retry").hidden) await load(day);
       edition.focus();
     };
     return option;

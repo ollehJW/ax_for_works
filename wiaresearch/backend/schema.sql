@@ -83,3 +83,8 @@ CREATE TABLE IF NOT EXISTS wiaresearch.daily_media_files (
     byte_size bigint NOT NULL CHECK (byte_size > 0),
     cached_at timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE OR REPLACE VIEW wiaresearch.recent_trending AS
+SELECT * FROM wiaresearch.trending
+WHERE edition_date BETWEEN (now() AT TIME ZONE 'Asia/Seoul')::date - 6
+                       AND (now() AT TIME ZONE 'Asia/Seoul')::date;

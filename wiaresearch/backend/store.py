@@ -63,14 +63,14 @@ def has_day(db, day):
 def edition(day):
     with database() as db:
         days = [row["day"] for row in db.execute(
-            "SELECT DISTINCT edition_date::text AS day FROM wiaresearch.trending ORDER BY day DESC")]
+            "SELECT DISTINCT edition_date::text AS day FROM wiaresearch.recent_trending ORDER BY day DESC")]
         if not days or (day and day not in days):
             return None
         day = day or days[0]
         rows = db.execute("""
             SELECT p.paper_id AS id,p.title,p.abstract,p.organization,p.media,p.thumbnail,
                    p.submitter,p.avatar,t.collected_at
-            FROM wiaresearch.trending t JOIN wiaresearch.papers p USING (paper_id)
+            FROM wiaresearch.recent_trending t JOIN wiaresearch.papers p USING (paper_id)
             WHERE t.edition_date=%s ORDER BY t.position
         """, (day,)).fetchall()
         collected = rows[0]["collected_at"].isoformat()
