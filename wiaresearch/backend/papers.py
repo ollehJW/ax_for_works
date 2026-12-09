@@ -179,7 +179,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Disposition", f'attachment; filename="WiaResearch-{pid.replace("/", "-")}.html"')
         else:
-            status = paper_reports.request_report(pid, start, pdf_link)
+            status = paper_reports.request_report(pid, start, pdf_link, user_id)
             if start and status in ("generating", "ready"):
                 with store.database() as db:
                     db.execute("""INSERT INTO wiaresearch.paper_report_history (user_id,paper_id)

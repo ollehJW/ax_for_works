@@ -67,22 +67,42 @@ def render(report, source, paper):
     return ''.join(parts)
 
 
-async def summarize(source, paper):
+async def summarize(source, paper, db, user_id):
     content = [{"type":"text","text":paper["title"]+"\n"+source["text"]}]
     for page, image in source["visuals"].items():
         content.extend([{"type":"text","text":"원문 시각 자료 p."+page},
                         {"type":"image_url","image_url":{"url":"data:image/jpeg;base64,"+image}}])
     async with create_llm_client() as client:
-        result = await client.chat.completions.create(model=MODEL,max_completion_tokens=10000,
-            messages=[{"role":"system","content":PROMPT},{"role":"user","content":content}],
-            response_format={"type":"json_object"})
+        request_id = db.execute("""
+            INSERT INTO wiaresearch.llm_usage(user_id, action, paper_id, model)
+            VALUES (%s, 'paper_report_generate', %s, %s) RETURNING request_id
+        """, (user_id, paper["paper_id"], MODEL)).fetchone()["request_id"]
+        try:
+            result = await client.chat.completions.create(model=MODEL,max_completion_tokens=10000,
+                messages=[{"role":"system","content":PROMPT},{"role":"user","content":content}],
+                response_format={"type":"json_object"})
+        except Exception:
+            db.execute("""UPDATE wiaresearch.llm_usage SET completed_at=clock_timestamp(), status='error'
+                WHERE request_id=%s""", (request_id,))
+            raise
+        usage = result.usage
+        db.execute("""UPDATE wiaresearch.llm_usage SET completed_at=clock_timestamp(), status=%s,
+            input_tokens=%s, output_tokens=%s, total_tokens=%s, cached_input_tokens=%s
+            WHERE request_id=%s""", (
+            result.choices[0].finish_reason if result.choices else "empty_response",
+            usage.prompt_tokens if usage else None,
+            usage.completion_tokens if usage else None,
+            usage.total_tokens if usage else None,
+            getattr(usage.prompt_tokens_details, "cached_tokens", None) if usage else None,
+            request_id,
+        ))
     choice = result.choices[0]
     if choice.finish_reason != "stop":
         raise ValueError("Incomplete report")
     return json.loads(choice.message.content)
 
 
-def generate(db, paper, get_pdf):
+def generate(db, paper, get_pdf, user_id):
     pid = paper["paper_id"]
     try:
         with TemporaryDirectory() as tmp:
@@ -95,7 +115,7 @@ def generate(db, paper, get_pdf):
             output = subprocess.run([sys.executable,str(Path(__file__).with_name("report_pdf.py")),str(path)],
                                     capture_output=True,timeout=75,check=True)
             source = json.loads(output.stdout)
-        html = render(asyncio.run(summarize(source,paper)),source,paper)
+        html = render(asyncio.run(summarize(source,paper,db,user_id)),source,paper)
         db.execute("UPDATE wiaresearch.paper_report SET html=%s,status='ready',created_at=now() WHERE paper_id=%s",(html,pid))
     except Exception as exc:
         logging.error("Paper report failed for %s (%s)",pid,type(exc).__name__)
@@ -105,7 +125,7 @@ def generate(db, paper, get_pdf):
         capacity.release()
 
 
-def request_report(pid, start, get_pdf):
+def request_report(pid, start, get_pdf, user_id):
     db = database()
     db.autocommit = True
     handed_off = False
@@ -131,7 +151,7 @@ def request_report(pid, start, get_pdf):
         try:
             db.execute("""INSERT INTO wiaresearch.paper_report(paper_id,status,model) VALUES (%s,'generating',%s)
                 ON CONFLICT(paper_id) DO UPDATE SET status='generating',model=excluded.model""",(pid,MODEL))
-            Thread(target=generate,args=(db,paper,get_pdf),daemon=True).start()
+            Thread(target=generate,args=(db,paper,get_pdf,user_id),daemon=True).start()
             handed_off = True
         except Exception:
             capacity.release()

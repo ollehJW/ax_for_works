@@ -148,3 +148,20 @@ CREATE TABLE IF NOT EXISTS wiaresearch.paper_report_history (
 );
 CREATE INDEX IF NOT EXISTS paper_report_history_recent
     ON wiaresearch.paper_report_history(user_id, requested_at DESC, paper_id);
+
+CREATE TABLE IF NOT EXISTS wiaresearch.llm_usage (
+    request_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id text NOT NULL,
+    action text NOT NULL,
+    paper_id text REFERENCES wiaresearch.papers(paper_id),
+    model text NOT NULL,
+    started_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    completed_at timestamptz,
+    status text NOT NULL DEFAULT 'started',
+    input_tokens integer,
+    output_tokens integer,
+    total_tokens integer,
+    cached_input_tokens integer
+);
+CREATE INDEX IF NOT EXISTS llm_usage_action_time ON wiaresearch.llm_usage(action, started_at);
+CREATE INDEX IF NOT EXISTS llm_usage_user_time ON wiaresearch.llm_usage(user_id, started_at);
