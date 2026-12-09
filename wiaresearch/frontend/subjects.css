@@ -281,7 +281,6 @@
   margin: 0;
   overflow: hidden;
   background: white;
-  border: 1px solid var(--line);
   border-radius: 6px;
 }
 .task-hero img {
