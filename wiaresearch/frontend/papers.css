@@ -398,12 +398,15 @@ button:focus-visible {
   .ax-account .ax-account__logout { margin: 0; width: auto; }
 }
 
-#paper-title:has(+ #paper-viewers:not([hidden])) { margin-bottom: 10px; }
+.paper-meta { display: flex; align-items: center; gap: 10px; min-width: 0; }
+#paper-ref { overflow-wrap: anywhere; }
 #paper-viewers:not([hidden]) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 20px;
+  flex: none;
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid #d6dfe7;
   color: #476178;
   font-size: .82rem;
   font-weight: 600;

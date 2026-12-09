@@ -120,15 +120,17 @@
     <dialog id="paper-dialog" aria-labelledby="paper-title">
       <div class="paper-sheet">
         <div class="paper-top">
-          <span id="paper-ref"></span>
+          <div class="paper-meta">
+            <span id="paper-ref"></span>
+            <span id="paper-viewers" role="img" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span id="paper-viewer-count" aria-hidden="true"></span>
+            </span>
+          </div>
           <button id="paper-close" aria-label="논문 상세 닫기" autofocus>×</button>
         </div>
         <article class="paper-reading" tabindex="0" aria-labelledby="paper-title">
           <h2 id="paper-title"></h2>
-          <span id="paper-viewers" role="img" hidden>
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-            <span id="paper-viewer-count" aria-hidden="true"></span>
-          </span>
           <section class="paper-summary" aria-labelledby="abstract-title">
             <h3 id="abstract-title">핵심 요약</h3>
             <p id="paper-abstract"></p>
