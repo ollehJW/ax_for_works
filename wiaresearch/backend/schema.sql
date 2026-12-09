@@ -113,3 +113,11 @@ CREATE TABLE IF NOT EXISTS wiaresearch.arxiv_categories (
     archive_id text NOT NULL,
     archive_name text NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS wiaresearch.storage (
+    user_id text NOT NULL,
+    paper_id text NOT NULL REFERENCES wiaresearch.papers,
+    saved_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY(user_id,paper_id)
+);
+CREATE INDEX IF NOT EXISTS storage_recent ON wiaresearch.storage(user_id,saved_at DESC,paper_id);

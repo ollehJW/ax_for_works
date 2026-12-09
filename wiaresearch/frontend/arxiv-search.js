@@ -1,4 +1,4 @@
-import { paperRow } from "./subjects.js";
+import { libraryPaperRow } from "./subjects.js";
 
 const form = document.getElementById("paper-search-form");
 const domain = document.getElementById("search-domain");
@@ -59,11 +59,7 @@ async function search(filters, page) {
     status.textContent = data.count ? "검색 결과 " + data.count.toLocaleString("ko-KR") + "편" : "조건에 맞는 논문이 없습니다.";
     if (data.count) status.textContent += " · 최초 제출일 최신순";
     for (const p of data.papers) {
-      const row = paperRow(p, () => showPaper(p, filters.get("search_id")), {showCitation: false});
-      const icon = document.createElement("span");
-      icon.className = "paper-document-icon";
-      icon.setAttribute("aria-hidden", "true");
-      row.prepend(icon);
+      const row = libraryPaperRow(p, () => showPaper(p, filters.get("search_id")));
       results.append(row);
     }
     if (data.next || page > 1) {

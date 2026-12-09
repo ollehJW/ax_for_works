@@ -176,7 +176,11 @@ def detail(slug, route):
                 return known
         full = upstream("papers/"+route,{})
         if not full.get("arxiv_id"):
-            return {"id":None,"title":full["title"],"abstract":full.get("abstract"),
+            key = "pwc:" + route
+            db.execute("""INSERT INTO wiaresearch.papers(paper_id,title,abstract,authors)
+                VALUES (%s,%s,%s,%s) ON CONFLICT(paper_id) DO NOTHING""",
+                (key,full["title"],full.get("abstract"),full.get("authors") or []))
+            return {"id":None,"storage_id":key,"title":full["title"],"abstract":full.get("abstract"),
                     "catalogUrl":BASE+"/paper/"+route}
         pid = save_papers(db,slug,[full])[0]
         db.execute("UPDATE wiaresearch.papers SET abstract=coalesce(abstract,%s) WHERE paper_id=%s",

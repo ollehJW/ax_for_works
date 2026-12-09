@@ -204,6 +204,13 @@ export function paperRow(p, open, {showCitation = true} = {}) {
   row.append(copy);
   return row;
 }
+export function libraryPaperRow(p, open) {
+  const row = paperRow(p, open, {showCitation: false});
+  const icon = el("span", "paper-document-icon");
+  icon.setAttribute("aria-hidden", "true");
+  row.prepend(icon);
+  return row;
+}
 function paperSection(task, open) {
   const section = panel("Papers", "Research papers");
   const controls = el("div", "paper-controls");

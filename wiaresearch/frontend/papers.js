@@ -80,6 +80,68 @@ async function eventCount(kind, paperId, searchId) {
   $("account-status").textContent = "활동 기록을 저장하지 못했습니다.";
 }
 
+let saveVersion = 0;
+async function setupSave(paper, viewed) {
+  const version = ++saveVersion;
+  const button = $("paper-save");
+  const label = button.querySelector("span");
+  const url = "./api/storage?" + new URLSearchParams({paper_id: paper.storage_id || paper.id});
+  label.textContent = "보관함 저장";
+  button.disabled = true;
+  button.onclick = async () => {
+    button.disabled = true;
+    label.textContent = "저장 중…";
+    try {
+      await viewed;
+      const response = await fetch(url, {method:"POST", headers:{"X-AX-Request":"1"}});
+      if (response.status === 401) return login();
+      if (!response.ok) throw Error();
+      if (version === saveVersion) label.textContent = "보관함에 저장됨";
+    } catch {
+      if (version === saveVersion) {
+        label.textContent = "보관함 저장";
+        button.disabled = false;
+        $("download-status").textContent = "저장하지 못했습니다. 다시 시도하세요.";
+      }
+    }
+  };
+  try {
+    const response = await fetch(url);
+    if (response.status === 401) return login();
+    if (!response.ok) throw Error();
+    const {saved} = await response.json();
+    if (version !== saveVersion) return;
+    button.disabled = saved;
+    if (saved) label.textContent = "보관함에 저장됨";
+  } catch {
+    if (version === saveVersion) button.disabled = false;
+  }
+}
+
+let storageVersion = 0;
+async function loadStorage() {
+  const version = ++storageVersion;
+  const list = $("storage-results"), state = $("storage-status");
+  list.replaceChildren();
+  state.textContent = "보관한 논문을 불러오는 중입니다…";
+  try {
+    const response = await fetch("./api/storage");
+    if (response.status === 401) return login();
+    if (!response.ok) throw Error();
+    const {papers} = await response.json();
+    if (version !== storageVersion) return;
+    state.textContent = papers.length ? "보관한 논문 " + papers.length.toLocaleString("ko-KR") + "편 · 최근 저장순" : "아직 보관한 논문이 없습니다.";
+    for (const paper of papers) list.append(libraryPaperRow(paper, () => showPaper(paper)));
+  } catch {
+    if (version === storageVersion) {
+      state.textContent = "보관함을 불러오지 못했습니다. ";
+      const retry = element("button", "", "다시 시도");
+      retry.onclick = loadStorage;
+      state.append(retry);
+    }
+  }
+}
+
 export function showPaper(paper, searchId) {
   $("paper-title").textContent = paper.title;
   $("paper-ref").textContent = [paper.id ? "arXiv " + paper.id : "Papers with Code", paper.organization].filter(Boolean).join(" · ");
@@ -90,6 +152,7 @@ export function showPaper(paper, searchId) {
   $("download-status").textContent = "";
   $("paper-download").disabled = false;
   const viewed = paper.id && eventCount("view", paper.id, searchId);
+  void setupSave(paper, viewed);
   $("paper-download").onclick = async () => {
     if (searchId && !await viewed) {
       $("download-status").textContent = "열람 기록을 저장하지 못했습니다. 논문을 다시 열어 주세요.";
@@ -263,22 +326,25 @@ $("logout").onclick = async () => {
   }
 };
 import { initPaperSearch } from "./arxiv-search.js";
-import { displaySubjects } from "./subjects.js";
+import { displaySubjects, libraryPaperRow } from "./subjects.js";
 let dailyLoaded = false;
 async function navigate() {
   const match = /^#subjects(?:\/([a-z0-9-]+))?$/.exec(location.hash);
   const searching = location.hash === "#search";
+  const storage = location.hash === "#storage";
+  $("storage-page").hidden = !storage;
   $("paper-search-page").hidden = !searching;
-  $("daily-page").hidden = Boolean(match) || searching;
+  $("daily-page").hidden = Boolean(match) || searching || storage;
   $("subjects-page").hidden = !match;
-  const title = searching ? "논문 검색" : match ? "분야별 연구 동향" : "오늘의 화제 논문";
+  const title = storage ? "보관함" : searching ? "논문 검색" : match ? "분야별 연구 동향" : "오늘의 화제 논문";
   $("menu-crumb").textContent = title;
   document.title = title + " · WiaResearch";
   for (const item of document.querySelectorAll(".research-menu a")) {
     if (item.textContent === title) item.setAttribute("aria-current", "page");
     else item.removeAttribute("aria-current");
   }
-  if (searching) await initPaperSearch(showPaper, login);
+  if (storage) await loadStorage();
+  else if (searching) await initPaperSearch(showPaper, login);
   else if (match) await displaySubjects(match[1], showPaper);
   else if (!dailyLoaded) {
     dailyLoaded = true;

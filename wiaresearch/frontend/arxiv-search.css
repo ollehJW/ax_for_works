@@ -59,25 +59,25 @@
 .search-actions button { font-weight: 600; }
 .search-actions button[type=submit] { background: #234f84; color: white; border-color: #234f84; padding-inline: 24px; }
 #arxiv-status:not(:empty) { margin: 28px 0 12px; color: #2e4c6d; font-weight: 600; }
-#arxiv-results .catalog-paper {
+:is(#arxiv-results, #storage-results) .catalog-paper {
   align-items: flex-start;
   gap: 13px;
   color: #213a54;
   border-color: #dce4ec;
 }
-#arxiv-results .catalog-copy { flex: 1; }
-#arxiv-results .excerpt {
+:is(#arxiv-results, #storage-results) .catalog-copy { flex: 1; }
+:is(#arxiv-results, #storage-results) .excerpt {
   text-align: justify;
   text-align-last: start;
   overflow-wrap: anywhere;
 }
-#arxiv-results .catalog-copy small { color: #52677e; }
+:is(#arxiv-results, #storage-results) .catalog-copy small { color: #52677e; }
 #paper-search-page .catalog-pager { display: flex; align-items: center; }
 #paper-search-page .catalog-pager:empty { display: none; }
 @media(max-width: 760px) {
   .search-fields,.search-limits { grid-template-columns: 1fr; gap: 14px; }
 }
-#arxiv-results .paper-document-icon {
+:is(#arxiv-results, #storage-results) .paper-document-icon {
   flex: 0 0 22px;
   height: 1.6rem;
   display: grid;
@@ -95,3 +95,8 @@
               linear-gradient(currentColor,currentColor) 3px 13px / 6px 1px;
   background-repeat: no-repeat;
 }
+
+#storage-page { padding-bottom: 52px; }
+#storage-status { color: #415b77; }
+#paper-save { margin-inline-end: auto; }
+#paper-save:disabled { color: #57708a; cursor: default; }

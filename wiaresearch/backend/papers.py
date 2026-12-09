@@ -117,7 +117,44 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(401)
         return None
 
+    def storage(self, user_id, save=False):
+        paper_id = dict(parse_qsl(urlsplit(self.path).query)).get("paper_id")
+        with store.database() as db:
+            if save:
+                row = db.execute("""INSERT INTO wiaresearch.storage(user_id,paper_id)
+                    SELECT %s,paper_id FROM wiaresearch.papers WHERE paper_id=%s
+                    ON CONFLICT DO NOTHING RETURNING paper_id""",(user_id,paper_id)).fetchone()
+                if not row and not db.execute("""SELECT 1 FROM wiaresearch.storage
+                    WHERE user_id=%s AND paper_id=%s""",(user_id,paper_id)).fetchone():
+                    return self.send_error(404)
+                payload = {"saved":True}
+            elif paper_id:
+                payload = {"saved":bool(db.execute("""SELECT 1 FROM wiaresearch.storage
+                    WHERE user_id=%s AND paper_id=%s""",(user_id,paper_id)).fetchone())}
+            else:
+                rows = db.execute("""SELECT p.paper_id AS storage_id,p.title,p.abstract,p.authors,p.organization,
+                    p.topic_names,p.published_at::date::text AS published,s.saved_at::text AS saved_at
+                    FROM wiaresearch.storage s JOIN wiaresearch.papers p USING(paper_id)
+                    WHERE s.user_id=%s ORDER BY s.saved_at DESC,p.paper_id""",(user_id,)).fetchall()
+                for p in rows:
+                    key = p["storage_id"]
+                    p["id"] = None if key.startswith("pwc:") else key
+                    if not p["id"]:
+                        p["catalogUrl"] = subjects.BASE + "/paper/" + key[4:]
+                    p["excerpt"] = p["abstract"]
+                payload = {"papers":rows}
+        self.send_response(200)
+        self.send_header("Content-Type","application/json; charset=utf-8")
+        self.send_header("Cache-Control","private, no-store")
+        self.end_headers()
+        self.wfile.write(json.dumps(payload,ensure_ascii=False).encode())
+
     def do_POST(self):
+        if urlsplit(self.path).path == "/api/storage":
+            user_id = self.user()
+            if user_id is not None:
+                self.storage(user_id, save=True)
+            return
         event = re.fullmatch(r"/api/events/(view|download)/([\w./-]{1,80})", unquote(self.path))
         if not event:
             return self.send_error(404)
@@ -143,9 +180,9 @@ class Handler(BaseHTTPRequestHandler):
                         return self.send_error(503)
                     if not paper:
                         return self.send_error(404)
-                    db.execute("""INSERT INTO wiaresearch.papers(paper_id,title,abstract,authors,published_at,citation_count)
-                        VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT(paper_id) DO NOTHING""",
-                        (paper_id,paper["title"],paper["abstract"],paper["authors"],paper["submitted_at"],paper.get("citation_count")))
+                    db.execute("""INSERT INTO wiaresearch.papers(paper_id,title,abstract,authors,published_at,citation_count,topic_names)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT(paper_id) DO NOTHING""",
+                        (paper_id,paper["title"],paper["abstract"],paper["authors"],paper["submitted_at"],paper.get("citation_count"),paper.get("topic_names")))
             status = store.record_event(db, kind, user_id, paper_id, event_id)
             if search_id and status == 204:
                 if kind == "view":
@@ -165,6 +202,8 @@ class Handler(BaseHTTPRequestHandler):
         if user_id is None:
             return
         path = urlsplit(self.path).path
+        if path == "/api/storage":
+            return self.storage(user_id)
         if path == "/api/arxiv-search":
             try:
                 params = dict(parse_qsl(urlsplit(self.path).query))
