@@ -117,10 +117,15 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(401)
         return None
 
-    def storage(self, user_id, save=False):
+    def storage(self, user_id, save=False, remove=False):
         paper_id = dict(parse_qsl(urlsplit(self.path).query)).get("paper_id")
         with store.database() as db:
-            if save:
+            if remove:
+                if not paper_id:
+                    return self.send_error(400)
+                db.execute("DELETE FROM wiaresearch.storage WHERE user_id=%s AND paper_id=%s", (user_id,paper_id))
+                payload = {"saved":False}
+            elif save:
                 row = db.execute("""INSERT INTO wiaresearch.storage(user_id,paper_id)
                     SELECT %s,paper_id FROM wiaresearch.papers WHERE paper_id=%s
                     ON CONFLICT DO NOTHING RETURNING paper_id""",(user_id,paper_id)).fetchone()
@@ -150,10 +155,11 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(json.dumps(payload,ensure_ascii=False).encode())
 
     def do_POST(self):
-        if urlsplit(self.path).path == "/api/storage":
+        path = urlsplit(self.path).path
+        if path in ("/api/storage","/api/storage/remove"):
             user_id = self.user()
             if user_id is not None:
-                self.storage(user_id, save=True)
+                self.storage(user_id, save=path == "/api/storage", remove=path == "/api/storage/remove")
             return
         event = re.fullmatch(r"/api/events/(view|download)/([\w./-]{1,80})", unquote(self.path))
         if not event:

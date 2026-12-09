@@ -100,7 +100,7 @@ createServer(async (req, res) => {
     const event = /^\/api\/events\/(view|download)\/[\w.%/-]{1,80}$/.test(path);
     if (event && (req.method !== "POST" || !req.headers["x-event-id"] ||
         req.headers["sec-fetch-site"] === "cross-site")) return res.writeHead(403).end();
-    const storage = path === "/api/storage";
+    const storage = path === "/api/storage" || path === "/api/storage/remove";
     const save = storage && req.method === "POST";
     if (save && (req.headers["x-ax-request"] !== "1" || req.headers["sec-fetch-site"] === "cross-site"))
       return res.writeHead(403).end();

@@ -106,3 +106,15 @@
   color: #214f88;
 }
 #paper-save.is-saved svg { fill: currentColor; }
+#storage-heading:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+#storage-heading h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1.3rem; color: #213a54; }
+#storage-count { padding: 3px 10px; border-radius: 20px; background: #e5effa; color: #285483; font-size: .85rem; }
+.storage-order { color: #536b82; font-size: .87rem; }
+#storage-status:empty { display: none; }
+#paper-save.is-saved:enabled:hover { border-color: #739bcb; background: #dbe9fa; }

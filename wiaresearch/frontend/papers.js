@@ -85,42 +85,49 @@ async function setupSave(paper, viewed) {
   const version = ++saveVersion;
   const button = $("paper-save");
   const label = button.querySelector("span");
-  const url = "./api/storage?" + new URLSearchParams({paper_id: paper.storage_id || paper.id});
-  function markSaved() {
-    button.classList.add("is-saved");
-    button.disabled = true;
-    label.textContent = "보관함에 저장됨";
+  const query = "?" + new URLSearchParams({paper_id: paper.storage_id || paper.id});
+  let saved = false;
+  function render(value) {
+    saved = value;
+    button.classList.toggle("is-saved", saved);
+    button.setAttribute("aria-pressed", String(saved));
+    button.title = saved ? "보관함에서 해제" : "보관함에 저장";
+    label.textContent = saved ? "보관함에 저장됨" : "보관함 저장";
+    button.disabled = false;
   }
-  button.classList.remove("is-saved");
-  label.textContent = "보관함 저장";
+  render(false);
   button.disabled = true;
   button.onclick = async () => {
     button.disabled = true;
-    label.textContent = "저장 중…";
+    label.textContent = saved ? "해제 중…" : "저장 중…";
     try {
-      await viewed;
-      const response = await fetch(url, {method:"POST", headers:{"X-AX-Request":"1"}});
+      if (!saved) await viewed;
+      const path = saved ? "./api/storage/remove" : "./api/storage";
+      const response = await fetch(path + query, {method:"POST", headers:{"X-AX-Request":"1"}});
       if (response.status === 401) return login();
       if (!response.ok) throw Error();
-      if (version === saveVersion) markSaved();
+      const data = await response.json();
+      if (version === saveVersion) render(data.saved);
+      if (location.hash === "#storage") void loadStorage();
     } catch {
       if (version === saveVersion) {
-        label.textContent = "보관함 저장";
-        button.disabled = false;
-        $("download-status").textContent = "저장하지 못했습니다. 다시 시도하세요.";
+        render(saved);
+        $("download-status").textContent = "보관 상태를 변경하지 못했습니다. 다시 시도하세요.";
       }
     }
   };
   try {
-    const response = await fetch(url);
+    const response = await fetch("./api/storage" + query);
     if (response.status === 401) return login();
     if (!response.ok) throw Error();
-    const {saved} = await response.json();
-    if (version !== saveVersion) return;
-    if (saved) markSaved();
-    else button.disabled = false;
+    const data = await response.json();
+    if (version === saveVersion) render(data.saved);
   } catch {
-    if (version === saveVersion) button.disabled = false;
+    if (version === saveVersion) {
+      label.textContent = "상태 확인 재시도";
+      button.disabled = false;
+      button.onclick = () => setupSave(paper, viewed);
+    }
   }
 }
 
@@ -129,6 +136,7 @@ async function loadStorage() {
   const version = ++storageVersion;
   const list = $("storage-results"), state = $("storage-status");
   list.replaceChildren();
+  $("storage-heading").hidden = true;
   state.textContent = "보관한 논문을 불러오는 중입니다…";
   try {
     const response = await fetch("./api/storage");
@@ -136,7 +144,9 @@ async function loadStorage() {
     if (!response.ok) throw Error();
     const {papers} = await response.json();
     if (version !== storageVersion) return;
-    state.textContent = papers.length ? "보관한 논문 " + papers.length.toLocaleString("ko-KR") + "편 · 최근 저장순" : "아직 보관한 논문이 없습니다.";
+    $("storage-count").textContent = papers.length.toLocaleString("ko-KR") + "편";
+    $("storage-heading").hidden = false;
+    state.textContent = papers.length ? "" : "아직 보관한 논문이 없습니다.";
     for (const paper of papers) list.append(libraryPaperRow(paper, () => showPaper(paper)));
   } catch {
     if (version === storageVersion) {
