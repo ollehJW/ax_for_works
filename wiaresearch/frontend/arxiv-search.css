@@ -1,0 +1,32 @@
+#paper-search-page { padding-bottom: 52px; }
+.search-sheet {
+  background: #fff;
+  border: 1px solid #d5e1ef;
+  border-top: 3px solid #315f98;
+  border-radius: 16px;
+  padding: clamp(20px, 3vw, 34px);
+  box-shadow: 0 5px 20px #203c5910;
+}
+.search-fields, .search-limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 28px; }
+.search-sheet label, .search-sheet legend { font-size: .91rem; font-weight: 600; color: #263f5c; }
+.search-sheet label { display: grid; gap: 7px; }
+.search-sheet :is(input, select) { width: 100%; min-width: 0; height: 44px; background-color: #fbfdff; font-size: .95rem; font-weight: 400; }
+.search-sheet :is(input,select):focus-visible { outline: 2px solid #3b72a9; outline-offset: 1px; }
+.search-limits { margin-top: 24px; padding-top: 22px; border-top: 1px solid #e4ebf2; }
+.search-limits fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.search-limits legend { margin-bottom: 8px; padding: 0; }
+.search-limits small { font-weight: 400; color: #586b80; margin-left: 4px; }
+.category-levels { display: flex; flex-wrap: wrap; gap: 7px; }
+.category-levels select { flex: 1 1 160px; }
+.search-dates, .search-actions { display: flex; align-items: center; gap: 9px; }
+.search-actions { justify-content: flex-end; margin-top: 24px; }
+.search-actions button { font-weight: 600; }
+.search-actions button[type=submit] { background: #234f84; color: white; border-color: #234f84; padding-inline: 24px; }
+#arxiv-status:not(:empty) { margin: 28px 0 12px; color: #2e4c6d; font-weight: 600; }
+#arxiv-results .catalog-paper { color: #213a54; border-color: #dce4ec; }
+#arxiv-results .catalog-copy small { color: #52677e; }
+#paper-search-page .catalog-pager { display: flex; align-items: center; }
+#paper-search-page .catalog-pager:empty { display: none; }
+@media(max-width: 760px) {
+  .search-fields,.search-limits { grid-template-columns: 1fr; gap: 14px; }
+}

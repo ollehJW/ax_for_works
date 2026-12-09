@@ -7,6 +7,9 @@ import { open, readFile } from "node:fs/promises";
 const assets = new Map([
   ["/", ["index.html", "text/html"]],
   ["/papers.css", ["papers.css", "text/css"]],
+  ["/arxiv-search.js", ["arxiv-search.js", "text/javascript"]],
+  ["/arxiv-search.css", ["arxiv-search.css", "text/css"]],
+  ["/arxiv-categories.json", ["arxiv-categories.json", "application/json"]],
   ["/subjects.js", ["subjects.js", "text/javascript"]],
   ["/subjects.css", ["subjects.css", "text/css"]],
   ["/papers.js", ["papers.js", "text/javascript"]],
@@ -102,7 +105,7 @@ createServer(async (req, res) => {
     if (/^\/api\/daily-media\/[\w.%/-]{1,90}\/(media|thumbnail)$/.test(path))
       return await serveDailyMedia(req, res, path);
     const thumbnail = /^\/api\/thumbnails\/[\w.%/-]{1,90}$/.test(path);
-    if (event || thumbnail || /^\/api\/subjects(?:\/[a-z0-9-]+\/(papers|benchmarks|detail))?$/.test(path) || /^\/api\/papers(?:\/\d{4}-\d{2}-\d{2})?$/.test(path) ||
+    if (event || thumbnail || path === "/api/arxiv-search" || /^\/api\/subjects(?:\/[a-z0-9-]+\/(papers|benchmarks|detail))?$/.test(path) || /^\/api\/papers(?:\/\d{4}-\d{2}-\d{2})?$/.test(path) ||
         /^\/api\/pdf\/(?:\d{4}-\d{2}-\d{2}\/)?(?:\d{4}\.\d{4,5}(?:v\d+)?|[A-Za-z.-]+(?:%2F|\/)\d{7})$/.test(path)) {
       const response = await fetch(
         "http://127.0.0.1:" + (process.env.BACKEND_PORT || 1019) + req.url,

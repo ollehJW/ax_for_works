@@ -6,6 +6,7 @@
     <title>Trending Papers · WiaResearch</title>
     <link rel="stylesheet" href="./papers.css" />
     <link rel="stylesheet" href="./subjects.css" />
+    <link rel="stylesheet" href="./arxiv-search.css" />
     <script type="module" src="./papers.js"></script>
   </head>
   <body>
@@ -14,6 +15,7 @@
       <nav class="research-menu" aria-label="주요 메뉴">
         <a href="#daily" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h14v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM18 9h3v10a2 2 0 0 1-2 2h-3M8 9h6M8 13h6M8 17h4"/></svg>오늘의 화제 논문</a>
         <a href="#subjects"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>분야별 연구 동향</a>
+        <a href="#search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>논문 검색</a>
       </nav>
       <div class="ax-account">
         <div class="ax-account__identity">
@@ -52,6 +54,34 @@
       <p role="status" id="status">논문을 불러오는 중입니다…</p>
       <button hidden id="retry">다시 불러오기</button>
       <section id="papers" aria-label="논문 목록"></section>
+    </main>
+    <main id="paper-search-page" hidden>
+      <div class="heading"><h1>논문 <em>검색</em></h1></div>
+      <form id="paper-search-form" class="search-sheet">
+        <div class="search-fields">
+          <label>제목<input name="title" maxlength="250" placeholder="예: digital twin"></label>
+          <label>초록<input name="abstract" maxlength="250" placeholder="예: predictive maintenance"></label>
+          <label>저자명<input name="author" maxlength="250" placeholder="저자 영문 이름"></label>
+          <label>학술지<input name="journal" maxlength="250" placeholder="저널명 또는 게재 정보"></label>
+        </div>
+        <div class="search-limits">
+          <fieldset><legend>연구 분야</legend>
+            <div class="category-levels">
+              <select id="search-domain" aria-label="대분야"><option value="">전체 분야</option></select>
+              <select id="search-archive" aria-label="아카이브" hidden></select>
+              <select id="search-category" aria-label="세부 분야" disabled><option value="">전체 세부 분야</option></select>
+            </div>
+          </fieldset>
+          <fieldset><legend>제출 기간 <small>한국시간</small></legend>
+            <div class="search-dates"><input name="start" type="date" aria-label="제출 시작일"><span>–</span><input name="end" type="date" aria-label="제출 종료일"></div>
+          </fieldset>
+        </div>
+        <div class="search-actions"><button type="reset">초기화</button><button type="submit">논문 검색</button></div>
+      </form>
+      <p id="arxiv-status" role="status"></p>
+      <section aria-label="검색 결과"><div id="arxiv-results"></div>
+        <nav id="arxiv-pager" class="catalog-pager" aria-label="검색 결과 페이지 이동"></nav>
+      </section>
     </main>
     <main id="subjects-page" hidden></main>
     </div>

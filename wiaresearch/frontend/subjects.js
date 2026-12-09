@@ -169,6 +169,38 @@ function isoDay(daysAgo) {
   date.setUTCDate(date.getUTCDate() - daysAgo);
   return date.toISOString().slice(0, 10);
 }
+export function paperRow(p, open) {
+  const row = button("", open);
+  row.className = "catalog-paper";
+  const thumb = p.thumbnail_cached
+    ? "./api/thumbnails/" + encodeURIComponent(p.id)
+    : asset(p.pwc_thumbnail);
+  if (thumb) {
+    const img = el("img", "paper-thumb");
+    img.alt = "";
+    img.loading = "lazy";
+    img.src = thumb;
+    img.onerror = () => img.remove();
+    row.append(img);
+  }
+  const copy = el("span", "catalog-copy");
+  const meta = [
+    p.authors?.slice(0, 3).join(", "),
+    p.published,
+    p.citation_count != null ? p.citation_count + " citations" : "",
+  ].filter(Boolean);
+  copy.append(
+    el("strong", "", p.title),
+    el("small", "", meta.join(" · ")),
+    el("span", "excerpt", p.excerpt),
+  );
+  const tags = el("span", "topic-tags");
+  for (const name of p.topic_names || [])
+    tags.append(el("span", "", name));
+  copy.append(tags);
+  row.append(copy);
+  return row;
+}
 function paperSection(task, open) {
   const section = panel("Papers", "Research papers");
   const controls = el("div", "paper-controls");
@@ -260,36 +292,7 @@ function paperSection(task, open) {
       section.querySelector("h2").textContent =
         "Papers [" + numbers.format(data.count) + "]";
       for (const p of data.papers) {
-        const row = button("", () => open(p.id));
-        row.className = "catalog-paper";
-        const thumb = p.thumbnail_cached
-          ? "./api/thumbnails/" + encodeURIComponent(p.id)
-          : asset(p.pwc_thumbnail);
-        if (thumb) {
-          const img = el("img", "paper-thumb");
-          img.alt = "";
-          img.loading = "lazy";
-          img.src = thumb;
-          img.onerror = () => img.remove();
-          row.append(img);
-        }
-        const copy = el("span", "catalog-copy");
-        const meta = [
-          p.authors?.slice(0, 3).join(", "),
-          p.published,
-          p.citation_count != null ? p.citation_count + " citations" : "",
-        ].filter(Boolean);
-        copy.append(
-          el("strong", "", p.title),
-          el("small", "", meta.join(" · ")),
-          el("span", "excerpt", p.excerpt),
-        );
-        const tags = el("span", "topic-tags");
-        for (const name of p.topic_names || [])
-          tags.append(el("span", "", name));
-        copy.append(tags);
-        row.append(copy);
-        results.append(row);
+        results.append(paperRow(p, () => open(p.id)));
       }
       if (!data.papers.length)
         results.append(el("p", "", "조건에 맞는 논문이 없습니다."));

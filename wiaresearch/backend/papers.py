@@ -10,6 +10,7 @@ from uuid import UUID
 import store
 import subjects
 import thumbnails
+import arxiv_search
 import daily_media
 from functools import lru_cache
 from xml.etree import ElementTree
@@ -22,20 +23,11 @@ from urllib.request import Request, urlopen
 
 DATA = Path(os.environ.get("WIARESEARCH_DATA", "/data/wiaresearch/editions"))
 SOURCE = "https://huggingface.co/papers"
-query_lock = threading.Lock()
-last_query = 0.0
 
 
 @lru_cache(maxsize=512)
 def pdf_link(paper_id):
-    global last_query
-    with query_lock:
-        wait = 3 - (time.monotonic() - last_query)
-        if wait > 0:
-            time.sleep(wait)
-        last_query = time.monotonic()
-        with urlopen("https://export.arxiv.org/api/query?id_list=" + paper_id, timeout=12) as reply:
-            feed = ElementTree.parse(reply)
+    feed = arxiv_search.feed({"id_list": paper_id})
     for link in feed.findall(".//{*}entry/{*}link[@title='pdf']"):
         url = urlsplit(link.get("href", ""))
         if url.hostname == "arxiv.org" and re.fullmatch(
@@ -145,6 +137,21 @@ class Handler(BaseHTTPRequestHandler):
         if self.user() is None:
             return
         path = urlsplit(self.path).path
+        if path == "/api/arxiv-search":
+            try:
+                data = arxiv_search.search(dict(parse_qsl(urlsplit(self.path).query)))
+            except ValueError as exc:
+                self.send_response(400)
+                data = {"error": str(exc)}
+            except (OSError, ElementTree.ParseError):
+                self.send_response(503)
+                data = {"error": "arXiv 검색에 연결하지 못했습니다. 잠시 후 다시 시도하세요."}
+            else:
+                self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(json.dumps(data, ensure_ascii=False).encode())
+            return
         daily_asset = re.fullmatch(r"/api/daily-media/([\w./-]{1,80})/(media|thumbnail)", unquote(path))
         if daily_asset:
             paper_id, kind = daily_asset.groups()

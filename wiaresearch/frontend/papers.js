@@ -63,7 +63,7 @@ const dialog = $("paper-dialog");
 let downloadRequest;
 
 function login() {
-  location.replace("/login?next=" + encodeURIComponent(location.pathname + location.search));
+  location.replace("/login?next=" + encodeURIComponent(location.pathname + location.search + location.hash));
 }
 
 async function eventCount(kind, paperId) {
@@ -255,20 +255,24 @@ $("logout").onclick = async () => {
     $("account-status").textContent = "로그아웃하지 못했습니다. 다시 시도해 주세요.";
   }
 };
+import { initPaperSearch } from "./arxiv-search.js";
 import { displaySubjects } from "./subjects.js";
 let dailyLoaded = false;
 async function navigate() {
   const match = /^#subjects(?:\/([a-z0-9-]+))?$/.exec(location.hash);
-  $("daily-page").hidden = Boolean(match);
+  const searching = location.hash === "#search";
+  $("paper-search-page").hidden = !searching;
+  $("daily-page").hidden = Boolean(match) || searching;
   $("subjects-page").hidden = !match;
-  const title = match ? "분야별 연구 동향" : "오늘의 화제 논문";
+  const title = searching ? "논문 검색" : match ? "분야별 연구 동향" : "오늘의 화제 논문";
   $("menu-crumb").textContent = title;
   document.title = title + " · WiaResearch";
   for (const item of document.querySelectorAll(".research-menu a")) {
     if (item.textContent === title) item.setAttribute("aria-current", "page");
     else item.removeAttribute("aria-current");
   }
-  if (match) await displaySubjects(match[1], showPaper);
+  if (searching) await initPaperSearch(showPaper, login);
+  else if (match) await displaySubjects(match[1], showPaper);
   else if (!dailyLoaded) {
     dailyLoaded = true;
     await load();
