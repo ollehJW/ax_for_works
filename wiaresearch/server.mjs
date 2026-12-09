@@ -97,7 +97,7 @@ createServer(async (req, res) => {
     "default-src 'self'; connect-src 'self' https://arxiv.org; img-src 'self' https://github.com https://raw.githubusercontent.com https://images.ctfassets.net https://research.aimultiple.com https://mindy-support.com https://cdn.prod.website-files.com https://www.mlwires.com https://miro.medium.com https://wellsr.com https://aihub.org https://paperswithcode.co https://*.huggingface.co https://huggingface.co; media-src 'self' https://*.huggingface.co https://huggingface.co; object-src 'none'; base-uri 'none'",
   );
   try {
-    const event = /^\/api\/events\/(view|download)\/[\w.%/-]{1,80}$/.test(path);
+    const event = /^\/api\/events\/(view|download)\/(?:pwc%3A)?[\w.%/-]{1,90}$/.test(path);
     if (event && (req.method !== "POST" || !req.headers["x-event-id"] ||
         req.headers["sec-fetch-site"] === "cross-site")) return res.writeHead(403).end();
     const storage = path === "/api/storage" || path === "/api/storage/remove";
@@ -116,6 +116,7 @@ createServer(async (req, res) => {
         { method: event || save ? "POST" : "GET", headers: {
           cookie: req.headers.cookie || "",
           ...(event ? {"X-Event-Id": req.headers["x-event-id"]} : {}),
+          ...(event && req.headers["x-view-source"] ? {"X-View-Source": req.headers["x-view-source"]} : {}),
           ...(event && req.headers["x-search-id"] ? {"X-Search-Id": req.headers["x-search-id"]} : {}),
         }, signal: AbortSignal.timeout(25000) },
       );

@@ -121,3 +121,12 @@ CREATE TABLE IF NOT EXISTS wiaresearch.storage (
     PRIMARY KEY(user_id,paper_id)
 );
 CREATE INDEX IF NOT EXISTS storage_recent ON wiaresearch.storage(user_id,saved_at DESC,paper_id);
+
+ALTER TABLE wiaresearch.view_paper ALTER COLUMN search_id DROP NOT NULL;
+ALTER TABLE wiaresearch.view_paper ADD COLUMN IF NOT EXISTS source text;
+UPDATE wiaresearch.view_paper SET source='search' WHERE source IS NULL AND search_id IS NOT NULL;
+INSERT INTO wiaresearch.view_paper(event_id,user_id,paper_id,event_time)
+SELECT v.event_id,v.user_id,v.paper_id,v.event_time FROM wiaresearch.paper_views v
+WHERE NOT EXISTS (SELECT 1 FROM wiaresearch.view_paper p WHERE p.event_id=v.event_id)
+ON CONFLICT DO NOTHING;
+CREATE INDEX IF NOT EXISTS view_paper_readers ON wiaresearch.view_paper(paper_id,user_id);

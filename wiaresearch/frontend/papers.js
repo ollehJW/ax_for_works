@@ -69,12 +69,16 @@ function login() {
 async function eventCount(kind, paperId, searchId) {
   const url = "./api/events/" + kind + "/" + encodeURIComponent(paperId);
   const options = {method: "POST", headers: {"X-Event-Id": crypto.randomUUID()}, keepalive: true};
+  if (kind === "view") {
+    const section = location.hash.slice(1).split("/")[0];
+    options.headers["X-View-Source"] = searchId ? "search" : (["storage","subjects"].includes(section) ? section : "daily");
+  }
   if (searchId) options.headers["X-Search-Id"] = searchId;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const response = await fetch(url, options);
       if (response.status === 401) return login();
-      if (response.ok) return true;
+      if (response.ok) return kind === "view" && response.status === 200 ? await response.json() : true;
     } catch { /* Retry once with the same event ID. */ }
   }
   $("account-status").textContent = "활동 기록을 저장하지 못했습니다.";
@@ -158,7 +162,9 @@ async function loadStorage() {
   }
 }
 
+let viewVersion = 0;
 export function showPaper(paper, searchId) {
+  const version = ++viewVersion;
   $("paper-title").textContent = paper.title;
   $("paper-ref").textContent = [paper.id ? "arXiv " + paper.id : "Papers with Code", paper.organization].filter(Boolean).join(" · ");
   $("paper-abstract").textContent = paper.abstract?.trim() || "이 논문의 원문 초록이 제공되지 않았습니다.";
@@ -167,7 +173,12 @@ export function showPaper(paper, searchId) {
   $("paper-download").hidden = !paper.id;
   $("download-status").textContent = "";
   $("paper-download").disabled = false;
-  const viewed = paper.id && eventCount("view", paper.id, searchId);
+  $("paper-viewers").textContent = "";
+  const viewed = eventCount("view", paper.id || paper.storage_id, searchId);
+  viewed.then(result => {
+    if (version === viewVersion && Number.isInteger(result?.viewers))
+      $("paper-viewers").textContent = "본 사람 " + result.viewers.toLocaleString("ko-KR") + "명";
+  });
   void setupSave(paper, viewed);
   $("paper-download").onclick = async () => {
     if (searchId && !await viewed) {

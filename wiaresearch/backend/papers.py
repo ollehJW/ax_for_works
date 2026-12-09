@@ -161,7 +161,7 @@ class Handler(BaseHTTPRequestHandler):
             if user_id is not None:
                 self.storage(user_id, save=path == "/api/storage", remove=path == "/api/storage/remove")
             return
-        event = re.fullmatch(r"/api/events/(view|download)/([\w./-]{1,80})", unquote(self.path))
+        event = re.fullmatch(r"/api/events/(view|download)/((?:pwc:)?[\w./-]{1,80})", unquote(self.path))
         if not event:
             return self.send_error(404)
         try:
@@ -190,16 +190,26 @@ class Handler(BaseHTTPRequestHandler):
                         VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT(paper_id) DO NOTHING""",
                         (paper_id,paper["title"],paper["abstract"],paper["authors"],paper["submitted_at"],paper.get("citation_count"),paper.get("topic_names")))
             status = store.record_event(db, kind, user_id, paper_id, event_id)
-            if search_id and status == 204:
-                if kind == "view":
-                    db.execute("""INSERT INTO wiaresearch.view_paper(event_id,search_id,user_id,paper_id)
-                        SELECT event_id,%s,user_id,paper_id FROM wiaresearch.paper_views
-                        WHERE event_id=%s AND user_id=%s AND paper_id=%s ON CONFLICT DO NOTHING""",
-                        (search_id,event_id,user_id,paper_id))
-                else:
-                    db.execute("""UPDATE wiaresearch.paper_downloads SET search_id=%s
-                        WHERE event_id=%s AND user_id=%s AND paper_id=%s AND search_id IS NULL""",
-                        (search_id,event_id,user_id,paper_id))
+            if kind == "view" and status == 204:
+                source = "search" if search_id else self.headers.get("X-View-Source")
+                if source not in ("daily","subjects","storage","search"):
+                    source = None
+                db.execute("""INSERT INTO wiaresearch.view_paper(event_id,search_id,user_id,paper_id,event_time,source)
+                    SELECT event_id,%s,user_id,paper_id,event_time,%s FROM wiaresearch.paper_views
+                    WHERE event_id=%s AND user_id=%s AND paper_id=%s ON CONFLICT DO NOTHING""",
+                    (search_id,source,event_id,user_id,paper_id))
+                viewers = db.execute("""SELECT count(DISTINCT user_id) AS n FROM wiaresearch.view_paper
+                    WHERE paper_id=%s""",(paper_id,)).fetchone()["n"]
+            elif search_id and status == 204:
+                db.execute("""UPDATE wiaresearch.paper_downloads SET search_id=%s
+                    WHERE event_id=%s AND user_id=%s AND paper_id=%s AND search_id IS NULL""",
+                    (search_id,event_id,user_id,paper_id))
+        if kind == "view" and status == 204:
+            self.send_response(200)
+            self.send_header("Content-Type","application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({"viewers":viewers}).encode())
+            return
         self.send_response(status)
         self.end_headers()
 

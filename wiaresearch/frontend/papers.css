@@ -396,3 +396,5 @@ button:focus-visible {
   .ax-account { display: flex; align-items: center; gap: 8px; padding-top: 8px; }
   .ax-account .ax-account__logout { margin: 0; width: auto; }
 }
+
+#paper-viewers { margin-inline-start: auto; white-space: nowrap; color: #486581; font-size: .86rem; font-weight: 600; }
