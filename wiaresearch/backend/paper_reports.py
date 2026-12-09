@@ -29,6 +29,7 @@ main{max-width:900px;margin:36px auto;padding:clamp(24px,6vw,68px);background:#f
 header{border-top:5px solid #28558d;padding-top:22px}small,figcaption{color:#48637d}h1{font-size:clamp(26px,4vw,42px);line-height:1.24;color:#182e49}
 .lead{background:#eef4fb;border-left:4px solid #4874a6;padding:16px 22px;border-radius:4px}
 section{margin-top:36px;border-top:1px solid #dbe5ef}h2{font-size:24px;line-height:1.4}
+.lead,section p,figcaption{text-align:justify}
 p{overflow-wrap:anywhere}figure{margin:20px 0;background:#f7f9fc;padding:12px;border-radius:10px}img{display:block;max-width:100%;max-height:820px;margin:auto}
 figcaption{font-size:15px;margin:10px 4px 0}a{color:#265d94}@media print{body,main{background:white;margin:0}main{padding:0}figure{break-inside:avoid}}"""
 
