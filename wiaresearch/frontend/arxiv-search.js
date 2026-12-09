@@ -57,7 +57,19 @@ async function search(filters, page) {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "검색하지 못했습니다.");
     status.textContent = data.count ? "검색 결과 " + data.count.toLocaleString("ko-KR") + "편" : "조건에 맞는 논문이 없습니다.";
-    for (const p of data.papers) results.append(paperRow(p, () => showPaper(p)));
+    if (data.count) status.textContent += data.order === "citations" ? " · 인용 많은 순" : " · 최초 제출일 최신순";
+    for (const p of data.papers) {
+      const row = paperRow(p, () => showPaper(p, filters.get("search_id")), {showCitation: false});
+      const icon = document.createElement("span");
+      icon.className = "paper-document-icon";
+      icon.setAttribute("aria-hidden", "true");
+      const count = document.createElement("span");
+      count.className = "search-citations";
+      count.textContent = p.citation_count == null ? "인용 수 미확인" : "인용 " + p.citation_count.toLocaleString("ko-KR") + "회";
+      row.prepend(icon);
+      row.querySelector(".topic-tags").prepend(count);
+      results.append(row);
+    }
     if (data.next || page > 1) {
       const current = document.createElement("span");
       current.className = "pager-current";
@@ -85,6 +97,7 @@ form.onsubmit = event => {
     status.textContent = params.size ? "제출 종료일은 시작일 이후로 선택하세요." : "검색 조건을 하나 이상 입력하세요.";
     return;
   }
+  params.set("search_id", crypto.randomUUID());
   search(params, 1);
 };
 

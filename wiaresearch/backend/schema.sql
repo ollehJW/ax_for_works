@@ -88,3 +88,28 @@ CREATE OR REPLACE VIEW wiaresearch.recent_trending AS
 SELECT * FROM wiaresearch.trending
 WHERE edition_date BETWEEN (now() AT TIME ZONE 'Asia/Seoul')::date - 6
                        AND (now() AT TIME ZONE 'Asia/Seoul')::date;
+
+CREATE TABLE IF NOT EXISTS wiaresearch.search_paper (
+    search_id uuid PRIMARY KEY,
+    user_id text NOT NULL,
+    conditions jsonb NOT NULL,
+    event_time timestamp NOT NULL DEFAULT (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul')
+);
+CREATE TABLE IF NOT EXISTS wiaresearch.view_paper (
+    event_id uuid PRIMARY KEY REFERENCES wiaresearch.paper_views,
+    search_id uuid NOT NULL REFERENCES wiaresearch.search_paper,
+    user_id text NOT NULL,
+    paper_id text NOT NULL REFERENCES wiaresearch.papers,
+    event_time timestamp NOT NULL DEFAULT (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul')
+);
+ALTER TABLE wiaresearch.paper_downloads ADD COLUMN IF NOT EXISTS search_id uuid REFERENCES wiaresearch.search_paper;
+
+CREATE TABLE IF NOT EXISTS wiaresearch.arxiv_categories (
+    code text PRIMARY KEY,
+    name text NOT NULL,
+    description text NOT NULL,
+    group_id text NOT NULL,
+    group_name text NOT NULL,
+    archive_id text NOT NULL,
+    archive_name text NOT NULL
+);

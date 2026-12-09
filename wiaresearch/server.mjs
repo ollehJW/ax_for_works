@@ -112,6 +112,7 @@ createServer(async (req, res) => {
         { method: event ? "POST" : "GET", headers: {
           cookie: req.headers.cookie || "",
           ...(event ? {"X-Event-Id": req.headers["x-event-id"]} : {}),
+          ...(event && req.headers["x-search-id"] ? {"X-Search-Id": req.headers["x-search-id"]} : {}),
         }, signal: AbortSignal.timeout(25000) },
       );
       res.writeHead(response.status, {

@@ -7,6 +7,7 @@ import threading
 import time
 from http.cookies import CookieError, SimpleCookie
 from uuid import UUID
+from psycopg.types.json import Jsonb
 import store
 import subjects
 import thumbnails
@@ -122,6 +123,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(404)
         try:
             event_id = UUID(self.headers.get("X-Event-Id", ""))
+            search_id = UUID(self.headers["X-Search-Id"]) if self.headers.get("X-Search-Id") else None
         except ValueError:
             return self.send_error(400)
         user_id = self.user()
@@ -129,17 +131,51 @@ class Handler(BaseHTTPRequestHandler):
             return
         kind, paper_id = event.groups()
         with store.database() as db:
+            if search_id:
+                if not db.execute("SELECT 1 FROM wiaresearch.search_paper WHERE search_id=%s AND user_id=%s",
+                                  (search_id,user_id)).fetchone():
+                    return self.send_error(404)
+                if kind == "view" and not db.execute("SELECT 1 FROM wiaresearch.papers WHERE paper_id=%s",
+                                                      (paper_id,)).fetchone():
+                    try:
+                        paper = arxiv_search.clicked_paper(paper_id)
+                    except (OSError, ElementTree.ParseError):
+                        return self.send_error(503)
+                    if not paper:
+                        return self.send_error(404)
+                    db.execute("""INSERT INTO wiaresearch.papers(paper_id,title,abstract,authors,published_at,citation_count)
+                        VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT(paper_id) DO NOTHING""",
+                        (paper_id,paper["title"],paper["abstract"],paper["authors"],paper["submitted_at"],paper.get("citation_count")))
             status = store.record_event(db, kind, user_id, paper_id, event_id)
+            if search_id and status == 204:
+                if kind == "view":
+                    db.execute("""INSERT INTO wiaresearch.view_paper(event_id,search_id,user_id,paper_id)
+                        SELECT event_id,%s,user_id,paper_id FROM wiaresearch.paper_views
+                        WHERE event_id=%s AND user_id=%s AND paper_id=%s ON CONFLICT DO NOTHING""",
+                        (search_id,event_id,user_id,paper_id))
+                else:
+                    db.execute("""UPDATE wiaresearch.paper_downloads SET search_id=%s
+                        WHERE event_id=%s AND user_id=%s AND paper_id=%s AND search_id IS NULL""",
+                        (search_id,event_id,user_id,paper_id))
         self.send_response(status)
         self.end_headers()
 
     def do_GET(self):
-        if self.user() is None:
+        user_id = self.user()
+        if user_id is None:
             return
         path = urlsplit(self.path).path
         if path == "/api/arxiv-search":
             try:
-                data = arxiv_search.search(dict(parse_qsl(urlsplit(self.path).query)))
+                params = dict(parse_qsl(urlsplit(self.path).query))
+                search_id = UUID(params.pop("search_id")) if "search_id" in params else None
+                conditions = {k:params[k] for k in ("title","abstract","author","journal","category","start","end") if params.get(k)}
+                arxiv_search.query(conditions)
+                if search_id:
+                    with store.database() as db:
+                        db.execute("""INSERT INTO wiaresearch.search_paper(search_id,user_id,conditions)
+                            VALUES (%s,%s,%s) ON CONFLICT DO NOTHING""",(search_id,user_id,Jsonb(conditions)))
+                data = arxiv_search.search(params)
             except ValueError as exc:
                 self.send_response(400)
                 data = {"error": str(exc)}
@@ -248,6 +284,7 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     store.migrate(DATA)
+    arxiv_search.sync_categories()
     threading.Thread(target=refresh, daemon=True).start()
     threading.Thread(target=daily_media.schedule_cleanup, daemon=True).start()
     threading.Thread(target=daily_media.refresh, daemon=True).start()

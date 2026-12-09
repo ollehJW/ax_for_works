@@ -66,20 +66,21 @@ function login() {
   location.replace("/login?next=" + encodeURIComponent(location.pathname + location.search + location.hash));
 }
 
-async function eventCount(kind, paperId) {
+async function eventCount(kind, paperId, searchId) {
   const url = "./api/events/" + kind + "/" + encodeURIComponent(paperId);
   const options = {method: "POST", headers: {"X-Event-Id": crypto.randomUUID()}, keepalive: true};
+  if (searchId) options.headers["X-Search-Id"] = searchId;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const response = await fetch(url, options);
       if (response.status === 401) return login();
-      if (response.ok) return;
+      if (response.ok) return true;
     } catch { /* Retry once with the same event ID. */ }
   }
   $("account-status").textContent = "활동 기록을 저장하지 못했습니다.";
 }
 
-export function showPaper(paper) {
+export function showPaper(paper, searchId) {
   $("paper-title").textContent = paper.title;
   $("paper-ref").textContent = [paper.id ? "arXiv " + paper.id : "Papers with Code", paper.organization].filter(Boolean).join(" · ");
   $("paper-abstract").textContent = paper.abstract?.trim() || "이 논문의 원문 초록이 제공되지 않았습니다.";
@@ -88,13 +89,19 @@ export function showPaper(paper) {
   $("paper-download").hidden = !paper.id;
   $("download-status").textContent = "";
   $("paper-download").disabled = false;
-  $("paper-download").onclick = () => downloadPaper(paper.id);
+  const viewed = paper.id && eventCount("view", paper.id, searchId);
+  $("paper-download").onclick = async () => {
+    if (searchId && !await viewed) {
+      $("download-status").textContent = "열람 기록을 저장하지 못했습니다. 논문을 다시 열어 주세요.";
+      return;
+    }
+    if (dialog.open && $("paper-original").href.endsWith("/" + paper.id)) await downloadPaper(paper.id, searchId);
+  };
   dialog.showModal();
-  if (paper.id) void eventCount("view", paper.id);
   dialog.querySelector(".paper-reading").scrollTop = 0;
 }
 
-async function downloadPaper(id) {
+async function downloadPaper(id, searchId) {
   const request = new AbortController();
   downloadRequest = request;
   $("paper-download").disabled = true;
@@ -112,7 +119,7 @@ async function downloadPaper(id) {
     link.href = URL.createObjectURL(blob);
     link.download = id + ".pdf";
     link.click();
-    void eventCount("download", id);
+    void eventCount("download", id, searchId);
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     $("download-status").textContent = "PDF 다운로드를 시작했습니다.";
   } catch {

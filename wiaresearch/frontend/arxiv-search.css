@@ -66,3 +66,25 @@
 @media(max-width: 760px) {
   .search-fields,.search-limits { grid-template-columns: 1fr; gap: 14px; }
 }
+#arxiv-results .paper-document-icon {
+  flex: 0 0 clamp(48px, 6vw, 78px);
+  align-self: stretch;
+  min-height: 72px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: #547499;
+  background: #edf3f9;
+}
+.paper-document-icon::before {
+  content: "";
+  width: 25px;
+  height: 33px;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+  background: linear-gradient(currentColor,currentColor) 5px 10px / 15px 2px,
+              linear-gradient(currentColor,currentColor) 5px 16px / 15px 2px,
+              linear-gradient(currentColor,currentColor) 5px 22px / 9px 2px, white;
+  background-repeat: no-repeat;
+}
+#arxiv-results .search-citations { background: #e7effa; color: #284f80; font-weight: 600; }

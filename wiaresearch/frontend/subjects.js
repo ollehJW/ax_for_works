@@ -169,7 +169,7 @@ function isoDay(daysAgo) {
   date.setUTCDate(date.getUTCDate() - daysAgo);
   return date.toISOString().slice(0, 10);
 }
-export function paperRow(p, open) {
+export function paperRow(p, open, {showCitation = true} = {}) {
   const row = button("", open);
   row.className = "catalog-paper";
   const thumb = p.thumbnail_cached
@@ -187,7 +187,7 @@ export function paperRow(p, open) {
   const meta = [
     p.authors?.slice(0, 3).join(", "),
     p.published,
-    p.citation_count != null ? p.citation_count + " citations" : "",
+    showCitation && p.citation_count != null ? p.citation_count + " citations" : "",
   ].filter(Boolean);
   copy.append(
     el("strong", "", p.title),
@@ -195,8 +195,11 @@ export function paperRow(p, open) {
     el("span", "excerpt", p.excerpt),
   );
   const tags = el("span", "topic-tags");
-  for (const name of p.topic_names || [])
-    tags.append(el("span", "", name));
+  for (const name of p.topic_names || []) {
+    const tag = el("span", "", name);
+    if (p.topic_descriptions?.[name]) tag.title = p.topic_descriptions[name];
+    tags.append(tag);
+  }
   copy.append(tags);
   row.append(copy);
   return row;
