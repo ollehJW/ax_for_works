@@ -64,12 +64,6 @@ async function search(filters, page) {
       icon.className = "paper-document-icon";
       icon.setAttribute("aria-hidden", "true");
       row.prepend(icon);
-      if (p.citation_count != null) {
-        const count = document.createElement("span");
-        count.className = "search-citations";
-        count.textContent = "인용 " + p.citation_count.toLocaleString("ko-KR") + "회";
-        row.querySelector(".topic-tags").prepend(count);
-      }
       results.append(row);
     }
     if (data.next || page > 1) {
