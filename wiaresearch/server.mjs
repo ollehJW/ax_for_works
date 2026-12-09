@@ -1,4 +1,6 @@
 import { createServer } from "node:http";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { readFile } from "node:fs/promises";
 
 const assets = new Map([
@@ -9,6 +11,38 @@ const assets = new Map([
   ["/papers.js", ["papers.js", "text/javascript"]],
 ]);
 
+async function serveDailyMedia(req, res, path) {
+  const lookup = await fetch("http://127.0.0.1:" + (process.env.BACKEND_PORT || 1019) + path, {
+    headers: {cookie: req.headers.cookie || ""}, signal: AbortSignal.timeout(5000),
+  });
+  if (!lookup.ok) { await lookup.body?.cancel(); return res.writeHead(lookup.status).end(); }
+  const url = new URL((await lookup.json()).url);
+  if (url.protocol !== "https:" || url.username || url.password || url.port ||
+      !(url.hostname === "huggingface.co" || url.hostname.endsWith(".huggingface.co"))) {
+    return res.writeHead(502).end();
+  }
+  const controller = new AbortController();
+  res.once("close", () => controller.abort());
+  const upstream = await fetch(url, {
+    method: req.method, redirect: "error",
+    headers: {"accept-encoding": "identity", ...(req.headers.range ? {range: req.headers.range} : {})},
+    signal: AbortSignal.any([controller.signal, AbortSignal.timeout(120000)]),
+  });
+  const type = upstream.headers.get("content-type")?.split(";")[0];
+  if (!upstream.ok || !/^(image\/(png|jpeg|gif|webp|avif)|video\/(mp4|webm|quicktime))$/.test(type)) {
+    await upstream.body?.cancel();
+    if (upstream.status === 416 && upstream.headers.has("content-range"))
+      res.setHeader("Content-Range", upstream.headers.get("content-range"));
+    return res.writeHead(upstream.status === 416 ? 416 : 502).end();
+  }
+  for (const key of ["content-length", "content-range", "accept-ranges"]) {
+    if (upstream.headers.has(key)) res.setHeader(key, upstream.headers.get(key));
+  }
+  res.writeHead(upstream.status, {"Content-Type": type, "Cache-Control": "private, max-age=3600"});
+  if (upstream.body) await pipeline(Readable.fromWeb(upstream.body), res);
+  else res.end();
+}
+
 createServer(async (req, res) => {
   const path = req.url.split("?")[0];
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -16,7 +50,7 @@ createServer(async (req, res) => {
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; connect-src 'self' https://arxiv.org; img-src 'self' https://github.com https://raw.githubusercontent.com https://images.ctfassets.net https://research.aimultiple.com https://mindy-support.com https://cdn.prod.website-files.com https://www.mlwires.com https://miro.medium.com https://wellsr.com https://aihub.org https://paperswithcode.co https://*.huggingface.co https://huggingface.co; media-src https://*.huggingface.co https://huggingface.co; object-src 'none'; base-uri 'none'",
+    "default-src 'self'; connect-src 'self' https://arxiv.org; img-src 'self' https://github.com https://raw.githubusercontent.com https://images.ctfassets.net https://research.aimultiple.com https://mindy-support.com https://cdn.prod.website-files.com https://www.mlwires.com https://miro.medium.com https://wellsr.com https://aihub.org https://paperswithcode.co https://*.huggingface.co https://huggingface.co; media-src 'self' https://*.huggingface.co https://huggingface.co; object-src 'none'; base-uri 'none'",
   );
   try {
     const event = /^\/api\/events\/(view|download)\/[\w.%/-]{1,80}$/.test(path);
@@ -24,6 +58,8 @@ createServer(async (req, res) => {
         req.headers["sec-fetch-site"] === "cross-site")) return res.writeHead(403).end();
     if (!event && req.method !== "GET" && req.method !== "HEAD")
       return res.writeHead(405).end();
+    if (/^\/api\/daily-media\/[\w.%/-]{1,90}\/(media|thumbnail)$/.test(path))
+      return await serveDailyMedia(req, res, path);
     const thumbnail = /^\/api\/thumbnails\/[\w.%/-]{1,90}$/.test(path);
     if (event || thumbnail || /^\/api\/subjects(?:\/[a-z0-9-]+\/(papers|benchmarks|detail))?$/.test(path) || /^\/api\/papers(?:\/\d{4}-\d{2}-\d{2})?$/.test(path) ||
         /^\/api\/pdf\/(?:\d{4}-\d{2}-\d{2}\/)?(?:\d{4}\.\d{4,5}(?:v\d+)?|[A-Za-z.-]+(?:%2F|\/)\d{7})$/.test(path)) {
@@ -53,6 +89,7 @@ createServer(async (req, res) => {
     const data = await readFile(new URL("./frontend/" + file, import.meta.url));
     res.writeHead(200, { "Content-Type": type + "; charset=utf-8" }).end(data);
   } catch {
-    res.writeHead(503).end();
+    if (!res.headersSent && !res.destroyed) res.writeHead(503).end();
+    else res.destroy();
   }
 }).listen(Number(process.env.FRONTEND_PORT || 1009), "127.0.0.1");

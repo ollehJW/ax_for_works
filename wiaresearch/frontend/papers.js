@@ -138,6 +138,9 @@ function makeCard(paper) {
   link.setAttribute("aria-label", paper.title);
   link.onclick = () => showPaper(paper);
   const visual = element("div", "visual", "arXiv · " + paper.id);
+  const assetPath = "./api/daily-media/" + encodeURIComponent(paper.id) + "/";
+  const thumbnail = paper.thumbnail && assetPath + "thumbnail";
+  const media = paper.media && assetPath + "media";
   function addImage(url, fallback) {
     const image = element("img", "");
     image.loading = "lazy";
@@ -153,17 +156,17 @@ function makeCard(paper) {
     const video = element("video", "");
     video.muted = video.loop = video.playsInline = true;
     video.preload = "none";
-    if (paper.thumbnail) video.poster = paper.thumbnail;
+    if (thumbnail) video.poster = thumbnail;
     video.onerror = () => {
       visibility.unobserve(video);
       video.remove();
-      if (paper.thumbnail) addImage(paper.thumbnail);
+      if (thumbnail) addImage(thumbnail);
     };
-    video.src = paper.media;
+    video.src = media;
     visual.prepend(video);
     visibility.observe(video);
-  } else if (paper.media || paper.thumbnail) {
-    addImage(paper.media || paper.thumbnail, paper.media && paper.thumbnail);
+  } else if (media || thumbnail) {
+    addImage(media || thumbnail, media && thumbnail);
   }
   const body = element("div", "body");
   const details = element("div", "details");

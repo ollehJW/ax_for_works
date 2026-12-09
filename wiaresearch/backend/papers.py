@@ -143,6 +143,24 @@ class Handler(BaseHTTPRequestHandler):
         if self.user() is None:
             return
         path = urlsplit(self.path).path
+        daily_asset = re.fullmatch(r"/api/daily-media/([\w./-]{1,80})/(media|thumbnail)", unquote(path))
+        if daily_asset:
+            paper_id, kind = daily_asset.groups()
+            with store.database() as db:
+                row = db.execute("""
+                    SELECT media, thumbnail FROM wiaresearch.papers
+                    WHERE paper_id=%s AND EXISTS (
+                        SELECT 1 FROM wiaresearch.trending WHERE paper_id=%s
+                    )
+                """, (paper_id, paper_id)).fetchone()
+            url = media_url(row[kind]) if row else None
+            if not url:
+                return self.send_error(404)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({"url": url}).encode())
+            return
         thumbnail = re.fullmatch(r"/api/thumbnails/([\w./-]{1,80})", unquote(path))
         if thumbnail:
             with store.database() as db:
