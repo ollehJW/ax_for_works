@@ -274,11 +274,17 @@ export function showPaper(paper, searchId) {
   $("paper-download").hidden = !paper.id;
   $("download-status").textContent = "";
   $("paper-download").disabled = false;
-  $("paper-viewers").textContent = "";
+  const viewers = $("paper-viewers");
+  viewers.hidden = true;
   const viewed = eventCount("view", paper.id || paper.storage_id, searchId);
   viewed.then(result => {
-    if (version === viewVersion && Number.isInteger(result?.viewers))
-      $("paper-viewers").textContent = "본 사람 " + result.viewers.toLocaleString("ko-KR") + "명";
+    if (version === viewVersion && Number.isInteger(result?.viewers)) {
+      const count = result.viewers.toLocaleString("ko-KR");
+      $("paper-viewer-count").textContent = count;
+      viewers.title = "이 논문을 본 사람 " + count + "명";
+      viewers.setAttribute("aria-label", viewers.title);
+      viewers.hidden = false;
+    }
   });
   $("paper-report").hidden = !paper.id;
   $("paper-report").onclick = () => openReport(paper.id, searchId ? viewed : null);

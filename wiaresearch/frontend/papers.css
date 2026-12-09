@@ -398,7 +398,19 @@ button:focus-visible {
   .ax-account .ax-account__logout { margin: 0; width: auto; }
 }
 
-#paper-viewers { margin-inline-start: auto; white-space: nowrap; color: #486581; font-size: .86rem; font-weight: 600; }
+#paper-title:has(+ #paper-viewers:not([hidden])) { margin-bottom: 10px; }
+#paper-viewers:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 20px;
+  color: #476178;
+  font-size: .82rem;
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+#paper-viewers svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; }
 
 #report-dialog{width:min(390px,92vw);border:0;border-radius:20px;padding:32px;color:#20344b;text-align:center;box-shadow:0 18px 72px #142c4838}
 #report-dialog::backdrop{background:#142c4866}
