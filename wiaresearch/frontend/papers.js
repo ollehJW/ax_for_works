@@ -86,6 +86,12 @@ async function setupSave(paper, viewed) {
   const button = $("paper-save");
   const label = button.querySelector("span");
   const url = "./api/storage?" + new URLSearchParams({paper_id: paper.storage_id || paper.id});
+  function markSaved() {
+    button.classList.add("is-saved");
+    button.disabled = true;
+    label.textContent = "보관함에 저장됨";
+  }
+  button.classList.remove("is-saved");
   label.textContent = "보관함 저장";
   button.disabled = true;
   button.onclick = async () => {
@@ -96,7 +102,7 @@ async function setupSave(paper, viewed) {
       const response = await fetch(url, {method:"POST", headers:{"X-AX-Request":"1"}});
       if (response.status === 401) return login();
       if (!response.ok) throw Error();
-      if (version === saveVersion) label.textContent = "보관함에 저장됨";
+      if (version === saveVersion) markSaved();
     } catch {
       if (version === saveVersion) {
         label.textContent = "보관함 저장";
@@ -111,8 +117,8 @@ async function setupSave(paper, viewed) {
     if (!response.ok) throw Error();
     const {saved} = await response.json();
     if (version !== saveVersion) return;
-    button.disabled = saved;
-    if (saved) label.textContent = "보관함에 저장됨";
+    if (saved) markSaved();
+    else button.disabled = false;
   } catch {
     if (version === saveVersion) button.disabled = false;
   }

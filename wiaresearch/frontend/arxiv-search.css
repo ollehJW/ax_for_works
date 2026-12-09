@@ -100,3 +100,9 @@
 #storage-status { color: #415b77; }
 #paper-save { margin-inline-end: auto; }
 #paper-save:disabled { color: #57708a; cursor: default; }
+#paper-save.is-saved {
+  background: #e5effc;
+  border-color: #9dbce2;
+  color: #214f88;
+}
+#paper-save.is-saved svg { fill: currentColor; }
