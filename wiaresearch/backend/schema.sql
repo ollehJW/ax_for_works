@@ -139,3 +139,12 @@ CREATE TABLE IF NOT EXISTS wiaresearch.paper_report (
     created_at timestamptz,
     CHECK ((status='ready') = (html IS NOT NULL))
 );
+
+CREATE TABLE IF NOT EXISTS wiaresearch.paper_report_history (
+    user_id text NOT NULL,
+    paper_id text NOT NULL REFERENCES wiaresearch.papers(paper_id),
+    requested_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, paper_id)
+);
+CREATE INDEX IF NOT EXISTS paper_report_history_recent
+    ON wiaresearch.paper_report_history(user_id, requested_at DESC, paper_id);

@@ -135,21 +135,42 @@ async function setupSave(paper, viewed) {
   }
 }
 
+function renderReportHistory(reports) {
+  const list = $("report-list");
+  list.replaceChildren();
+  for (const report of reports) {
+    const row = element("li", "report-row");
+    const info = element("div", "report-info");
+    info.append(element("strong", "", report.title), element("small", "", report.requested_at));
+    const download = element("a", "report-file", "HTML 다운로드");
+    download.href = "./api/report/" + encodeURIComponent(report.paper_id) + "/download";
+    download.download = "";
+    download.setAttribute("aria-label", report.title + " 요약 리포트 다운로드");
+    row.append(info, download);
+    list.append(row);
+  }
+  $("report-count").textContent = reports.length.toLocaleString("ko-KR") + "건";
+  $("report-empty").hidden = reports.length > 0;
+  $("report-history").hidden = false;
+}
+
 let storageVersion = 0;
 async function loadStorage() {
   const version = ++storageVersion;
   const list = $("storage-results"), state = $("storage-status");
   list.replaceChildren();
   $("storage-heading").hidden = true;
+  $("report-history").hidden = true;
   state.textContent = "보관한 논문을 불러오는 중입니다…";
   try {
     const response = await fetch("./api/storage");
     if (response.status === 401) return login();
     if (!response.ok) throw Error();
-    const {papers} = await response.json();
+    const {papers, reports = []} = await response.json();
     if (version !== storageVersion) return;
     $("storage-count").textContent = papers.length.toLocaleString("ko-KR") + "편";
     $("storage-heading").hidden = false;
+    renderReportHistory(reports);
     state.textContent = papers.length ? "" : "아직 보관한 논문이 없습니다.";
     for (const paper of papers) list.append(libraryPaperRow(paper, () => showPaper(paper)));
   } catch {
@@ -205,6 +226,7 @@ async function openReport(id, viewed) {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     progress.close();
+    if (location.hash === "#storage") void loadStorage();
   } catch (error) {
     if (signal.aborted) return;
     progress.classList.add("report-error");

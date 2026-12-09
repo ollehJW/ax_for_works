@@ -86,12 +86,20 @@
     </main>
     <main id="storage-page" hidden>
       <div class="heading"><h1>My <em>Box</em></h1></div>
-      <div id="storage-heading" hidden>
+      <div id="storage-heading" class="box-heading" hidden>
         <h2>보관한 논문 <span id="storage-count"></span></h2>
         <span class="storage-order">최근 저장순</span>
       </div>
       <p id="storage-status" role="status"></p>
       <section id="storage-results" aria-label="보관한 논문"></section>
+      <section id="report-history" aria-labelledby="report-history-title" hidden>
+        <div class="box-heading">
+          <h2 id="report-history-title">요약 리포트 생성 내역 <span id="report-count"></span></h2>
+          <span class="storage-order">최근 요청순</span>
+        </div>
+        <p id="report-empty">아직 생성한 요약 리포트가 없습니다.</p>
+        <ul id="report-list"></ul>
+      </section>
     </main>
     <main id="subjects-page" hidden></main>
     </div>

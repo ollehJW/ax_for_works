@@ -148,14 +148,21 @@ class Handler(BaseHTTPRequestHandler):
                     if not p["id"]:
                         p["catalogUrl"] = subjects.BASE + "/paper/" + key[4:]
                     p["excerpt"] = p["abstract"]
-                payload = {"papers":rows}
+                reports = db.execute("""SELECT h.paper_id,p.title,
+                        to_char(h.requested_at AT TIME ZONE 'Asia/Seoul','YYYY.MM.DD HH24:MI') AS requested_at
+                    FROM wiaresearch.paper_report_history h
+                    JOIN wiaresearch.paper_report r USING (paper_id)
+                    JOIN wiaresearch.papers p USING (paper_id)
+                    WHERE h.user_id=%s AND r.status='ready'
+                    ORDER BY h.requested_at DESC,h.paper_id""", (user_id,)).fetchall()
+                payload = {"papers":rows, "reports":reports}
         self.send_response(200)
         self.send_header("Content-Type","application/json; charset=utf-8")
         self.send_header("Cache-Control","private, no-store")
         self.end_headers()
         self.wfile.write(json.dumps(payload,ensure_ascii=False).encode())
 
-    def report(self, path, start=False):
+    def report(self, path, user_id, start=False):
         match = re.fullmatch(r"/api/report/(\d{4}\.\d{4,5}(?:v\d+)?|[A-Za-z.-]+/\d{7})(/download)?", unquote(path))
         if not match:
             return self.send_error(404)
@@ -173,6 +180,12 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Disposition", f'attachment; filename="WiaResearch-{pid.replace("/", "-")}.html"')
         else:
             status = paper_reports.request_report(pid, start, pdf_link)
+            if start and status in ("generating", "ready"):
+                with store.database() as db:
+                    db.execute("""INSERT INTO wiaresearch.paper_report_history (user_id,paper_id)
+                        VALUES (%s,%s) ON CONFLICT (user_id,paper_id)
+                        DO UPDATE SET requested_at=GREATEST(paper_report_history.requested_at,excluded.requested_at)""",
+                        (user_id,pid))
             body = json.dumps({"status": status}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -184,8 +197,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = urlsplit(self.path).path
         if path.startswith("/api/report/"):
-            if self.user() is not None:
-                self.report(path, start=True)
+            user_id = self.user()
+            if user_id is not None:
+                self.report(path, user_id, start=True)
             return
         if path in ("/api/storage","/api/storage/remove"):
             user_id = self.user()
@@ -250,7 +264,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         path = urlsplit(self.path).path
         if path.startswith("/api/report/"):
-            return self.report(path)
+            return self.report(path, user_id)
         if path == "/api/storage":
             return self.storage(user_id)
         if path == "/api/arxiv-search":
