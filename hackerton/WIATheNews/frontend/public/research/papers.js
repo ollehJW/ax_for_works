@@ -310,7 +310,7 @@ async function downloadPaper(id, searchId) {
     const metadata = await fetch("./api/pdf/" + encodeURIComponent(id), options);
     if (!metadata.ok) throw new Error();
     const {url} = await metadata.json();
-    const response = await fetch(url, {...options, credentials: "omit"});
+    const response = await fetch(url, {...options, credentials: "same-origin"});
     if (!response.ok || !response.headers.get("Content-Type")?.includes("application/pdf")) throw new Error();
     const blob = await response.blob();
     if (request.signal.aborted) return;
