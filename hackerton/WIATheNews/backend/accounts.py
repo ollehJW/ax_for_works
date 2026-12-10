@@ -144,7 +144,7 @@ if __name__ == "__main__":
     initialize()
     salt, hashed, code = new_credentials(getpass("로컬 시연 계정(local)의 새 비밀번호: "))
     with database() as db:
-        db.execute("INSERT OR REPLACE INTO account_credentials VALUES ('local','WIATheNews',?,?,?)",
+        db.execute("INSERT OR REPLACE INTO account_credentials VALUES ('local','위아더뉴스',?,?,?)",
                    (salt,hashed,digest(code)))
         db.execute("DELETE FROM account_sessions WHERE user_id='local'")
     print("시연 계정의 복구 코드:", code)

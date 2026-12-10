@@ -36,7 +36,7 @@ def init_db():
         CREATE TABLE IF NOT EXISTS roles(role_id TEXT PRIMARY KEY,name TEXT);
         CREATE TABLE IF NOT EXISTS users(user_id TEXT PRIMARY KEY,employee_id TEXT,full_name TEXT,
             team_id TEXT,role_id TEXT,email TEXT,is_active INTEGER,is_admin INTEGER,created_at TEXT,updated_at TEXT);
-        INSERT OR IGNORE INTO teams VALUES ('local','WIATheNews');
+        INSERT OR IGNORE INTO teams VALUES ('local','위아더뉴스');
         INSERT OR IGNORE INTO roles VALUES ('local','편집자');
         INSERT OR IGNORE INTO users VALUES ('local','local','로컬 워크스페이스','local','local','',1,0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP);
         """)

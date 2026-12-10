@@ -37,7 +37,7 @@ figcaption{font-size:15px;margin:10px 4px 0}a{color:#265d94}@media print{body,ma
 
 def report_heading(paper_id):
     return ('<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap">'
-            '<small>WIATheNews · 논문 요약 리포트</small>'
+            '<small>위아더뉴스 · 논문 요약 리포트</small>'
             f'<a style="margin-inline-start:auto;font-size:14px" href="https://arxiv.org/abs/{escape(paper_id)}">'
             'arXiv 원문 보기</a></div>')
 

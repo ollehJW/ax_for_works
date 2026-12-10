@@ -47,7 +47,7 @@ def add_title(db, sid, item, editions):
 
 def install():
     with database() as db:
-        db.execute("INSERT OR IGNORE INTO users(user_id,full_name,is_active,is_admin) VALUES (?, 'WIATheNews 편집부',1,0)", (PUBLISHER,))
+        db.execute("INSERT OR IGNORE INTO users(user_id,full_name,is_active,is_admin) VALUES (?, '위아더뉴스 편집부',1,0)", (PUBLISHER,))
         if db.execute("INSERT OR IGNORE INTO workspace_setup VALUES ('market-mocks-v1')").rowcount:
             db.execute("DELETE FROM subscriptions WHERE subscription_id='demo-market-entry' AND status='cancelled' AND NOT EXISTS (SELECT 1 FROM subscription_settings WHERE subscription_id='demo-market-entry')")
             day = "2026-12-01"

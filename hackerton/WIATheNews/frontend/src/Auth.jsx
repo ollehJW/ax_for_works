@@ -6,8 +6,8 @@ import { authRequest, postAuth } from './authApi';
 import './auth.css';
 
 function EditorialIntro() {
-  return <section className="login-intro editorial-intro" aria-label="WIATheNews 소개">
-    <img className="editorial-logo" src="/wiathenews.webp" alt="WIATheNews"/>
+  return <section className="login-intro editorial-intro" aria-label="위아더뉴스 소개">
+    <wia-brand></wia-brand>
     <header><h1>산업 뉴스와 연구 동향을<br/>한곳에서 읽으세요.</h1></header>
     <div className="editorial-contents">
       <div><Newspaper aria-hidden="true"/><section><h2>뉴스 구독</h2><p>관심 주제를 고르고 뉴스레터로 받아보세요.</p></section></div>

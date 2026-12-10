@@ -66,7 +66,7 @@ async def lifespan(app):
         await asyncio.gather(*tasks,return_exceptions=True)
 
 
-app = FastAPI(title='WIATheNews', version='0.2.0', lifespan=lifespan)
+app = FastAPI(title='위아더뉴스', version='0.2.0', lifespan=lifespan)
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=["localhost","127.0.0.1","[::1]","testserver"])
 app.router.route_class = ErrorRoute
 
@@ -111,7 +111,7 @@ async def csrf_guard(request: Request, call_next):
 
 @app.get('/api/health')
 async def health():
-    return {'status': 'ok', 'service': 'WIATheNews'}
+    return {'status': 'ok', 'service': '위아더뉴스'}
 
 
 def recommendation_failure(sample_id, error, status, message):

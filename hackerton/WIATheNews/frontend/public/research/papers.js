@@ -449,7 +449,7 @@ async function navigate() {
   $("subjects-page").hidden = !match;
   const title = patents ? "특허 동향 센싱" : storage ? "보관함" : searching ? "논문 검색" : match ? "분야별 연구 동향" : "오늘의 화제 논문";
   $("menu-crumb").textContent = title;
-  document.title = title + " · WIATheNews";
+  document.title = title + " · 위아더뉴스";
   for (const item of document.querySelectorAll(".research-menu a")) {
     if (item.textContent === title) item.setAttribute("aria-current", "page");
     else item.removeAttribute("aria-current");

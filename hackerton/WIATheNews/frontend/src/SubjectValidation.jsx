@@ -10,7 +10,7 @@ export default function SubjectValidationDialog({ validation, pending, selectedI
   return <><dialog ref={dialog} className="subject-validation-dialog" aria-labelledby="subject-validation-title" onCancel={e=>{e.preventDefault();if(!pending)onClose();}} onClick={e=>{if(e.target===dialog.current&&!pending)onClose();}}>
     <header className="subject-validation-header"><span className="tile-icon"><Sparkles size={22}/></span><div><h2 id="subject-validation-title">비슷한 주제의 뉴스레터가 있어요</h2><p>‘{validation.topic}’와 관련 있는 뉴스레터를 확인해 보세요.</p></div><button className="icon-button" aria-label="비슷한 뉴스레터 닫기" disabled={pending} onClick={onClose}><X size={20}/></button></header>
     <div className="subject-validation-results">{validation.matches.map((item,index)=><article className="subject-match" key={item.sample_id}>
-      <div className="subject-match-masthead"><span><Layers3 size={18}/>WIATheNews</span><span className="subject-match-number">{String(index+1).padStart(2,'0')}</span></div>
+      <div className="subject-match-masthead"><span><Layers3 size={18}/>위아더뉴스</span><span className="subject-match-number">{String(index+1).padStart(2,'0')}</span></div>
       <div className="subject-match-copy"><h3>{item.topic}</h3><div className="subject-match-meta"><span><Users size={14}/>{item.subscriberCount}명 구독</span>{item.subscriptionStatus==='active'&&<span className="subject-match-status"><Check size={12}/>구독 중</span>}</div></div>
       <div className="subject-match-reason"><span><Sparkles size={13}/>이 주제와 비슷해요</span><p>{item.reason}</p></div>
       <div className="subject-match-actions">
