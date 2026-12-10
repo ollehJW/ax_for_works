@@ -43,3 +43,15 @@
 #pat-abstract { margin:0; line-height:1.75; }
 @media(max-width:1050px) { .pat-summary { grid-template-columns:1fr 1fr; } .pat-summary .pat-total { grid-column:1/-1; flex-direction:row; align-items:center; } }
 @media(max-width:650px) { .pat-summary { grid-template-columns:1fr; } .pat-filters { gap:8px; } .pat-list { padding:12px; } }
+
+.pat-trend { margin:0 0 16px; padding:20px 24px 12px; background:white; border:1px solid #dce5ed; border-radius:16px; }
+.pat-trend figcaption { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+#pat-period { color:#526a83; font-size:.83rem; font-variant-numeric:tabular-nums; }
+.pat-plot { overflow-x:auto; }
+#pat-chart { width:100%; min-width:590px; max-height:220px; display:block; }
+#pat-chart text { font:12px var(--research-font); fill:#526a83; text-anchor:middle; }
+#pat-chart text[text-anchor=end] { text-anchor:end; }
+#pat-chart .pat-value { fill:#274965; font-weight:600; }
+#pat-chart .pat-gridline { stroke:#e3ebf2; }
+#pat-chart rect { fill:#a0bccd; }
+#pat-chart rect.current { fill:#227b81; }

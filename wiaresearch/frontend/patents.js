@@ -16,14 +16,20 @@ const companies = ["새봄모빌리티", "누리시스템즈", "솔빛엔지니�
 const offices = ["한국(KR)", "미국(US)", "PCT 국제출원"];
 const variants = ["장치", "제어 방법", "상태 추정 시스템", "성능 검증 방법", "운전 조건 보정 장치"];
 const records = [];
-for (let month = 1; month <= 11; month++) {
+// Month 1 is January 2026. Earlier months supply the rolling year for every selection.
+function yearMonth(month) {
+  return new Date(Date.UTC(2026, month - 1, 1)).toISOString().slice(0, 7);
+}
+for (let month = -10; month <= 11; month++) {
+  const period = yearMonth(month);
+  const seed = month > 0 ? month : month + 17;
   domains.forEach(([area, ...topics], d) => {
-    const count = 12 + ((month * (d + 3) + d * 7) % 17);
+    const count = 12 + ((seed * (d + 3) + d * 7) % 17);
     for (let i = 0; i < count; i++) {
-      const [ipc, topic, method] = topics[(i + month + d) % 5 < 3 ? 0 : 1];
-      const company = companies[(i % 3 + Math.floor(i / 4) + d + month) % companies.length];
+      const [ipc, topic, method] = topics[(i + seed + d) % 5 < 3 ? 0 : 1];
+      const company = i % 3 === 0 ? "현대위아" : companies[(i + d + seed) % companies.length];
       const day = String(1 + (i * 7 + d) % 28).padStart(2, "0");
-      const date = '2026-' + String(month).padStart(2,"0") + '-' + day;
+      const date = period + '-' + day;
       records.push({area, month, date, ipc, topic, company, office: offices[(i+d)%3],
         title: topic + " " + variants[i % variants.length],
         abstract: method + "하는 기술입니다. " + topic + "의 적용 조건과 작동 방식을 설명하는 예시 출원입니다.",
@@ -82,14 +88,48 @@ function renderPage() {
   $("pat-prev").disabled=page===1;
   $("pat-next").disabled=offset+10>=selected.length;
 }
+function renderTrend(scope, month) {
+  const counts = new Map();
+  for (const row of scope) counts.set(row.month, (counts.get(row.month) || 0) + 1);
+  const series = Array.from({length:12}, (_,i) => {
+    const m = month - 11 + i;
+    return {period:yearMonth(m), count:counts.get(m) || 0};
+  });
+  const max = Math.max(1, ...series.map(point => point.count));
+  const step = max > 100 ? 50 : 10;
+  const limit = Math.ceil(max / step) * step;
+  const chart = $("pat-chart");
+  chart.replaceChildren();
+  function draw(tag, attributes, text = "") {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key,value] of Object.entries(attributes)) node.setAttribute(key, value);
+    node.textContent = text;
+    chart.append(node);
+  }
+  for (const value of [0, limit / 2, limit]) {
+    const y = 139 - value / limit * 110;
+    draw("line", {x1:42,x2:950,y1:y,y2:y,class:"pat-gridline"});
+    draw("text", {x:33,y:y+4,"text-anchor":"end"}, String(value));
+  }
+  series.forEach(({period,count},i) => {
+    const x = 79 + i*75, height = count / limit * 110;
+    draw("rect", {x:x-17,y:139-height,width:34,height,rx:4,class:i===11?"current":""});
+    draw("text", {x,y:131-height,class:"pat-value"}, String(count));
+    draw("text", {x,y:162}, period.slice(2).replace("-", "."));
+  });
+  $("pat-period").textContent = series[0].period.replace("-", ".") + " – " + series[11].period.replace("-", ".") + " · 단위: 건";
+  chart.setAttribute("aria-label", series.map(p=>p.period+" "+p.count+"건").join(", "));
+}
+
 function refresh() {
   const month=Number($("pat-month").value), area=$("pat-area").value;
   const scope=area ? records.filter(r=>r.area===area) : records;
   selected=scope.filter(r=>r.month===month).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
+  renderTrend(scope,month);
   const previous=scope.filter(r=>r.month===month-1).length;
   const change=selected.length-previous;
   $("pat-total").textContent=selected.length.toLocaleString("ko-KR");
-  $("pat-change").textContent=month===1 ? "전월 비교 자료 없음" : "전월 대비 "+Math.abs(change)+"건 "+(change>0?"증가":change<0?"감소":"변동");
+  $("pat-change").textContent= "전월 대비 "+Math.abs(change)+"건 "+(change>0?"증가":change<0?"감소":"변동");
   rank("pat-companies","company",name=>name);
   const topics=new Map(selected.map(r=>[r.ipc,r.topic]));
   rank("pat-tech","ipc",code=>topics.get(code)+" · "+code);

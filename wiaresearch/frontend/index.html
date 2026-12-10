@@ -89,6 +89,10 @@
     <main id="patents-page" hidden>
       <div class="heading"><h1>특허 동향 <em>센싱</em></h1><span class="pat-sample">예시 데이터</span></div>
       <div class="pat-filters"><label>출원 기준월 <select id="pat-month"></select></label><label>기술 영역 <select id="pat-area"></select></label></div>
+      <figure class="pat-trend">
+        <figcaption><h2>최근 1년 출원 동향</h2><span id="pat-period"></span></figcaption>
+        <div class="pat-plot"><svg id="pat-chart" viewBox="0 0 960 170" role="img"></svg></div>
+      </figure>
       <section class="pat-summary" aria-label="월간 출원 통계">
         <div class="pat-total"><h2>특허 출원 수</h2><div><strong id="pat-total"></strong> 건</div><p id="pat-change"></p></div>
         <div class="pat-rank"><h2>상위 출원 기업</h2><ol id="pat-companies"></ol></div>
