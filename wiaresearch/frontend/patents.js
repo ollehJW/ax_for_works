@@ -41,10 +41,10 @@ const filingStats = new Map([
 function yearMonth(month) {
   return new Date(Date.UTC(2026, month - 1, 1)).toISOString().slice(0, 7);
 }
-function exampleDrawing(row) {
+function exampleDrawing(row, number=1) {
   const image = document.createElement("img");
-  image.src = new URL("./patent-drawings/"+row.drawing+".webp", import.meta.url);
-  image.alt = row.title+" 대표 도면";
+  image.src = new URL("./patent-drawings/"+row.drawing+(number===1?"":"-"+number)+".webp", import.meta.url);
+  image.alt = row.title+" 도 "+number;
   return image;
 }
 const $ = id => document.getElementById(id);
@@ -78,31 +78,60 @@ function selectDetailTab(name) {
 function openDetail(row, initialTab="basic") {
   const specimen = specimens[row.drawing];
   $("pat-title").textContent=row.title;
-  $("pat-detail-drawing").replaceChildren(exampleDrawing(row), el("figcaption", "도 1. "+specimen.figure));
+  const captions=[specimen.figure,...specimen.views];
+  const drawingChoices=$("pat-figure-choices");
+  function displayDrawing(number) {
+    $("pat-detail-drawing").replaceChildren(exampleDrawing(row,number),el("figcaption","도 "+number+". "+captions[number-1]));
+    Array.from(drawingChoices.children).forEach((button,i)=>button.setAttribute("aria-pressed",String(i+1===number)));
+  }
+  function figureLink(number) {
+    const button=el("button","도 "+number+" 보기");
+    button.onclick=()=>{
+      selectDetailTab("drawing");
+      displayDrawing(number);
+      drawingChoices.children[number-1].focus();
+    };
+    return button;
+  }
+  drawingChoices.replaceChildren(...captions.map((caption,i)=>{
+    const button=el("button","도 "+(i+1));
+    button.setAttribute("aria-label","도 "+(i+1)+". "+caption);
+    button.onclick=()=>displayDrawing(i+1);
+    return button;
+  }));
+  displayDrawing(1);
   $("pat-claims").replaceChildren(...specimen.claims.map((claim,i)=>{
+    const parent=claim.match(/^제(\d+)항에 있어서/);
     const section=el("section","");
     section.id="pat-claim-"+(i+1);
     section.tabIndex=-1;
-    section.append(el("h4","청구항 "+(i+1)+" · "+(i===0?"독립항":"종속항")),el("p",claim));
-    if(i>0) {
-      const reference=el("button","인용한 청구항 1 보기");
-      reference.onclick=()=>$("pat-claim-1").focus();
+    section.append(el("h4","청구항 "+(i+1)+" · "+(parent?"종속항":"독립항")),el("p",claim));
+    if(parent) {
+      const reference=el("button","인용한 청구항 "+parent[1]+" 보기");
+      reference.onclick=()=>$("pat-claim-"+parent[1]).focus();
       section.append(reference);
     }
     return section;
   }));
-  const paragraphs=[
-    ["기술분야", "본 발명은 "+row.topic+"에 관한 것으로, 구체적으로는 "+row.title+"에 관한 것이다."],
-    ["배경기술 및 과제",specimen.problem],["구성",specimen.structure],
-    ["실시예",specimen.operation],["발명의 효과",specimen.effect],
+  const groups=[
+    ["기술분야",["본 발명은 "+row.topic+" 분야의 "+row.title+"에 관한 것이다."]],
+    ["배경기술 및 해결하려는 과제",[specimen.problem,specimen.detail.designConstraint]],
+    ["과제의 해결수단",[specimen.structure]],
+    ["발명의 효과",[specimen.effect]],
+    ["도면의 간단한 설명",captions.map((caption,i)=>"도 "+(i+1)+". "+caption)],
+    ["발명을 실시하기 위한 구체적인 내용",[specimen.operation,specimen.detail.sectionView,specimen.detail.operationView]],
+    ["변형 실시형태",[specimen.detail.variant,specimen.detail.alternative]],
+    ["조립 및 작동 확인",[specimen.detail.assembly,specimen.detail.inspection,specimen.detail.verification]],
   ];
-  $("pat-specification").replaceChildren(...paragraphs.map(([heading,body],i)=>{
+  let paragraphNumber=0;
+  $("pat-specification").replaceChildren(...groups.map(([heading,paragraphs])=>{
     const section=el("section","");
-    section.append(el("h4",heading),el("p","["+String(i+1).padStart(4,"0")+"] "+body));
-    if(heading==="실시예") {
-      const link=el("button","도 1 보기");
-      link.onclick=()=>selectDetailTab("drawing");
-      section.append(link);
+    section.append(el("h4",heading));
+    for(const body of paragraphs){
+      const marker="["+String(++paragraphNumber).padStart(4,"0")+"] ";
+      section.append(el("p",marker+body));
+      const figure=body.match(/^도 (\d+)/);
+      if(figure) section.append(figureLink(Number(figure[1])));
     }
     return section;
   }));
@@ -122,9 +151,7 @@ function renderPage() {
   $("pat-rows").replaceChildren(...rows.map(row=>{
     const card = el("li", "");
     card.className = "pat-card";
-    const drawing = el("button", "");
-    drawing.setAttribute("aria-label",row.title+" 도면 보기");
-    drawing.onclick=()=>openDetail(row,"drawing");
+    const drawing = el("div", "");
     drawing.className = "pat-drawing";
     drawing.append(exampleDrawing(row));
     const description = el("div", "");
@@ -136,16 +163,16 @@ function renderPage() {
       field.append(el("dt", label), el("dd", value));
       details.append(field);
     }
-    description.append(context, el("h3", row.title), details);
+    const title=el("h3","");
+    const trigger=el("button",row.title);
+    trigger.className="pat-card-trigger";
+    trigger.setAttribute("aria-haspopup","dialog");
+    trigger.onclick=()=>openDetail(row);
+    title.append(trigger);
+    description.append(context, title, details);
     const abstract = el("p", row.abstract);
     abstract.className = "pat-card-abstract";
-    const view=el("button","");
-    view.className="pat-eye";
-    view.setAttribute("aria-label",row.title+" 상세 보기");
-    view.title="특허 상세 보기";
-    view.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
-    view.onclick=()=>openDetail(row);
-    card.append(drawing, description, abstract, view);
+    card.append(drawing, description, abstract);
     return card;
   }));
   $("pat-range").textContent= "대표 특허 "+rows.length+"건";

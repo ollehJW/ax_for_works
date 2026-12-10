@@ -57,15 +57,14 @@
 .pat-rank progress::-moz-progress-bar { background:#6789b1; }
 .pat-list { margin:22px 0; padding:22px; }
 #pat-rows { list-style:none; display:grid; gap:12px; margin:18px 0; padding:0; }
-.pat-card { display:grid; grid-template-columns:clamp(140px,20%,220px) minmax(0,1fr) auto; align-items:center; gap:clamp(12px,2vw,28px); padding:12px 18px 12px 12px; border:1px solid #d9e3eb; border-radius:14px; background:white; }
+.pat-card { position:relative; display:grid; grid-template-columns:clamp(140px,20%,220px) minmax(0,1fr); align-items:center; gap:clamp(12px,2vw,28px); padding:12px 18px 12px 12px; border:1px solid #d9e3eb; border-radius:14px; background:white; }
 .pat-card:hover,.pat-card:focus-within { border-color:#a8bfce; }
 .pat-list { container-type:inline-size; }
 .pat-card-abstract { grid-column:2; grid-row:2; margin:0; color:#4c6172; font-size:16px; line-height:1.6; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; overflow-wrap:anywhere; }
 .pat-card .pat-drawing { grid-row:1 / 3; }
-.pat-card .pat-eye { grid-column:-2; grid-row:1 / 3; }
 @container (min-width:820px) {
-  .pat-card { grid-template-columns:clamp(150px,19%,220px) minmax(0,1fr) minmax(0,1.2fr) auto; }
-  .pat-card .pat-drawing,.pat-card .pat-eye,.pat-card-abstract { grid-row:1; }
+  .pat-card { grid-template-columns:clamp(150px,19%,220px) minmax(0,1fr) minmax(0,1.2fr); }
+  .pat-card .pat-drawing,.pat-card-abstract { grid-row:1; }
   .pat-card-abstract { grid-column:3; padding-inline-start:18px; border-inline-start:1px solid #dce5eb; -webkit-line-clamp:5; }
 }
 .pat-drawing,#pat-detail-drawing { display:grid; place-items:center; color:#263039; background:#fcfcfa; border:1px solid #e1e4e1; border-radius:8px; }
@@ -80,14 +79,11 @@
 .pat-card dt { color:#5b7081; }
 .pat-card dd { color:#263e54; margin:0; font-weight:600; }
 @media(max-width:650px) {
-  .pat-card { grid-template-columns:minmax(0,1fr) auto; }
+  .pat-card { grid-template-columns:minmax(0,1fr); }
   .pat-card .pat-drawing { grid-column:1/-1; grid-row:1; }
-  .pat-card .pat-eye { grid-row:2; }
   .pat-card-abstract { grid-column:1/-1; grid-row:3; }
 }
-.pat-eye,.pat-dialog-top button { width:33px; height:33px; display:inline-grid; place-items:center; padding:0; border:1px solid #d6e2ec; border-radius:9px; color:#335876; background:#f6f9fc; cursor:pointer; }
-.pat-eye:hover { background:#e5f0f6; }
-.pat-eye svg { width:18px; fill:none; stroke:currentColor; stroke-width:1.65; }
+.pat-dialog-top button { width:33px; height:33px; display:inline-grid; place-items:center; padding:0; border:1px solid #d6e2ec; border-radius:9px; color:#335876; background:#f6f9fc; cursor:pointer; }
 #pat-dialog { max-width:min(960px,92vw); width:100%; padding:26px; color:#263e54; border:1px solid #c5d5e3; border-radius:18px; box-shadow:0 22px 85px #162e462e; }
 #pat-dialog::backdrop { background:#15273d80; backdrop-filter:blur(2px); }
 .pat-dialog-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; color:#516d85; font-size:14px; }
@@ -114,7 +110,13 @@
 
 #patents-page .catalog-pager :is(button,span) { font-size:14px; }
 
-.pat-drawing { cursor:zoom-in; padding:0; }
+.pat-card-trigger { padding:0; background:none; border:0; text-align:start; color:inherit; font:inherit; cursor:pointer; }
+.pat-card-trigger::after { content:""; position:absolute; inset:0; border-radius:14px; }
+.pat-card-trigger:focus-visible::after { outline:3px solid #427b9c; outline-offset:2px; }
+#pat-figure-choices { display:flex; flex-wrap:wrap; gap:8px; }
+#pat-figure-choices button { padding:7px 14px; border:1px solid #bdcdd8; border-radius:8px; background:white; color:#36586e; }
+#pat-figure-choices button[aria-pressed=true] { color:white; background:#245676; border-color:#245676; }
+#pat-specification p + p { margin-top:10px; }
 .pat-reader { display:grid; grid-template-columns:clamp(110px,18%,160px) minmax(0,1fr); border-top:1px solid #dce5ed; margin-top:18px; }
 .pat-reader [role=tablist] { display:flex; flex-direction:column; gap:4px; padding:16px 10px 0 0; }
 .pat-reader button { font:inherit; cursor:pointer; }

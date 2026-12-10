@@ -20,8 +20,10 @@ const assets = new Map([
 ]);
 
 for (const drawing of ["ball-joint","tripod","differential","disconnect","hub","hvac","cold-plate","valve","compressor","radiator"]) {
-  const file = "patent-drawings/"+drawing+".webp";
-  assets.set("/"+file, [file,"image/webp"]);
+  for (const suffix of ["","-2","-3"]) {
+    const file = "patent-drawings/"+drawing+suffix+".webp";
+    assets.set("/"+file, [file,"image/webp"]);
+  }
 }
 
 async function serveCachedMedia(req, res, asset) {
