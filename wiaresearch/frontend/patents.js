@@ -123,7 +123,7 @@ function renderTrend(scope, month) {
 
 function refresh() {
   const month=Number($("pat-month").value), area=$("pat-area").value;
-  const scope=area ? records.filter(r=>r.area===area) : records;
+  const scope=records.filter(r=>r.area===area);
   selected=scope.filter(r=>r.month===month).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
   renderTrend(scope,month);
   const previous=scope.filter(r=>r.month===month-1).length;
@@ -139,7 +139,6 @@ export function showPatentTrends() {
   if (initialized) return;
   initialized=true;
   for (let m=11;m>=1;m--) $("pat-month").add(new Option("2026년 "+m+"월",m));
-  $("pat-area").add(new Option("전체 기술 영역",""));
   for (const [area] of domains) $("pat-area").add(new Option(area,area));
   $("pat-month").onchange=$("pat-area").onchange=refresh;
   $("pat-prev").onclick=()=>{page--;renderPage()};
