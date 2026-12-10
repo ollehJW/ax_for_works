@@ -44,46 +44,181 @@ function el(tag, text) {
   return node;
 }
 let initialized = false, page = 1, selected = [];
-// Schematic examples for the mock publications, keyed by the technology depicted.
-const drawingPaths = {
-  "F16D 3/20": "M6 34h23l12-12h24l9 9 23-12 4 8-27 15-10 10H42L29 40H6z M32 34l14-8 17 4 6 10-12 8-17-8z M46 26l-4 14m21-10-6 18",
-  "F16H 1/28": "M54 8a26 26 0 1 0 .1 0z M54 12a22 22 0 1 0 .1 0z M54 26a8 8 0 1 0 .1 0z M54 15a5 5 0 1 0 .1 0z M42 36a5 5 0 1 0 .1 0z M66 36a5 5 0 1 0 .1 0z",
-  "B60H 1/32": "M21 24h18v20H21z M39 29h29v-9h17v27H68v-9H39 M24 24v-8h52v4 M26 44v8h51v-5 M72 24v18m4-18v18m4-18v18",
-  "F28F 9/02": "M18 16h12v36H18z M77 16h12v36H77z M30 20h47m-47 5h47m-47 5h47m-47 5h47m-47 5h47m-47 5h47 M9 20h9m71 28h12",
-  "H02K 1/20": "M54 8a26 26 0 1 0 .1 0z M54 17a17 17 0 1 0 .1 0z M54 27a7 7 0 1 0 .1 0z M52 9v7m5 0V9m21 22h-7m0 5h7m-26 16v7m5 0v-7m-20-16h-8m0-5h8",
-  "H02M 7/48": "M13 15h82M13 52h82 M30 15v8m-5 0h10v8H25z M30 31v8m-5 0h10v8H25z M30 47v5 M54 15v8m-5 0h10v8H49z M54 31v8m-5 0h10v8H49z M54 47v5 M78 15v8m-5 0h10v8H73z M78 31v8m-5 0h10v8H73z M78 47v5",
-  "B60W 30/02": "M36 12h36v44H36z M29 16h6v10h-6z M73 16h6v10h-6z M29 42h6v10h-6z M73 42h6v10h-6z M36 22h36m-36 24h36m-18-24v24",
-  "B60G 17/00": "M27 12h54M54 12v7l-13 4 26 5-26 5 26 5-26 5 13 4v8 M30 55h48 M50 18v29m8-29v29",
-  "B25J 9/16": "M18 56h45v-5H18z M31 51l9-25 5-2 20 8 14-17 5 4-16 21-22-8-7 19z M80 16l5-6 8 2m-9 7 7 3 5-6",
-  "G01S 17/89": "M11 47h23v9H11z M16 47v-8h13v8 M25 37l49-24m-49 24 63-12m-63 12 70 2m-70-2 54 14 M72 10v6m14 6v6m7 8v6m-16 6v6",
-  "B65G 1/04": "M14 12h48v42H14z M14 26h48m-48 14h48m-32-28v42m16-42v42 M69 54V17h5v37m0-14h17v5H74 M65 54h28",
-  "E04H 6/18": "M13 16h82v38H13z M13 35h82m-53-19v38m25-38v38 M18 30l3-6h11l4 6zm53 20 4-7h11l4 7z M54 49V21m-4 6 4-6 4 6",
-  "G05B 19/05": "M39 9h30v12H39z M54 21v9m-31 0h62m-62 0v10m31-10v10m31-10v10 M12 40h22v14H12z M43 40h22v14H43z M74 40h22v14H74z",
-  "B23Q 3/06": "M12 51h84v6H12z M20 51V26h9v10h10v8H25m63 7V26h-9v10H69v8h15 M40 29h28v22H40z M13 39h10m61 0h14",
-  "B24B 5/00": "M30 13a18 18 0 1 0 .1 0z M30 25a6 6 0 1 0 .1 0z M47 32h35v10H47z M82 35h13v4H82 M17 54h76",
-  "B23F 5/00": "M25 15h57v8H25z M29 23l6 8 6-8 6 8 6-8 6 8 6-8 6 8 6-8 M37 37l5-5 6 3 6-5 6 5 6-3 5 6-3 5 1 6-8 4-3 5h-8l-4-5-7-3 1-7z M54 39a5 5 0 1 0 .1 0z",
-  "G01M 13/02": "M12 32h23v18H12z M35 38h17v-6h14v18H52v-7H35 M66 39h21 M10 54h82 M56 28v-8h10l3-5 4 10 4-14 4 10h12",
-  "G01N 21/88": "M15 17l9-6 9 13-9 6z M28 30l21 18 23-18m-40-2 17 14 20-15 M68 22l12-12 10 9-12 12z M17 48h74v6H17z",
-  "G06T 17/00": "M54 8l31 14v26L54 60 23 46V22z M23 22l31 14 31-14m-31 14v24m0-52v26l31 14m-62-2 31-12 M38 15l32 14v25m-32-4V29l32-14",
-  "G06V 10/82": "M10 20h27v27H10z M14 41l7-12 4 6 4-4 5 10z M37 33h11m0-14v29m0-29h11m-11 14h11m-11 15h11 M59 15h8v8h-8z M59 29h8v8h-8z M59 44h8v8h-8z M67 19l19 14-19 15m0-15h19 M86 28h10v10H86z",
-  "F01P 7/00": "M14 25h24v24H14z M38 31h17v-9h18m0 23H55v-4H38 M73 15h14v38H73z M77 18v32m5-32v32 M22 25V13h58v2m0 38v5H22v-9",
-  "F02D 41/00": "M14 15h80v7H14z M23 22v9l5 6 5-6v-9m16 0v9l5 6 5-6v-9m16 0v9l5 6 5-6v-9 M28 40l-7 11m7-11v14m0-14 7 11m19-11-7 11m7-11v14m0-14 7 11m19-11-7 11m7-11v14m0-14 7 11",
-};
-function exampleDrawing(row) {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 108 68");
-  svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", row.topic + " 대표 도면");
-  const path = document.createElementNS(svg.namespaceURI, "path");
-  path.setAttribute("d", drawingPaths[row.ipc]);
-  svg.append(path);
-  if (["F16H 1/28", "H02K 1/20"].includes(row.ipc)) {
-    const axes = document.createElementNS(svg.namespaceURI, "path");
-    axes.setAttribute("d", "M19 34h70 M54 2v64");
-    axes.setAttribute("stroke-width", ".45");
-    axes.setAttribute("stroke-dasharray", "6 1.5 1 1.5");
-    svg.append(axes);
+// Geometric primitives use drawing-sheet coordinates. Inputs are local mock data.
+function ring(x,y,r) {
+  return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'"/>';
+}
+function plate(x,y,w,h,r=0) {
+  return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'"/>';
+}
+function linework(d) { return '<path d="'+d+'"/>'; }
+function repeat(n,draw) { return Array.from({length:n},(_,i)=>draw(i)).join(""); }
+function around(x,y,count,part) {
+  return repeat(count,i=>'<g transform="rotate('+360*i/count+' '+x+' '+y+')">'+part+'</g>');
+}
+function gear(x,y,r,teeth) {
+  const points = [];
+  for (let i=0;i<teeth;i++) {
+    for (const [phase,scale] of [[0,.86],[.18,1],[.57,1],[.8,.86]]) {
+      const a=(i+phase)*2*Math.PI/teeth;
+      points.push([(x+r*scale*Math.cos(a)).toFixed(2),(y+r*scale*Math.sin(a)).toFixed(2)].join(","));
+    }
   }
+  return '<polygon points="'+points.join(" ")+'"/>'+ring(x,y,r*.62)+ring(x,y,r*.22);
+}
+function flanged(x,y,r,n) {
+  return ring(x,y,r)+ring(x,y,r-3)+around(x,y,n,ring(x,y-r+5,1.4));
+}
+function rails(x,y,w,n,spacing) {
+  return repeat(n,i=>linework('M'+x+' '+(y+i*spacing)+'h'+w));
+}
+function rollers(x,y,n,pitch,r) {
+  return repeat(n,i=>ring(x+i*pitch,y,r)+ring(x+i*pitch,y,r*.4));
+}
+// The main view and the component detail share the same part dimensions.
+function drawAssembly(ipc,a,b,c) {
+  const n=3+a%3, r=17+c%10, x=66+a%31, y=40+b%26;
+  let main, detail;
+  switch(ipc) {
+    case "F16D 3/20": {
+      const end=134+b%20;
+      main=plate(13,48,65,12)+plate(18,45,23,18)+rails(18,48,23,4,3)
+        +linework('M64 44l15-16h34l18 15h'+(end-130)+'v22h-'+(end-130)+'l-18 16H79L64 65z')
+        +flanged(98,54,23,n+2)+around(98,54,n+1,ring(98,39,4))+plate(end,48,178-end,12);
+      detail=flanged(30,30,23,n+2)+around(30,30,n+1,ring(30,15,4))+ring(30,30,7);
+      break;
+    }
+    case "F16H 1/28":
+    case "H02K 1/20": {
+      const motor=ipc==="H02K 1/20", outer=34+a%9;
+      main=flanged(x,54,outer,n+4)+ring(x,54,outer-8)+gear(x,54,motor?16:11,10+b%7)
+        +around(x,54,motor?12+c%10:n,motor?plate(x-2,59-outer,4,9,1):gear(x,54-22,10,9))
+        +linework('M'+(x+outer+8)+' 35h28v38h-28z')+rails(x+outer+9,39,26,7,4);
+      detail=gear(30,30,24,12+b%11)+around(30,30,n,ring(30,19,2)); break;
+    }
+    case "F28F 9/02":
+    case "B60H 1/32":
+    case "F01P 7/00": {
+      const core=64+b%23, w=150-core;
+      main=plate(core,20,w,65,3)+plate(core+7,24,w-14,57)+rails(core+8,28,w-16,9,6)
+        +repeat(6+a%6,i=>linework('M'+(core+9+i*(w-20)/(5+a%6))+' 25v55'))
+        +plate(18,y-12,29,24,4)+flanged(32,y,10,n)+linework('M32 '+(y-12)+'V14h'+(core-27)+'v7 M32 '+(y+12)+'v'+(88-y-12)+'h'+(core-27)+'v-4')
+        +plate(153,42,18,21,3)+linework('M150 48h3m0 10h-3');
+      if(ipc==="F01P 7/00") main+=around(162,52,4,linework('M162 52q-8-9 0-9q4 4 0 9z'));
+      if(ipc==="B60H 1/32") main+=linework('M48 51h8l5-5v10l-5-5h-8');
+      detail=plate(5,9,50,42,5)+repeat(n+2,i=>plate(11,14+i*32/(n+2),37,3,1));break;
+    }
+    case "B60G 17/00":
+    case "B60W 30/02": {
+      const axle=38+a%12, right=177-axle;
+      main=plate(axle,20,right-axle,66,9)+plate(x-9,32,22,38,4)
+        +[28,74].map(h=>plate(axle-12,h-10,11,21,3)+plate(right+1,h-10,11,21,3)
+          +linework('M'+axle+' '+h+'l20 7h'+(right-axle-40)+'l20-7 M'+axle+' '+(h+4)+'h'+(right-axle))).join("")
+        +linework('M'+x+' 36V20m0 66V70');
+      detail=plate(25,5,10,48,2)+plate(16,8,28,4)+plate(16,48,28,4)
+        +repeat(n+2,i=>linework('M17 '+(14+i*32/(n+2))+'l26 -4'));break;
+    }
+    case "H02M 7/48":
+    case "G05B 19/05": {
+      const channels=n+1, step=128/channels;
+      main=plate(10,16,160,72,3)+rails(17,24,145,2,55)
+        +repeat(channels,i=>{
+          const u=25+i*step;
+          return linework('M'+u+' 24v10m0 13v11m0 13v8')+plate(u-5,34,10,13)+plate(u-5,58,10,13)
+            +linework('M'+(u+5)+' 41h8v23h-8 M'+(u+1)+' 54h'+(step-5))+ring(u,53,1.8);
+        });
+      detail=plate(12,11,36,38,3)+repeat(n+2,i=>linework('M7 '+(14+i*4)+'h5m36 0h6'))
+        +plate(20,20,20,18)+ring(16,15,1);break;
+    }
+    case "B25J 9/16": {
+      const joints=[[32,77],[48+a%18,28+b%17],[103+c%24,43+b%22],[149+a%14,22+c%18]];
+      main=plate(12,85,46,6)+plate(20,78,31,7);
+      for(let i=1;i<joints.length;i++){
+        const [u,v]=joints[i-1],[s,t]=joints[i], angle=Math.atan2(t-v,s-u)*180/Math.PI;
+        main+='<g transform="translate('+u+' '+v+') rotate('+angle+')">'+plate(0,-5,Math.hypot(t-v,s-u),10,4)+'</g>';
+      }
+      main+=joints.map(([u,v],i)=>flanged(u,v,10-i,4)).join("");
+      const [u,v]=joints[3]; main+=linework('M'+u+' '+v+'l8-8h12v4h-9l-5 6 5 5h9v4h-12z');
+      detail=flanged(30,30,24,n+2)+gear(30,30,14,12+a%7);break;
+    }
+    case "B65G 1/04":
+    case "E04H 6/18": {
+      const bays=n+1, width=132/bays, decks=3+b%2, height=70/decks;
+      main=plate(12,14,132,70)+repeat(bays,i=>repeat(decks,j=>{
+        const u=12+i*width,v=14+j*height;
+        let load="";
+        if((i+j+c)%3!==0) load=ipc==="E04H 6/18"?linework('M'+(u+3)+' '+(v+height-4)+'v-4l4-1 3-4h7l4 4 3 2v3z'):plate(u+4,v+5,width-8,height-9);
+        return plate(u,v,width,height)+load;
+      }))+plate(151,12,5,75)+plate(144,y,24,5)+rollers(147,88,3,8,3);
+      detail=plate(5,31,49,6)+rollers(13,41,3,16,5)+plate(23,12,16,18,2);break;
+    }
+    case "B23F 5/00":
+    case "B24B 5/00":
+    case "B23Q 3/06":
+    case "G01M 13/02": {
+      main=plate(10,79,164,8)+plate(16,73,146,6)+plate(21,40,29,32,3)+rails(24,44,23,6,4)
+        +plate(49,50,82,8)+plate(125,39,24,33,3)+plate(148,49,23,11)
+        +flanged(x,53,r+3,n+1);
+      main+=ipc==="B23F 5/00"?gear(x,53,r,16+a%8):ipc==="B23Q 3/06"?plate(x-11,40,22,26):ring(x,53,r-4)+ring(x,53,5);
+      main+=plate(x+12,15,31,9)+linework('M'+(x+26)+' 24v9l-5 7m9-16v9l-5 8');
+      detail=ipc==="B23F 5/00"?gear(30,30,24,16+a%8):flanged(30,30,24,n+1)+ring(30,30,13)+ring(30,30,6);break;
+    }
+    case "F02D 41/00": {
+      main=plate(12,17,153,11,4)+repeat(n,i=>{
+        const u=25+i*126/(n-1),len=20+b%14;
+        return plate(u-5,28,10,len,2)+rails(u-6,33,12,4,3)+linework('M'+(u-4)+' '+(28+len)+'l4 10 4-10m-4 12-6 11m6-11v13m0-13 6 11')+plate(u-12,75,24,11,3);
+      });
+      detail=plate(23,5,14,34,3)+rails(20,13,20,6,3)+linework('M24 39l6 14 6-14m-6-31v40');break;
+    }
+    case "G01S 17/89":
+    case "G01N 21/88":
+    case "G06T 17/00":
+    case "G06V 10/82": {
+      const sensor=24+a%22, target=104+b%23;
+      main=plate(10,80,162,6)+plate(sensor-12,70,24,10)+plate(sensor-4,37,8,33)
+        +plate(sensor-13,23,24,16,3)+plate(sensor+11,26,7,10)
+        +linework('M'+(sensor+18)+' 28L'+target+' 40m-'+(target-sensor-18)+'-5L'+target+' 72')
+        +plate(target,38,32,35)+linework('M'+target+' 38l13-10h32l-13 10m13-10v34l-13 11')
+        +repeat(n+1,i=>linework('M'+(target+i*32/n)+' 39v32'))+rails(target,43,32,4,7);
+      detail=ipc==="G06V 10/82"||ipc==="G06T 17/00"?plate(5,8,50,44)+repeat(n,i=>linework('M5 '+(12+i*7)+'l50 '+(12-i*3)+'m-50 0 50 -12')):flanged(30,30,22,n+1)+ring(30,30,13)+ring(30,30,8);break;
+    }
+    default: throw new Error("Missing mock drawing for "+ipc);
+  }
+  // Show the measurement or actuation equipment specific to the disclosed process.
+  if (ipc==="G01M 13/02") {
+    main+=plate(126,8,43,22,2)+linework('M129 20h5l3-5 4 10 4-14 5 12 4-7 4 4h8 M134 30v5h-13v14');
+  } else if (ipc==="G06V 10/82") {
+    main+=plate(71,9,36,15,2)+repeat(4,i=>ring(76+i*8,16,2))
+      +linework('M71 16H54v9m53-9h29v12');
+  } else if (ipc==="G01S 17/89") {
+    main+=repeat(n+2,i=>linework('M'+(24+a%22+18)+' 32L'+(105+b%23)+' '+(36+7*i)));
+  } else if (ipc==="G06T 17/00") {
+    main+=repeat(n,i=>linework('M'+(104+b%23+i*32/n)+' 38l'+32/n+' 34'));
+  } else if (ipc==="B60G 17/00") {
+    main+=repeat(4,i=>{
+      const u=i%2?114:50,v=i<2?26:66;
+      return linework('M'+u+' '+v+'l5 2-7 2 7 2-7 2 7 2-5 2');
+    });
+  } else if (ipc==="G05B 19/05") {
+    main+=plate(40,5,88,9,2)+repeat(10,i=>ring(46+i*8,9,1.5))+linework('M48 14v6m65-6v6');
+  }
+  return {main, detail};
+}
+function exampleDrawing(row) {
+  const serial=Number(row.id.slice(5));
+  // A reversible permutation gives neighboring publications visibly different dimensions.
+  const key=(serial*4051)%8192;
+  const a=key%97,b=Math.floor(key/97)+key%37,c=(key*17)%101;
+  const {main,detail}=drawAssembly(row.ipc,a,b,c);
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("viewBox","0 0 256 116");
+  svg.setAttribute("role","img");
+  svg.setAttribute("aria-label",row.title+" 대표 도면");
+  // Vary the component proportions continuously within the scope of each assembly.
+  const width=(.89+.15*key/8192).toFixed(6);
+  svg.innerHTML='<g transform="translate(5 2) scale('+width+' 1)">'+main+'</g>'
+    +'<g transform="translate(184 22)">'+detail+'</g>'
+    +'<g class="pat-figure-label"><text x="90" y="108">FIG. 1</text><text x="214" y="97">FIG. 1A</text></g>';
   return svg;
 }
 function rank(id, key, label) {
