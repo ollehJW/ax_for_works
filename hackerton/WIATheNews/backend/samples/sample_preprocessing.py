@@ -25,7 +25,7 @@ async def preprocess_articles(topic,articles,on_progress):
     raw=await chat_completion([
         {'role':'system','content':PREPROCESS_PROMPT},
         {'role':'user','content':json.dumps(payload,ensure_ascii=False)},
-    ],PREPROCESS_SCHEMA,max_tokens=1000,operation='sample_article_preprocessing',schema_name='sample_article_indices')
+    ],PREPROCESS_SCHEMA,max_tokens=None,operation='sample_article_preprocessing',schema_name='sample_article_indices')
     try:
         result=json.loads(raw)
         if not isinstance(result,dict) or set(result)!={'keep_indices'}:raise ValueError()

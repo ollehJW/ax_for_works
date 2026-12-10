@@ -59,6 +59,7 @@ def retry_delay(exc):
 
 
 async def chat_completion(messages, schema, max_tokens=16000, operation="domain_recommendation", schema_name="domain_recommendations"):
+    token_options = {} if max_tokens is None else {'max_completion_tokens': max_tokens}
     for attempt in range(2):
         started = time.monotonic()
         request_id = start_attempt(operation)
@@ -69,7 +70,7 @@ async def chat_completion(messages, schema, max_tokens=16000, operation="domain_
                     model=os.environ['OPENAI_MODEL'], messages=messages,
                     response_format={'type': 'json_schema', 'json_schema': {
                         'name': schema_name, 'strict': True, 'schema': schema}},
-                    max_completion_tokens=max_tokens,
+                    **token_options,
                 )
             if not response.choices:
                 raise InvalidLLMResponse('No choices returned')
