@@ -1,7 +1,12 @@
 // November demo publications. Each record owns a separately illustrated drawing.
 const drive = "구동·등속조인트·액슬";
 const thermal = "차량 공조·통합 열관리";
-const domains = [drive, thermal];
+const domains = [
+  drive, thermal, "전동화·모터·전력변환", "차량 동역학·주행제어",
+  "로봇·자율주행·관제", "자동물류·창고·주차", "스마트팩토리·생산설비",
+  "정밀가공·기어·소재공정", "품질검사·시험·소음진동", "머신비전·AI·디지털 트윈",
+  "엔진·동력계",
+];
 const records = [
   [drive,"ball-joint","볼 케이지를 분리할 수 있는 고정형 등속조인트","F16D 3/20","볼식 등속조인트","외륜의 곡선 홈과 내륜 사이에 볼을 배치하고, 케이지를 축 방향으로 분리할 수 있게 구성합니다.","현대위아","한국(KR)",27],
   [drive,"tripod","축방향 변위를 흡수하는 트라이포드 조인트","F16D 3/20","트라이포드 조인트","세 갈래 스파이더의 롤러가 튤립 하우징의 트랙을 따라 움직이며 구동축 길이 변화를 흡수합니다.","현대위아","미국(US)",22],
@@ -151,7 +156,11 @@ export function showPatentTrends() {
   if (initialized) return;
   initialized=true;
   $("pat-month").add(new Option("2026년 11월",11));
-  for (const area of domains) $("pat-area").add(new Option(area,area));
+  for (const area of domains) {
+    const option = new Option(area,area);
+    option.disabled = !records.some(record => record.area === area);
+    $("pat-area").add(option);
+  }
   $("pat-month").onchange=$("pat-area").onchange=refresh;
   $("pat-prev").onclick=()=>{page--;renderPage()};
   $("pat-next").onclick=()=>{page++;renderPage()};

@@ -32,7 +32,8 @@
     scrollbar-width:thin;
   }
   .pat-filters option { display:flex; align-items:center; min-height:42px; padding:7px 12px; border-radius:7px; cursor:pointer; }
-  .pat-filters option:hover { background:#f0f5f9; }
+  .pat-filters option:enabled:hover { background:#f0f5f9; }
+  .pat-filters option:disabled { color:#758491; cursor:not-allowed; }
   .pat-filters option:checked { color:#1f5176; background:#e5f0f8; font-weight:650; }
   .pat-filters option::checkmark { order:1; margin-inline-start:auto; }
   .pat-filters option:focus-visible { outline:2px solid #678daa; outline-offset:-2px; }
