@@ -93,7 +93,7 @@
 #pat-info { display:grid; grid-template-columns:auto 1fr; gap:8px 24px; border-block:1px solid #dce5ed; padding:16px 0; font-size:15px; }
 #pat-info dt { color:#597086; } #pat-info dd { margin:0; }
 #pat-dialog h3 { font-size:1rem; margin-bottom:5px; }
-#pat-abstract { margin:0; font-size:16px; line-height:1.75; }
+#pat-abstract { text-align:justify; margin:0; font-size:16px; line-height:1.75; }
 @media(max-width:1050px) { .pat-summary { grid-template-columns:1fr 1fr; } .pat-summary .pat-total { grid-column:1/-1; flex-direction:row; align-items:center; } }
 @media(max-width:650px) { .pat-summary { grid-template-columns:1fr; } .pat-filters { grid-template-columns:1fr; gap:12px; } .pat-list { padding:12px; } }
 
@@ -136,7 +136,7 @@
 #pat-claims > p, #pat-specification > p { white-space:pre-line; line-height:1.8; overflow-wrap:anywhere; }
 .pat-reader-body .pat-text-section { margin:12px 0; padding:16px 18px; border:1px solid #d5e3e9; border-radius:10px; background:#fff; }
 .pat-text-section h4 { padding-left:10px; border-left:3px solid #237a80; }
-.pat-reader-body .pat-text-section p { margin:8px 0 0; white-space:pre-line; overflow-wrap:anywhere; }
+.pat-reader-body .pat-text-section p { margin:8px 0 0; white-space:normal; overflow-wrap:anywhere; }
 .pat-text-section small { color:#546e81; font-variant-numeric:tabular-nums; }
 #pat-original { padding:20px; border:1px solid #cfdee5; border-radius:12px; background:#f6fafb; }
 #pat-original p { color:#506678; }
