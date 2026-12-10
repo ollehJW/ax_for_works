@@ -79,7 +79,7 @@ def dashboard(params):
 
 def specification(patent_id):
     with database() as db:
-        row = db.execute("""SELECT claims_text,description_text,specification_url
+        row = db.execute("""SELECT application_number AS number,claims_text,description_text,specification_url
             FROM wiaresearch.patents WHERE patent_id=%s""",(patent_id,)).fetchone()
     if row is None:
         raise KeyError(patent_id)

@@ -36,12 +36,49 @@ function drawing(row) {
   img.src = row.drawing;
   return img;
 }
+const headings = new Map([
+  "기술분야","배경기술","선행기술문헌","특허문헌","비특허문헌","발명의 내용",
+  "해결하려는 과제","과제의 해결 수단","발명의 효과","도면의 간단한 설명",
+  "발명을 실시하기 위한 구체적인 내용","산업상 이용가능성","부호의 설명"
+].map(label=>[label.replaceAll(" ",""),label]));
+
+function renderSections(panel, text, claims) {
+  panel.replaceChildren();
+  if (!text) {
+    panel.textContent="현재 텍스트로 제공할 수 없는 항목입니다.";
+    return;
+  }
+  let section, paragraph;
+  for (const raw of text.split("\n")) {
+    const line=raw.trim(), compact=line.replace(/\s+/g,"");
+    if (!line) { paragraph=null; continue; }
+    if (claims ? /^(청구범위|특허청구의범위)$/.test(compact) : compact==="발명의설명") continue;
+    const claim=claims && /^청\s*구\s*항\s*(\d+)[.。]?$/.exec(line);
+    const label=claims ? (claim && "청구항 "+claim[1]) : headings.get(compact);
+    if (label || !section) {
+      section=el("section","");
+      section.className="pat-text-section";
+      if (label) section.append(el("h4",label));
+      panel.append(section);
+      paragraph=null;
+      if (label) continue;
+    }
+    const marker=!claims && /^\[(\d{4,})\]\s*(.*)$/.exec(line);
+    if (marker || !paragraph) {
+      paragraph=el("p","");
+      section.append(paragraph);
+    }
+    if (marker) paragraph.append(el("small","["+marker[1]+"]")," ",marker[2]);
+    else paragraph.append(paragraph.hasChildNodes() ? "\n"+line : line);
+  }
+}
+
 let activeDetail = 0;
 async function openDetail(row) {
   const version=++activeDetail;
   $("pat-title").textContent=row.title;
   $("pat-detail-drawing").replaceChildren(drawing(row));
-  const panels=[$("pat-claims"),$("pat-specification")];
+  const panels=[$("pat-claims"),$("pat-specification"),$("pat-original")];
   panels.forEach(panel=>panel.textContent="원문을 불러오는 중입니다.");
   const info=$("pat-info");
   info.replaceChildren();
@@ -58,18 +95,18 @@ async function openDetail(row) {
     if(!response.ok) throw new Error();
     const data=await response.json();
     if(version!==activeDetail) return;
-    [data.claims_text,data.description_text].forEach((body,i)=>{
-      const panel=panels[i];
-      panel.replaceChildren();
-      if(data.specification_url){
-        const link=el("a","공보 원문 PDF 열기");
-        link.href=data.specification_url;
-        link.target="_blank";
-        link.rel="noopener noreferrer";
-        panel.append(link);
-      }
-      panel.append(el("p",body || "현재 텍스트로 제공할 수 없는 항목입니다."));
-    });
+    renderSections(panels[0],data.claims_text,true);
+    renderSections(panels[1],data.description_text,false);
+    const original=panels[2];
+    original.replaceChildren();
+    if (data.specification_url) {
+      const label=el("strong",row.title);
+      const link=el("a","공보 원문 PDF 다운로드");
+      link.className="pat-download";
+      link.href="./api/patent-pdf/"+row.id;
+      link.download=row.number+".pdf";
+      original.append(label,el("p",row.office+" · "+row.number),link);
+    } else original.textContent="제공된 공보 원문이 없습니다.";
   } catch {
     if(version===activeDetail) panels.forEach(panel=>panel.textContent="공보 내용을 불러올 수 없습니다. 다시 열어 주세요.");
   }

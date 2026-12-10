@@ -98,6 +98,29 @@ async function serveDailyMedia(req, res, path) {
   else res.end();
 }
 
+async function downloadPatent(req, res, id) {
+  const lookup = await fetch("http://127.0.0.1:" + (process.env.BACKEND_PORT || 1019) + "/api/patent-trends?id=" + id, {
+    headers: {cookie:req.headers.cookie || ""}, signal:AbortSignal.timeout(5000),
+  });
+  if (!lookup.ok) { await lookup.body?.cancel(); return res.writeHead(lookup.status).end(); }
+  const {specification_url, number} = await lookup.json();
+  if (!specification_url) return res.writeHead(404).end();
+  const url = new URL(specification_url);
+  if (url.origin !== "https://plus.kipris.or.kr" || url.username || url.password ||
+      !["/openapi/fileToss.jsp","/kiprisplusws/fileToss.jsp"].includes(url.pathname)) return res.writeHead(502).end();
+  const upstream = await fetch(url, {redirect:"error", signal:AbortSignal.timeout(120000)});
+  const type = upstream.headers.get("content-type")?.split(";")[0];
+  if (!upstream.ok || !["application/pdf","application/octet-stream"].includes(type)) {
+    await upstream.body?.cancel();
+    return res.writeHead(502).end();
+  }
+  const filename = typeof number === "string" && /^[A-Za-z0-9-]+$/.test(number) ? number : id;
+  res.writeHead(200, {"Content-Type":"application/pdf", "Content-Disposition":'attachment; filename="'+filename+'.pdf"',
+    "Cache-Control":"private, no-store"});
+  if (req.method === "HEAD") { await upstream.body.cancel(); return res.end(); }
+  await pipeline(Readable.fromWeb(upstream.body),res);
+}
+
 createServer(async (req, res) => {
   const path = req.url.split("?")[0];
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -119,6 +142,8 @@ createServer(async (req, res) => {
       return res.writeHead(403).end();
     if (!event && !save && !startReport && req.method !== "GET" && req.method !== "HEAD")
       return res.writeHead(405).end();
+    const patentDownload = /^\/api\/patent-pdf\/(\d{1,18})$/.exec(path);
+    if (patentDownload) return await downloadPatent(req,res,patentDownload[1]);
     if (/^\/api\/daily-media\/[\w.%/-]{1,90}\/(media|thumbnail)$/.test(path))
       return await serveDailyMedia(req, res, path);
     const thumbnail = /^\/api\/thumbnails\/[\w.%/-]{1,90}$/.test(path);
