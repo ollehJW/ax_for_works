@@ -10,6 +10,33 @@
 .pat-filters select { appearance:none; width:100%; min-height:56px; padding:10px 42px 10px 49px; border:1px solid #b9ccdc; border-radius:12px; background:white; color:#183b58; font:650 1.12rem/1.45 var(--research-font); cursor:pointer; }
 .pat-filters select:hover { border-color:#7095b1; }
 .pat-filters select:focus-visible { outline:3px solid #86b3da; outline-offset:2px; }
+@supports (appearance:base-select) {
+  .pat-filters select, .pat-filters select::picker(select) { appearance:base-select; }
+  .pat-filters select { align-items:center; }
+  .pat-filters select::picker-icon { display:none; }
+  .pat-filters select:open { border-color:#7095b1; background:#f5f9fc; }
+  .pat-select:has(select:open)::after { transform:translateY(-25%) rotate(225deg); }
+  .pat-filters select::picker(select) {
+    box-sizing:border-box;
+    width:anchor-size(width);
+    max-height:min(320px,45vh);
+    overflow-y:auto;
+    margin-block:3px;
+    padding:5px;
+    border:1px solid #9bb6ca;
+    border-radius:12px;
+    background:white;
+    box-shadow:0 8px 22px #183b581c;
+    color:#25455e;
+    font:500 1rem/1.4 var(--research-font);
+    scrollbar-width:thin;
+  }
+  .pat-filters option { display:flex; align-items:center; min-height:42px; padding:7px 12px; border-radius:7px; cursor:pointer; }
+  .pat-filters option:hover { background:#f0f5f9; }
+  .pat-filters option:checked { color:#1f5176; background:#e5f0f8; font-weight:650; }
+  .pat-filters option::checkmark { order:1; margin-inline-start:auto; }
+  .pat-filters option:focus-visible { outline:2px solid #678daa; outline-offset:-2px; }
+}
 .pat-summary { display:grid; grid-template-columns:minmax(170px,.75fr) repeat(2,minmax(220px,1.2fr)); gap:14px; }
 .pat-summary > div,.pat-list { border-radius:16px; border:1px solid #dce5ed; background:white; }
 .pat-summary > div { padding:20px clamp(14px,2vw,26px); }
