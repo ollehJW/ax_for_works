@@ -187,3 +187,31 @@ CREATE TABLE IF NOT EXISTS wiaresearch.patents_us PARTITION OF wiaresearch.paten
 CREATE TABLE IF NOT EXISTS wiaresearch.patents_wo PARTITION OF wiaresearch.patent_publications FOR VALUES IN ('WO');
 CREATE INDEX IF NOT EXISTS patent_publications_ipc ON wiaresearch.patent_publications USING gin (ipc_subclasses);
 CREATE INDEX IF NOT EXISTS patent_publications_date ON wiaresearch.patent_publications (published_on);
+
+CREATE TABLE IF NOT EXISTS wiaresearch.patents (
+    patent_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    authority text NOT NULL,
+    application_number text NOT NULL,
+    application_number_raw text NOT NULL,
+    filed_on date NOT NULL,
+    first_published_on date,
+    registered_on date,
+    title text, abstract text, language text,
+    applicants text[] NOT NULL, inventors text[] NOT NULL,
+    ipc_codes text[] NOT NULL, ipc_subclasses text[] NOT NULL,
+    family_id text, priority_claims jsonb,
+    source text NOT NULL DEFAULT 'KIPRISPlus',
+    source_records jsonb NOT NULL,
+    first_seen_at timestamptz NOT NULL DEFAULT now(),
+    last_checked_at timestamptz NOT NULL DEFAULT now(),
+    detail_fetched_at timestamptz,
+    UNIQUE(authority, application_number)
+);
+CREATE INDEX IF NOT EXISTS patents_filed ON wiaresearch.patents(authority, filed_on);
+CREATE INDEX IF NOT EXISTS patents_ipc ON wiaresearch.patents USING gin(ipc_subclasses);
+
+CREATE TABLE IF NOT EXISTS wiaresearch.patent_collection_runs (
+    authority text NOT NULL, filing_month date NOT NULL, checked_at timestamptz NOT NULL DEFAULT now(),
+    candidates integer NOT NULL, matched_applications integer NOT NULL,
+    PRIMARY KEY(authority, filing_month)
+);

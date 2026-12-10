@@ -1,0 +1,177 @@
+"""Collect publicly searchable KR and US filings in the configured IPC subclasses."""
+import argparse
+import calendar
+from datetime import date, datetime, timedelta
+import os
+import re
+import time
+from urllib.parse import urlencode
+from urllib.request import urlopen
+from xml.etree import ElementTree
+
+from psycopg.types.json import Jsonb
+from zoneinfo import ZoneInfo
+
+from collect_patents import IPC, ipc_fields, iso_date
+from store import database
+
+KST = ZoneInfo("Asia/Seoul")
+START = date(2026, 11, 1)
+PAGE_SIZE = 100
+INTEREST = set(IPC)
+
+def rows(country, start, end):
+    period = f"{start:%Y%m%d}~{end:%Y%m%d}"
+    key = os.environ["KIPRIS_SERVICE_KEY"]
+    if country == "KR":
+        path = "kipo-api/kipi/patUtiModInfoSearchSevice/getAdvancedSearch"
+        params = dict(applicationDate=period, patent="true", utility="false",
+                      ServiceKey=key, numOfRows=PAGE_SIZE)
+        page_key, count_tag, item_tag = "pageNo", "totalCount", "item"
+    else:
+        path = "openapi/rest/ForeignPatentAdvencedSearchService/freeSearch"
+        params = dict(free=f"AD=[{period}]", collectionValues="US", accessKey=key, docsCount=PAGE_SIZE)
+        page_key, count_tag, item_tag = "currentPage", "totalSearchCount", "searchResult"
+    seen = set()
+    expected = None
+    page = 1
+    while True:
+        params[page_key] = page
+        with urlopen("https://plus.kipris.or.kr/" + path + "?" + urlencode(params), timeout=90) as resp:
+            root = ElementTree.parse(resp)
+        code = root.findtext(".//resultCode")
+        if code not in (("", "00") if country == "US" else ("00",)):
+            raise RuntimeError(f"{country} API error: {code}")
+        total = int(root.findtext(".//" + count_tag))
+        if expected is not None and expected != total:
+            raise ValueError("Search total changed during collection")
+        expected = total
+        items = root.findall(".//items/" + item_tag)
+        if len(items) != min(PAGE_SIZE, total-len(seen)):
+            raise ValueError(f"Incomplete {country} results on page {page}")
+        for elem in items:
+            record = {n.tag: (n.text or "").strip() for n in elem}
+            identity = record.get("ltrtno") or record["applicationNumber"]
+            if identity in seen or (country == "US" and record.get("countryCode") != "US"):
+                raise ValueError(f"Unexpected page identity for {country}")
+            filed = date.fromisoformat(iso_date(record["applicationDate"]))
+            if not start <= filed <= end:
+                raise ValueError("API did not honor filing date")
+            seen.add(identity)
+            yield record
+        if len(seen) == total:
+            return
+        page += 1
+        time.sleep(0.25)
+
+
+def names(value):
+    return list(dict.fromkeys(v.strip() for v in (value or "").split("|") if v.strip()))
+
+
+def save(db, country, row):
+    ipc = ipc_fields(re.findall(r"[A-H]\s*\d{2}\s*[A-Z]\s*\d+\s*/\s*\d+", row.get("ipcNumber") or row.get("ipc", ""), re.I))
+    if not INTEREST.intersection(ipc["ipc_subclasses"]):
+        return None
+    raw = row.get("applicationNumber") or row["applicationNo"]
+    number = re.sub(r"[-/ ,]", "", raw)
+    if not number.isdigit():
+        raise ValueError("Invalid application number")
+    publication = row.get("ltrtno") or row.get("openNumber") or row.get("registerNumber") or number
+    # Drop transport-only fields and never persist credential-bearing URLs.
+    record = {k:v for k,v in row.items() if v and k != "indexNo"
+              and not re.search(r"(accesskey|servicekey)=", v, re.I)}
+    priority = {"number":row.get("priorityNo"), "date":row.get("priorityDate")}
+    db.execute("""
+        INSERT INTO wiaresearch.patents AS p
+          (authority,application_number,application_number_raw,filed_on,first_published_on,registered_on,
+           title,abstract,language,applicants,inventors,ipc_codes,ipc_subclasses,family_id,priority_claims,source_records)
+        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+        ON CONFLICT(authority,application_number) DO UPDATE SET
+          first_published_on=least(p.first_published_on,excluded.first_published_on),
+          registered_on=coalesce(excluded.registered_on,p.registered_on),
+          title=coalesce(excluded.title,p.title), abstract=coalesce(excluded.abstract,p.abstract),
+          applicants=ARRAY(SELECT DISTINCT unnest(p.applicants||excluded.applicants)),
+          inventors=ARRAY(SELECT DISTINCT unnest(p.inventors||excluded.inventors)),
+          ipc_codes=ARRAY(SELECT DISTINCT unnest(p.ipc_codes||excluded.ipc_codes)),
+          ipc_subclasses=ARRAY(SELECT DISTINCT unnest(p.ipc_subclasses||excluded.ipc_subclasses)),
+          family_id=coalesce(excluded.family_id,p.family_id),
+          priority_claims=coalesce(excluded.priority_claims,p.priority_claims),
+          source_records=p.source_records||excluded.source_records,last_checked_at=now()
+    """, (country, number, raw, iso_date(row["applicationDate"]),
+          iso_date(row.get("openDate") or row.get("publicationDate")), iso_date(row.get("registerDate")),
+          row.get("inventionTitle") or row.get("inventionName"), row.get("astrtCont") or None,
+          "ko" if country=="KR" else "en", names(row.get("applicantName") or row.get("applicant")),
+          names(row.get("inventors")), ipc["ipc_codes"], ipc["ipc_subclasses"], row.get("familyNo") or None,
+          Jsonb([priority]) if any(priority.values()) else None, Jsonb({publication: record})))
+    # Keep the publication identifiable when the API supplies a publication number.
+    # A Korean registration-only result does not have an application publication number.
+    published = row.get("openNumber")
+    published_on = iso_date(row.get("openDate"))
+    kind = "A" if country == "KR" else row.get("ltrtno", "")[-2:]
+    if published and published_on and re.fullmatch(r"A[0-9]?", kind):
+        db.execute("""
+            INSERT INTO wiaresearch.patent_publications
+              (authority,publication_number,kind_code,published_on,application_number,filed_on,
+               title,abstract,applicants,ipc_codes,ipc_subclasses,details,source)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'KIPRISPlus')
+            ON CONFLICT(authority,publication_number,kind_code) DO NOTHING
+        """, (country, published, kind, published_on, number, iso_date(row["applicationDate"]),
+              row.get("inventionTitle") or row.get("inventionName"), row.get("astrtCont") or None,
+              names(row.get("applicantName") or row.get("applicant")), ipc["ipc_codes"],
+              ipc["ipc_subclasses"], Jsonb(record)))
+    return number
+
+
+def collect(country, month):
+    end = month.replace(day=calendar.monthrange(month.year, month.month)[1])
+    with database() as db:
+        db.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"patents:{country}:{month}",))
+        matched = set()
+        candidates = 0
+        for record in rows(country, month, end):
+            candidates += 1
+            number = save(db, country, record)
+            if number:
+                matched.add(number)
+        db.execute("""
+          INSERT INTO wiaresearch.patent_collection_runs (authority,filing_month,candidates,matched_applications)
+          VALUES (%s,%s,%s,%s) ON CONFLICT(authority,filing_month) DO UPDATE SET
+          candidates=excluded.candidates,matched_applications=excluded.matched_applications,checked_at=now()
+        """, (country, month, candidates, len(matched)))
+    print(f"{country} {month:%Y-%m} candidates={candidates} matched={len(matched)}", flush=True)
+
+
+def scheduled():
+    while True:
+        today = datetime.now(KST).date()
+        current = today.replace(day=1)
+        month = (current - timedelta(days=1)).replace(day=1)
+        try:
+            # Revisit earlier cohorts for late publications. Most recent month first.
+            while month >= START:
+                for country in ("KR", "US"):
+                    with database() as db:
+                        done = db.execute("""SELECT 1 FROM wiaresearch.patent_collection_runs
+                            WHERE authority=%s AND filing_month=%s AND checked_at >= %s::date""",
+                            (country, month, current)).fetchone()
+                    if not done:
+                        collect(country, month)
+                month = (month - timedelta(days=1)).replace(day=1)
+        except Exception as exc:
+            # HTTP exceptions can contain the credential-bearing URL.
+            print(f"Monthly patent collection will retry: {type(exc).__name__}", flush=True)
+        time.sleep(3600)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--month", type=date.fromisoformat)
+    args = parser.parse_args()
+    if args.month:
+        if args.month.day != 1:
+            parser.error("Use the first day of the filing month")
+        for authority in ("KR", "US"):
+            collect(authority, args.month)
+    else:
+        scheduled()
