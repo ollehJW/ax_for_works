@@ -73,10 +73,17 @@ function exampleDrawing(row) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 108 68");
   svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", row.topic + " 예시 도면");
+  svg.setAttribute("aria-label", row.topic + " 대표 도면");
   const path = document.createElementNS(svg.namespaceURI, "path");
   path.setAttribute("d", drawingPaths[row.ipc]);
   svg.append(path);
+  if (["F16H 1/28", "H02K 1/20"].includes(row.ipc)) {
+    const axes = document.createElementNS(svg.namespaceURI, "path");
+    axes.setAttribute("d", "M19 34h70 M54 2v64");
+    axes.setAttribute("stroke-width", ".45");
+    axes.setAttribute("stroke-dasharray", "6 1.5 1 1.5");
+    svg.append(axes);
+  }
   return svg;
 }
 function rank(id, key, label) {
@@ -100,7 +107,7 @@ function openDetail(row) {
     figure.id = "pat-detail-drawing";
     $("pat-title").after(figure);
   }
-  figure.replaceChildren(exampleDrawing(row), el("figcaption", row.topic + " · 예시 대표 도면"));
+  figure.replaceChildren(exampleDrawing(row));
   const info=$("pat-info");
   info.replaceChildren();
   for (const [name,value] of [["목업 식별번호",row.id],["출원 관할",row.office],["출원인",row.company],["출원일",row.date],["기술 영역",row.area],["세부 IPC",row.ipc+" · "+row.topic]]) {
@@ -109,34 +116,39 @@ function openDetail(row) {
   $("pat-abstract").textContent=row.abstract;
   $("pat-dialog").showModal();
 }
+const patentsPerPage = 5;
 function renderPage() {
-  const offset=(page-1)*10;
-  const rows=selected.slice(offset,offset+10);
+  const offset=(page-1)*patentsPerPage;
+  const rows=selected.slice(offset,offset+patentsPerPage);
   $("pat-rows").replaceChildren(...rows.map(row=>{
-    const tr=el("tr",""), title=el("td","");
-    const entry = el("div","");
-    entry.className = "pat-entry";
-    const drawing = el("div","");
+    const card = el("li", "");
+    card.className = "pat-card";
+    const drawing = el("div", "");
     drawing.className = "pat-drawing";
-    drawing.append(exampleDrawing(row), el("span","예시 도면"));
-    const description = el("div","");
-    description.append(el("strong",row.title),el("small",row.office+" · "+row.area));
-    entry.append(drawing, description);
-    title.append(entry);
+    drawing.append(exampleDrawing(row));
+    const description = el("div", "");
+    const context = el("p", row.office + " · " + row.area);
+    context.className = "pat-context";
+    const details = el("dl", "");
+    for (const [label, value] of [["출원인", row.company], ["세부 IPC", row.ipc], ["출원일", row.date]]) {
+      const field = el("div", "");
+      field.append(el("dt", label), el("dd", value));
+      details.append(field);
+    }
+    description.append(context, el("h3", row.title), details);
     const view=el("button","");
     view.className="pat-eye";
     view.setAttribute("aria-label",row.title+" 상세 보기");
     view.title="특허 상세 보기";
     view.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
     view.onclick=()=>openDetail(row);
-    const action=el("td",""); action.append(view);
-    tr.append(title,el("td",row.company),el("td",row.ipc),el("td",row.date),action);
-    return tr;
+    card.append(drawing, description, view);
+    return card;
   }));
   $("pat-range").textContent= (rows.length ? offset+1 : 0)+"–"+(offset+rows.length)+" / "+selected.length+"건";
   $("pat-page").textContent=String(page);
   $("pat-prev").disabled=page===1;
-  $("pat-next").disabled=offset+10>=selected.length;
+  $("pat-next").disabled=offset+patentsPerPage>=selected.length;
 }
 function renderTrend(scope, month) {
   const counts = new Map();
