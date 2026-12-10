@@ -18,6 +18,11 @@ const assets = new Map([
   ["/papers.js", ["papers.js", "text/javascript"]],
 ]);
 
+for (const drawing of ["ball-joint","tripod","differential","disconnect","hub","hvac","cold-plate","valve","compressor","radiator"]) {
+  const file = "patent-drawings/"+drawing+".webp";
+  assets.set("/"+file, [file,"image/webp"]);
+}
+
 async function serveCachedMedia(req, res, asset) {
   if (!/^[a-f0-9]{64}\.(png|jpg|gif|webp|avif|mp4|webm|mov)$/.test(asset.file)) return false;
   const directory = process.env.WIARESEARCH_MEDIA_DIR || "/data/wiaresearch/media";
