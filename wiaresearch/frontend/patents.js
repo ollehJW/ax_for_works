@@ -23,10 +23,18 @@ const records = [
   month:11, date:"2026-11-"+String(day).padStart(2,"0"),
 }));
 
-// Prior months are illustrative chart totals, not additional catalog records.
-const historicalCounts = new Map([
-  [drive, [3,4,3,5,2,4,6,3,4,5,4]],
-  [thermal, [2,3,5,4,3,5,4,6,4,3,4]],
+// Mock monthly filing totals and November rankings cover the entire domain.
+const filingStats = new Map([
+  [drive, {
+    monthly:[128,137,119,146,154,143,161,157,172,165,178,186],
+    companies:[["현대위아",36],["누리시스템즈",24],["솔빛엔지니어링",19]],
+    technologies:[["등속조인트 · F16D 3/20",52],["차동 기어 · F16H 48/00",38],["휠 허브 · B60B 27/00",31]],
+  }],
+  [thermal, {
+    monthly:[159,171,164,183,177,194,202,191,217,209,226,238],
+    companies:[["현대위아",44],["누리시스템즈",32],["해온테크",26]],
+    technologies:[["배터리 냉각판 · H01M 10/6554",61],["공조 덕트 · B60H 1/00",49],["다방향 밸브 · F16K 11/00",35]],
+  }],
 ]);
 function yearMonth(month) {
   return new Date(Date.UTC(2026, month - 1, 1)).toISOString().slice(0, 7);
@@ -44,13 +52,10 @@ function el(tag, text) {
   return node;
 }
 let initialized = false, page = 1, selected = [];
-function rank(id, key, label) {
-  const counts = new Map();
-  for (const row of selected) counts.set(row[key], (counts.get(row[key]) || 0) + 1);
-  const top = [...counts].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0],"ko")).slice(0,3);
+function rank(id, top) {
   $(id).replaceChildren(...top.map(([name,count])=>{
     const li = el("li",""), line = el("div","");
-    line.append(el("span",label(name)),el("b",count+"건"));
+    line.append(el("span",name),el("b",count+"건"));
     const bar = document.createElement("progress");
     bar.value=count; bar.max=top[0][1]; bar.setAttribute("aria-hidden","true");
     li.append(line,bar);
@@ -105,13 +110,13 @@ function renderPage() {
     card.append(drawing, description, abstract, view);
     return card;
   }));
-  $("pat-range").textContent= (rows.length ? offset+1 : 0)+"–"+(offset+rows.length)+" / "+selected.length+"건";
+  $("pat-range").textContent= "대표 특허 "+rows.length+"건";
   $("pat-page").textContent=String(page);
   $("pat-prev").disabled=page===1;
   $("pat-next").disabled=offset+patentsPerPage>=selected.length;
 }
-function renderTrend(area, month, currentCount) {
-  const series = [...historicalCounts.get(area), currentCount].map((count,i) => ({
+function renderTrend(month, counts) {
+  const series = counts.map((count,i) => ({
     period:yearMonth(month-11+i), count,
   }));
   const max = Math.max(1, ...series.map(point => point.count));
@@ -144,14 +149,14 @@ function refresh() {
   const month=Number($("pat-month").value), area=$("pat-area").value;
   const scope=records.filter(r=>r.area===area);
   selected=scope.filter(r=>r.month===month).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
-  renderTrend(area,month,selected.length);
-  const previous=historicalCounts.get(area).at(-1);
-  const change=selected.length-previous;
-  $("pat-total").textContent=selected.length.toLocaleString("ko-KR");
+  const stats=filingStats.get(area);
+  const total=stats.monthly.at(-1);
+  renderTrend(month,stats.monthly);
+  const change=total-stats.monthly.at(-2);
+  $("pat-total").textContent=total.toLocaleString("ko-KR");
   $("pat-change").textContent= "전월 대비 "+Math.abs(change)+"건 "+(change>0?"증가":change<0?"감소":"변동");
-  rank("pat-companies","company",name=>name);
-  const topics=new Map(selected.map(r=>[r.ipc,r.topic]));
-  rank("pat-tech","ipc",code=>topics.get(code)+" · "+code);
+  rank("pat-companies",stats.companies);
+  rank("pat-tech",stats.technologies);
   page=1; renderPage();
 }
 export function showPatentTrends() {
