@@ -137,7 +137,7 @@ function openDetail(row, initialTab="basic") {
   }));
   const info=$("pat-info");
   info.replaceChildren();
-  for (const [name,value] of [["목업 식별번호",row.id],["출원 관할",row.office],["출원인",row.company],["출원일",row.date],["기술 영역",row.area],["세부 IPC",row.ipc+" · "+row.topic]]) {
+  for (const [name,value] of [["식별번호",row.id],["출원 관할",row.office],["출원인",row.company],["출원일",row.date],["기술 영역",row.area],["세부 IPC",row.ipc+" · "+row.topic]]) {
     info.append(el("dt",name),el("dd",value));
   }
   $("pat-abstract").textContent=row.abstract;

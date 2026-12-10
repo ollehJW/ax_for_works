@@ -1,6 +1,5 @@
 #patents-page { padding-bottom:48px; }
 #patents-page .heading { justify-content:flex-start; gap:16px; padding-bottom:24px; }
-.pat-sample { padding:4px 11px; border:1px solid #d7e1ec; border-radius:20px; color:#486179; font-size:14px; }
 .pat-filters { display:grid; grid-template-columns:minmax(190px,240px) minmax(260px,400px); gap:18px; margin:0 0 24px; }
 .pat-field { display:grid; gap:7px; min-width:0; }
 .pat-field label { font-size:1rem; font-weight:650; color:#314c67; }
