@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Trending Papers · WIATheNews</title>
+    <link rel="stylesheet" href="./papers.css" />
+    <link rel="stylesheet" href="./subjects.css" />
+    <link rel="stylesheet" href="./arxiv-search.css" />
+    <link rel="stylesheet" href="./patents.css" />
+    <script type="module" src="./papers.js"></script>
+  <script type="module" src="/workspace-nav.js"></script><link rel="stylesheet" href="/workspace.css"/></head>
+  <body>
+    <aside class="sidebar" aria-label="서비스 사이드바">
+      <wia-navigation></wia-navigation><span hidden id="account-status"></span>
+    </aside>
+    <div class="workspace-body">
+      <header class="workspace-header"><nav aria-label="현재 위치"><a href="/">WIATheNews</a><span>›</span>연구 동향<span>›</span><strong id="menu-crumb" aria-current="page">오늘의 화제 논문</strong></nav></header>
+    <main id="daily-page">
+      <section class="heading">
+        <div class="heading-title">
+          <h1>Trending <em>Papers</em></h1>
+          <span class="edition-badge">Daily Papers <strong id="count"></strong></span>
+        </div>
+        <div class="tools">
+          <input
+            id="search"
+            type="search"
+            aria-label="논문 검색"
+            placeholder="제목 · 기관 검색"
+          />
+          <div class="edition-picker" id="edition-picker">
+            <button type="button" id="edition" aria-controls="edition-options" aria-expanded="false" disabled>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/></svg>
+              <span id="edition-label">날짜 선택</span><i aria-hidden="true"></i>
+            </button>
+            <div id="edition-options" role="group" aria-label="조회 날짜" hidden></div>
+          </div>
+        </div>
+      </section>
+      <p role="status" id="status">논문을 불러오는 중입니다…</p>
+      <button hidden id="retry">다시 불러오기</button>
+      <section id="papers" aria-label="논문 목록"></section>
+    </main>
+    <main id="paper-search-page" hidden>
+      <div class="heading"><h1>논문 <em>검색</em></h1></div>
+      <form id="paper-search-form" class="search-sheet">
+        <div class="search-fields">
+          <label>제목<input name="title" maxlength="250" placeholder="논문 제목에서 찾을 단어나 구절을 입력하세요"></label>
+          <label>초록<input name="abstract" maxlength="250" placeholder="초록에서 찾을 단어나 구절을 입력하세요"></label>
+          <label>저자명<input name="author" maxlength="250" placeholder="저자 영문 이름"></label>
+          <label>학술지<input name="journal" maxlength="250" placeholder="저널명 또는 게재 정보"></label>
+        </div>
+        <div class="search-limits">
+          <fieldset><legend>연구 분야</legend>
+            <div class="category-levels">
+              <select id="search-domain" aria-label="대분야"><option value="">전체 분야</option></select>
+              <select id="search-archive" aria-label="아카이브" hidden></select>
+              <select id="search-category" aria-label="세부 분야" disabled><option value="">전체 세부 분야</option></select>
+            </div>
+          </fieldset>
+          <fieldset><legend>제출 기간 <small>한국시간</small></legend>
+            <div class="search-dates"><input name="start" type="date" aria-label="제출 시작일"><span>–</span><input name="end" type="date" aria-label="제출 종료일"></div>
+          </fieldset>
+        </div>
+        <div class="search-actions"><button type="reset">초기화</button><button type="submit">논문 검색</button></div>
+      </form>
+      <p id="arxiv-status" role="status"></p>
+      <section aria-label="검색 결과"><div id="arxiv-results"></div>
+        <nav id="arxiv-pager" class="catalog-pager" aria-label="검색 결과 페이지 이동"></nav>
+      </section>
+    </main>
+    <main id="patents-page" hidden>
+      <div class="heading"><h1>특허 동향 <em>센싱</em></h1><span class="pat-sample">예시 데이터</span></div>
+      <div class="pat-filters">
+        <div class="pat-field"><label for="pat-month">출원 기준월</label>
+          <span class="pat-select">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/></svg>
+            <select id="pat-month"></select>
+          </span>
+        </div>
+        <div class="pat-field"><label for="pat-area">기술 영역</label>
+          <span class="pat-select">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <select id="pat-area"></select>
+          </span>
+        </div>
+      </div>
+      <figure class="pat-trend">
+        <figcaption><h2>최근 1년 출원 동향</h2><span id="pat-period"></span></figcaption>
+        <div class="pat-plot"><svg id="pat-chart" viewBox="0 0 960 170" role="img"></svg></div>
+      </figure>
+      <section class="pat-summary" aria-label="월간 출원 통계">
+        <div class="pat-total"><h2>특허 출원 수</h2><div><strong id="pat-total"></strong> 건</div><p id="pat-change"></p></div>
+        <div class="pat-rank"><h2>상위 출원 기업</h2><ol id="pat-companies"></ol></div>
+        <div class="pat-rank"><h2>주요 출원 기술 <small>세부 IPC</small></h2><ol id="pat-tech"></ol></div>
+      </section>
+      <section class="pat-list"><h2>출원 특허 <small id="pat-range"></small></h2>
+        <ul id="pat-rows" aria-label="출원 특허 목록"></ul>
+        <nav class="catalog-pager" aria-label="출원 특허 페이지 이동"><button id="pat-prev">이전</button><span id="pat-page" class="pager-current" aria-current="page" aria-live="polite"></span><button id="pat-next">다음</button></nav>
+      </section>
+      <dialog id="pat-dialog" aria-labelledby="pat-title">
+        <div class="pat-dialog-top"><span>특허 상세 · 목업 명세서</span><button id="pat-close" aria-label="특허 상세 닫기">×</button></div>
+        <h2 id="pat-title"></h2>
+        <div class="pat-reader">
+          <div role="tablist" aria-label="특허 상세 항목" aria-orientation="vertical">
+            <button type="button" role="tab" id="pat-tab-basic" aria-controls="pat-panel-basic">기본 정보</button>
+            <button type="button" role="tab" id="pat-tab-drawing" aria-controls="pat-panel-drawing">도면</button>
+            <button type="button" role="tab" id="pat-tab-claims" aria-controls="pat-panel-claims">청구항</button>
+            <button type="button" role="tab" id="pat-tab-description" aria-controls="pat-panel-description">발명의 설명</button>
+          </div>
+          <div class="pat-reader-body">
+            <section id="pat-panel-basic" role="tabpanel" aria-labelledby="pat-tab-basic" tabindex="0" hidden><h3>초록</h3><p id="pat-abstract"></p><dl id="pat-info"></dl></section>
+            <section id="pat-panel-drawing" role="tabpanel" aria-labelledby="pat-tab-drawing" tabindex="0" hidden><h3>도면</h3><div id="pat-figure-choices" role="group" aria-label="도면 선택"></div><figure id="pat-detail-drawing"></figure></section>
+            <section id="pat-panel-claims" role="tabpanel" aria-labelledby="pat-tab-claims" tabindex="0" hidden><h3>청구범위</h3><div id="pat-claims"></div></section>
+            <section id="pat-panel-description" role="tabpanel" aria-labelledby="pat-tab-description" tabindex="0" hidden><h3>발명의 설명</h3><div id="pat-specification"></div></section>
+          </div>
+        </div>
+      </dialog>
+    </main>
+    <main id="storage-page" hidden>
+      <div class="heading"><h1>My <em>Box</em></h1></div>
+      <div id="storage-heading" class="box-heading" hidden>
+        <h2>보관한 논문 <span id="storage-count"></span></h2>
+        <span class="storage-order">최근 저장순</span>
+      </div>
+      <p id="storage-status" role="status"></p>
+      <section id="storage-results" aria-label="보관한 논문"></section>
+      <div id="storage-pagination" hidden>
+        <nav class="catalog-pager" aria-label="보관한 논문 페이지 이동">
+          <button type="button" id="storage-prev">이전</button>
+          <span class="pager-current" id="storage-current" aria-live="polite" aria-current="page"></span>
+          <button type="button" id="storage-next">다음</button>
+        </nav>
+      </div>
+      <section id="report-history" aria-labelledby="report-history-title" hidden>
+        <div class="box-heading">
+          <h2 id="report-history-title">요약 리포트 생성 내역 <span id="report-count"></span></h2>
+          <span class="storage-order">최근 요청순</span>
+        </div>
+        <p id="report-empty">아직 생성한 요약 리포트가 없습니다.</p>
+        <ul id="report-list"></ul>
+        <div id="report-pagination" hidden>
+          <nav class="catalog-pager" aria-label="요약 리포트 생성 내역 페이지 이동">
+            <button type="button" id="report-prev">이전</button>
+            <span class="pager-current" id="report-current" aria-live="polite" aria-current="page"></span>
+            <button type="button" id="report-next">다음</button>
+          </nav>
+        </div>
+      </section>
+    </main>
+    <main id="subjects-page" hidden></main>
+    </div>
+    <dialog id="paper-dialog" aria-labelledby="paper-title">
+      <div class="paper-sheet">
+        <div class="paper-top">
+          <div class="paper-meta">
+            <span id="paper-ref"></span>
+            <span id="paper-viewers" role="img" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span id="paper-viewer-count" aria-hidden="true"></span>
+            </span>
+          </div>
+          <button id="paper-close" aria-label="논문 상세 닫기" autofocus>×</button>
+        </div>
+        <article class="paper-reading" tabindex="0" aria-labelledby="paper-title">
+          <h2 id="paper-title"></h2>
+          <section class="paper-summary" aria-labelledby="abstract-title">
+            <h3 id="abstract-title">핵심 요약</h3>
+            <p id="paper-abstract"></p>
+          </section>
+        </article>
+        <footer class="paper-footer">
+          <div class="paper-actions">
+            <button id="paper-save" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h14v17l-7-4-7 4z"/></svg><span>보관함 저장</span></button>
+            <button id="paper-report" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z M8 11h8m-8 4h6"/></svg>요약 리포트 생성</button>
+            <a id="paper-original" target="_blank" rel="noreferrer">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-10 10m0-9H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg>
+              arXiv에서 보기
+            </a>
+            <button id="paper-download" type="button">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+              PDF 다운로드
+            </button>
+          </div>
+          <p id="download-status" role="status"></p>
+        </footer>
+      </div>
+    </dialog>
+    <dialog id="report-dialog" aria-labelledby="report-title">
+      <div class="report-spinner" aria-hidden="true"></div>
+      <h2 id="report-title">논문 요약 리포트</h2>
+      <p id="report-message" role="status"></p>
+      <button type="button" id="report-close">닫기</button>
+    </dialog>
+  </body>
+</html>

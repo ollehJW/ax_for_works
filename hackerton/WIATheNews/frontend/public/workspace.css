@@ -1,0 +1,11 @@
+body aside.sidebar:has(wia-navigation){background:#142c47;color:white;padding:16px 14px;overflow:auto}
+wia-navigation{display:block;width:100%;font-family:Pretendard,system-ui,sans-serif}
+wia-navigation .workspace-logo{width:100%;max-width:205px;height:70px;object-fit:contain;display:block;margin:5px auto 18px}
+body wia-navigation nav{display:grid;gap:4px;padding:0;margin:0}
+body wia-navigation nav h2{font-size:16px;line-height:1.4;letter-spacing:0;color:#b8dfdd;margin:22px 12px 6px}
+body wia-navigation nav a{display:block;padding:10px 12px;border-radius:9px;text-decoration:none;color:#e5edf3;font-size:15px;line-height:1.4;font-weight:500}
+body wia-navigation nav a:hover,body wia-navigation nav a[data-current]{background:#2b4b65;color:white}
+
+.ops-tabs {display:flex;gap:8px;padding:22px 32px;background:white;border-bottom:1px solid #dce5eb}
+.ops-tabs button {padding:8px 14px;border:1px solid #dbe5ed;border-radius:8px;background:white;color:#345}
+.ops-tabs button[aria-pressed=true] {background:#234660;color:white}

@@ -1,0 +1,131 @@
+#patents-page { padding-bottom:48px; }
+#patents-page .heading { justify-content:flex-start; gap:16px; padding-bottom:24px; }
+.pat-sample { padding:4px 11px; border:1px solid #d7e1ec; border-radius:20px; color:#486179; font-size:14px; }
+.pat-filters { display:grid; grid-template-columns:minmax(190px,240px) minmax(260px,400px); gap:18px; margin:0 0 24px; }
+.pat-field { display:grid; gap:7px; min-width:0; }
+.pat-field label { font-size:1rem; font-weight:650; color:#314c67; }
+.pat-select { display:block; position:relative; }
+.pat-select svg { position:absolute; top:50%; left:16px; transform:translateY(-50%); width:21px; height:21px; fill:none; stroke:#487497; stroke-width:1.7; stroke-linecap:round; pointer-events:none; }
+.pat-select::after { content:""; position:absolute; top:50%; right:19px; width:7px; height:7px; border:solid #56748c; border-width:0 2px 2px 0; transform:translateY(-70%) rotate(45deg); pointer-events:none; }
+.pat-filters select { appearance:none; width:100%; min-height:56px; padding:10px 42px 10px 49px; border:1px solid #b9ccdc; border-radius:12px; background:white; color:#183b58; font:650 1.12rem/1.45 var(--research-font); cursor:pointer; }
+.pat-filters select:hover { border-color:#7095b1; }
+.pat-filters select:focus-visible { outline:3px solid #86b3da; outline-offset:2px; }
+@supports (appearance:base-select) {
+  .pat-filters select, .pat-filters select::picker(select) { appearance:base-select; }
+  .pat-filters select { align-items:center; }
+  .pat-filters select::picker-icon { display:none; }
+  .pat-filters select:open { border-color:#7095b1; background:#f5f9fc; }
+  .pat-select:has(select:open)::after { transform:translateY(-25%) rotate(225deg); }
+  .pat-filters select::picker(select) {
+    box-sizing:border-box;
+    width:anchor-size(width);
+    max-height:min(320px,45vh);
+    overflow-y:auto;
+    margin-block:3px;
+    padding:5px;
+    border:1px solid #9bb6ca;
+    border-radius:12px;
+    background:white;
+    box-shadow:0 8px 22px #183b581c;
+    color:#25455e;
+    font:500 1rem/1.4 var(--research-font);
+    scrollbar-width:thin;
+  }
+  .pat-filters option { display:flex; align-items:center; min-height:42px; padding:7px 12px; border-radius:7px; cursor:pointer; }
+  .pat-filters option:enabled:hover { background:#f0f5f9; }
+  .pat-filters option:disabled { color:#758491; cursor:not-allowed; }
+  .pat-filters option:checked { color:#1f5176; background:#e5f0f8; font-weight:650; }
+  .pat-filters option::checkmark { order:1; margin-inline-start:auto; }
+  .pat-filters option:focus-visible { outline:2px solid #678daa; outline-offset:-2px; }
+}
+.pat-summary { display:grid; grid-template-columns:minmax(170px,.75fr) repeat(2,minmax(220px,1.2fr)); gap:14px; }
+.pat-summary > div,.pat-list { border-radius:16px; border:1px solid #dce5ed; background:white; }
+.pat-summary > div { padding:20px clamp(14px,2vw,26px); }
+#patents-page h2 { color:#203954; font-size:1.12rem; margin:0; letter-spacing:-.025em; }
+.pat-summary .pat-total { display:flex; flex-direction:column; justify-content:space-between; color:#dbeafe; background:linear-gradient(130deg,#153a60,#23567d); border:0; }
+#patents-page .pat-total h2 { color:#e5effa; }
+.pat-total strong { color:white; font-size:3.8rem; line-height:1.2; letter-spacing:-.055em; font-variant-numeric:tabular-nums; }
+.pat-total p { margin:0; font-size:14px; }
+.pat-rank h2 small,.pat-list h2 small { color:#526a83; margin-left:6px; font-size:14px; font-weight:500; }
+.pat-rank ol { list-style:none; padding:0; margin:14px 0 0; display:grid; gap:9px; }
+.pat-rank li div { display:flex; justify-content:space-between; gap:8px; color:#34495f; font-size:14px; }
+.pat-rank li b { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.pat-rank progress { appearance:none; display:block; width:100%; height:4px; border:0; border-radius:5px; overflow:hidden; margin-top:5px; background:#edf2f8; }
+.pat-rank progress::-webkit-progress-bar { background:#edf2f8; }
+.pat-rank progress::-webkit-progress-value { background:#6789b1; border-radius:5px; }
+#pat-tech progress::-webkit-progress-value { background:#46938e; }
+.pat-rank progress::-moz-progress-bar { background:#6789b1; }
+.pat-list { margin:22px 0; padding:22px; }
+#pat-rows { list-style:none; display:grid; gap:12px; margin:18px 0; padding:0; }
+.pat-card { position:relative; display:grid; grid-template-columns:clamp(140px,20%,220px) minmax(0,1fr); align-items:center; gap:clamp(12px,2vw,28px); padding:12px 18px 12px 12px; border:1px solid #d9e3eb; border-radius:14px; background:white; }
+.pat-card:hover,.pat-card:focus-within { border-color:#a8bfce; }
+.pat-list { container-type:inline-size; }
+.pat-card-abstract { grid-column:2; grid-row:2; margin:0; color:#4c6172; font-size:16px; line-height:1.6; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; overflow-wrap:anywhere; }
+.pat-card .pat-drawing { grid-row:1 / 3; }
+@container (min-width:820px) {
+  .pat-card { grid-template-columns:clamp(150px,19%,220px) minmax(0,1fr) minmax(0,1.2fr); }
+  .pat-card .pat-drawing,.pat-card-abstract { grid-row:1; }
+  .pat-card-abstract { grid-column:3; padding-inline-start:18px; border-inline-start:1px solid #dce5eb; -webkit-line-clamp:5; }
+}
+.pat-drawing,#pat-detail-drawing { display:grid; place-items:center; color:#263039; background:#fcfcfa; border:1px solid #e1e4e1; border-radius:8px; }
+.pat-drawing img,#pat-detail-drawing img { display:block; width:100%; object-fit:contain; background:white; border-radius:inherit; }
+.pat-drawing img { height:132px; }
+#pat-detail-drawing { margin:16px 0; padding:8px; background:white; }
+#pat-detail-drawing img { max-height:340px; }
+.pat-context { margin:0; color:#516d80; font-size:14px; }
+.pat-card h3 { margin:5px 0 14px; font-size:1.15rem; line-height:1.35; color:#203954; }
+.pat-card dl { display:flex; flex-wrap:wrap; gap:6px 22px; margin:0; font-size:14px; }
+.pat-card dl div { display:flex; flex-wrap:wrap; gap:5px; }
+.pat-card dt { color:#5b7081; }
+.pat-card dd { color:#263e54; margin:0; font-weight:600; }
+@media(max-width:650px) {
+  .pat-card { grid-template-columns:minmax(0,1fr); }
+  .pat-card .pat-drawing { grid-column:1/-1; grid-row:1; }
+  .pat-card-abstract { grid-column:1/-1; grid-row:3; }
+}
+.pat-dialog-top button { width:33px; height:33px; display:inline-grid; place-items:center; padding:0; border:1px solid #d6e2ec; border-radius:9px; color:#335876; background:#f6f9fc; cursor:pointer; }
+#pat-dialog { max-width:min(960px,92vw); width:100%; padding:26px; color:#263e54; border:1px solid #c5d5e3; border-radius:18px; box-shadow:0 22px 85px #162e462e; }
+#pat-dialog::backdrop { background:#15273d80; backdrop-filter:blur(2px); }
+.pat-dialog-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; color:#516d85; font-size:14px; }
+.pat-dialog-top button { font-size:20px; }
+#patents-page #pat-title { font-size:1.55rem; }
+#pat-info { display:grid; grid-template-columns:auto 1fr; gap:8px 24px; border-block:1px solid #dce5ed; padding:16px 0; font-size:15px; }
+#pat-info dt { color:#597086; } #pat-info dd { margin:0; }
+#pat-dialog h3 { font-size:1rem; margin-bottom:5px; }
+#pat-abstract { margin:0; font-size:16px; line-height:1.75; }
+@media(max-width:1050px) { .pat-summary { grid-template-columns:1fr 1fr; } .pat-summary .pat-total { grid-column:1/-1; flex-direction:row; align-items:center; } }
+@media(max-width:650px) { .pat-summary { grid-template-columns:1fr; } .pat-filters { grid-template-columns:1fr; gap:12px; } .pat-list { padding:12px; } }
+
+.pat-trend { margin:0 0 16px; padding:20px 24px 12px; background:white; border:1px solid #dce5ed; border-radius:16px; }
+.pat-trend figcaption { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+#pat-period { color:#526a83; font-size:14px; font-variant-numeric:tabular-nums; }
+.pat-plot { overflow-x:auto; }
+#pat-chart { width:100%; min-width:840px; max-height:220px; display:block; }
+#pat-chart text { font:16px var(--research-font); fill:#526a83; text-anchor:middle; }
+#pat-chart text[text-anchor=end] { text-anchor:end; }
+#pat-chart .pat-value { fill:#274965; font-weight:600; }
+#pat-chart .pat-gridline { stroke:#e3ebf2; }
+#pat-chart rect { fill:#a0bccd; }
+#pat-chart rect.current { fill:#227b81; }
+
+#patents-page .catalog-pager :is(button,span) { font-size:14px; }
+
+.pat-card-trigger { padding:0; background:none; border:0; text-align:start; color:inherit; font:inherit; cursor:pointer; }
+.pat-card-trigger::after { content:""; position:absolute; inset:0; border-radius:14px; }
+.pat-card-trigger:focus-visible::after { outline:3px solid #427b9c; outline-offset:2px; }
+#pat-figure-choices { display:flex; flex-wrap:wrap; gap:8px; }
+#pat-figure-choices button { padding:7px 14px; border:1px solid #bdcdd8; border-radius:8px; background:white; color:#36586e; }
+#pat-figure-choices button[aria-pressed=true] { color:white; background:#245676; border-color:#245676; }
+#pat-specification p + p { margin-top:10px; }
+.pat-reader { display:grid; grid-template-columns:clamp(110px,18%,160px) minmax(0,1fr); border-top:1px solid #dce5ed; margin-top:18px; }
+.pat-reader [role=tablist] { display:flex; flex-direction:column; gap:4px; padding:16px 10px 0 0; }
+.pat-reader button { font:inherit; cursor:pointer; }
+.pat-reader [role=tab] { border:0; border-radius:8px; background:transparent; color:#496174; text-align:left; padding:11px 12px; font-size:15px; }
+.pat-reader [role=tab][aria-selected=true] { color:#194c69; background:#e7f1f5; font-weight:700; }
+.pat-reader-body { height:min(55vh,520px); padding:16px clamp(10px,2vw,24px); overflow:auto; border-left:1px solid #dce5ed; }
+#pat-dialog [role=tabpanel] > h3 { margin:0 0 12px; font-size:18px; }
+.pat-reader-body h4 { margin:0 0 5px; font-size:16px; color:#214b64; }
+.pat-reader-body section section { border-bottom:1px solid #e3eaf0; padding:12px 0; }
+.pat-reader-body section section p,.pat-reader-body figcaption { margin:0; line-height:1.75; font-size:16px; }
+.pat-reader-body section section button { color:#275974; background:#f3f7fa; border:1px solid #c8d8e2; border-radius:6px; padding:5px 9px; margin-top:8px; font-size:14px; }
+#pat-detail-drawing figcaption { padding:12px; }
