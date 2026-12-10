@@ -1,8 +1,12 @@
+@font-face {font-family:"Workspace Pretendard";src:url("/fonts/Pretendard-Regular.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap}
+@font-face {font-family:"Workspace Pretendard";src:url("/fonts/Pretendard-Medium.woff2") format("woff2");font-style:normal;font-weight:500;font-display:swap}
+@font-face {font-family:"Workspace Pretendard";src:url("/fonts/Pretendard-SemiBold.woff2") format("woff2");font-style:normal;font-weight:600;font-display:swap}
+@font-face {font-family:"Workspace Pretendard";src:url("/fonts/Pretendard-Bold.woff2") format("woff2");font-style:normal;font-weight:700;font-display:swap}
 :root { --workspace-sidebar-width: 230px; }
 body aside.sidebar:has(wia-navigation){background:#142c47;color:white;padding:16px 14px;overflow:auto}
-wia-navigation{display:block;width:100%;font-family:Pretendard,system-ui,sans-serif}
+wia-navigation{display:block;width:100%;font:400 15px/1.5 "Workspace Pretendard",sans-serif}
 body wia-navigation nav{display:grid;gap:4px;padding:0;margin:0}
-body wia-navigation nav h2{font-size:16px;line-height:1.4;letter-spacing:0;color:#b8dfdd;margin:22px 12px 6px}
+body wia-navigation nav h2{font-size:16px;font-weight:700;line-height:1.4;letter-spacing:0;color:#b8dfdd;margin:22px 12px 6px}
 body wia-navigation nav a{display:block;padding:10px 12px;border-radius:9px;text-decoration:none;color:#e5edf3;font-size:15px;line-height:1.4;font-weight:500}
 body wia-navigation nav a:hover,body wia-navigation nav a[data-current]{background:#2b4b65;color:white}
 
@@ -15,13 +19,13 @@ body wia-navigation nav a:hover,body wia-navigation nav a[data-current]{backgrou
   .app-shell aside.sidebar:has(wia-navigation) { position: static; height: auto; width: 100vw; }
 }
 
-wia-brand {display:inline-flex;align-items:center;gap:9px;font:700 27px/1.2 Pretendard,"Wia Pretendard",sans-serif;letter-spacing:-1.3px;color:white;white-space:nowrap}
+wia-brand {display:inline-flex;align-items:center;gap:9px;font:700 27px/1.2 "Workspace Pretendard",sans-serif;letter-spacing:-1.3px;color:white;white-space:nowrap}
 wia-brand::before {content:"";width:52px;height:32px;flex:none;background:url("/wiathenews.webp") left center / 184px auto no-repeat}
 wia-navigation > wia-brand {align-self:center;margin:5px 0 18px;min-height:70px}
 body aside.sidebar:has(wia-navigation) {box-sizing:border-box;box-shadow:none;min-width:0}
 wia-navigation {display:flex;flex-direction:column;height:100%;min-height:0}
 body wia-navigation nav {overflow-y:auto;min-height:0}
-.workspace-account {flex:none;margin-top:auto;padding:14px 3px 0;border-top:1px solid #ffffff28;font-family:Pretendard,"Wia Pretendard",sans-serif}
+.workspace-account {flex:none;margin-top:auto;padding:14px 3px 0;border-top:1px solid #ffffff28}
 .workspace-account summary {display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;padding:4px;border-radius:7px}
 .workspace-account summary::-webkit-details-marker {display:none}
 .account-avatar {display:grid;place-items:center;width:33px;height:33px;border-radius:9px;background:#ffffff20;color:white;font-size:15px;font-weight:600}
