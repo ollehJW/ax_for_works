@@ -10,6 +10,7 @@ from uuid import UUID
 from psycopg.types.json import Jsonb
 import store
 import subjects
+import patent_trends
 import thumbnails
 import arxiv_search
 import daily_media
@@ -327,10 +328,12 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(image["image_data"])
             return
         subject = re.fullmatch(r"/api/subjects/([a-z0-9-]+)/(papers|benchmarks|detail)", path)
-        if path == "/api/subjects" or subject:
+        if path in ("/api/subjects", "/api/patent-trends") or subject:
             try:
                 params = dict(parse_qsl(urlsplit(self.path).query))
-                if not subject:
+                if path == "/api/patent-trends":
+                    data = patent_trends.dashboard(params)
+                elif not subject:
                     data = subjects.list_subjects()
                 elif subject.group(2) == "detail":
                     data = subjects.detail(subject.group(1),params.get("id",""))

@@ -105,7 +105,7 @@ createServer(async (req, res) => {
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; connect-src 'self' https://arxiv.org; img-src 'self' https://github.com https://raw.githubusercontent.com https://images.ctfassets.net https://research.aimultiple.com https://mindy-support.com https://cdn.prod.website-files.com https://www.mlwires.com https://miro.medium.com https://wellsr.com https://aihub.org https://paperswithcode.co https://*.huggingface.co https://huggingface.co; media-src 'self' https://*.huggingface.co https://huggingface.co; object-src 'none'; base-uri 'none'",
+    "default-src 'self'; connect-src 'self' https://arxiv.org; img-src 'self' https://plus.kipris.or.kr https://github.com https://raw.githubusercontent.com https://images.ctfassets.net https://research.aimultiple.com https://mindy-support.com https://cdn.prod.website-files.com https://www.mlwires.com https://miro.medium.com https://wellsr.com https://aihub.org https://paperswithcode.co https://*.huggingface.co https://huggingface.co; media-src 'self' https://*.huggingface.co https://huggingface.co; object-src 'none'; base-uri 'none'",
   );
   try {
     const event = /^\/api\/events\/(view|download)\/(?:pwc%3A)?[\w.%/-]{1,90}$/.test(path);
@@ -122,7 +122,7 @@ createServer(async (req, res) => {
     if (/^\/api\/daily-media\/[\w.%/-]{1,90}\/(media|thumbnail)$/.test(path))
       return await serveDailyMedia(req, res, path);
     const thumbnail = /^\/api\/thumbnails\/[\w.%/-]{1,90}$/.test(path);
-    if (event || storage || report || thumbnail || path === "/api/arxiv-search" || /^\/api\/subjects(?:\/[a-z0-9-]+\/(papers|benchmarks|detail))?$/.test(path) || /^\/api\/papers(?:\/\d{4}-\d{2}-\d{2})?$/.test(path) ||
+    if (event || storage || report || thumbnail || path === "/api/patent-trends" || path === "/api/arxiv-search" || /^\/api\/subjects(?:\/[a-z0-9-]+\/(papers|benchmarks|detail))?$/.test(path) || /^\/api\/papers(?:\/\d{4}-\d{2}-\d{2})?$/.test(path) ||
         /^\/api\/pdf\/(?:\d{4}-\d{2}-\d{2}\/)?(?:\d{4}\.\d{4,5}(?:v\d+)?|[A-Za-z.-]+(?:%2F|\/)\d{7})$/.test(path)) {
       const response = await fetch(
         "http://127.0.0.1:" + (process.env.BACKEND_PORT || 1019) + req.url,
