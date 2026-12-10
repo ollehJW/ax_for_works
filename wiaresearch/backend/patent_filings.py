@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 
 from collect_patents import IPC, ipc_fields, iso_date
 from store import database
+from patent_text import backfill
 
 KST = ZoneInfo("Asia/Seoul")
 START = date(2026, 11, 1)
@@ -158,6 +159,7 @@ def scheduled():
                     if not done:
                         collect(country, month)
                 month = (month - timedelta(days=1)).replace(day=1)
+            backfill()
         except Exception as exc:
             # HTTP exceptions can contain the credential-bearing URL.
             print(f"Monthly patent collection will retry: {type(exc).__name__}", flush=True)

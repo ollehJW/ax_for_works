@@ -215,3 +215,8 @@ CREATE TABLE IF NOT EXISTS wiaresearch.patent_collection_runs (
     candidates integer NOT NULL, matched_applications integer NOT NULL,
     PRIMARY KEY(authority, filing_month)
 );
+
+ALTER TABLE wiaresearch.patents
+    ADD COLUMN IF NOT EXISTS claims_text text,
+    ADD COLUMN IF NOT EXISTS description_text text,
+    ADD COLUMN IF NOT EXISTS specification_url text;

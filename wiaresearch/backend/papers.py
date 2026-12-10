@@ -332,7 +332,8 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 params = dict(parse_qsl(urlsplit(self.path).query))
                 if path == "/api/patent-trends":
-                    data = patent_trends.dashboard(params)
+                    data = (patent_trends.specification(int(params["id"])) if "id" in params
+                            else patent_trends.dashboard(params))
                 elif not subject:
                     data = subjects.list_subjects()
                 elif subject.group(2) == "detail":

@@ -67,7 +67,7 @@ def dashboard(params):
         tech = db.execute("SELECT name,count(*) n FROM (SELECT unnest(ipc_codes) name" + where +
                           ") t WHERE left(name,4)=ANY(%s) GROUP BY name ORDER BY n DESC,name LIMIT 3",
                           (*scope,codes)).fetchall()
-        rows = db.execute("""SELECT application_number_raw AS number, title,abstract,applicants,
+        rows = db.execute("""SELECT patent_id AS id, application_number_raw AS number, title,abstract,applicants,
             inventors,ipc_codes, filed_on::text AS date, first_published_on::text AS published,
             registered_on::text AS registered, source_records""" + where +
             "ORDER BY filed_on DESC,application_number LIMIT 5 OFFSET %s", (*scope,(page-1)*5)).fetchall()
@@ -75,3 +75,12 @@ def dashboard(params):
         row["drawing"] = drawing_url(row.pop("source_records"))
     return dict(months=months, areas=list(DOMAINS), area=area, month=month, trend=trend,
                 companies=companies, tech=tech, total=total, page=page, rows=rows)
+
+
+def specification(patent_id):
+    with database() as db:
+        row = db.execute("""SELECT claims_text,description_text,specification_url
+            FROM wiaresearch.patents WHERE patent_id=%s""",(patent_id,)).fetchone()
+    if row is None:
+        raise KeyError(patent_id)
+    return row

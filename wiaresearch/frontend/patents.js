@@ -36,11 +36,13 @@ function drawing(row) {
   img.src = row.drawing;
   return img;
 }
-function openDetail(row) {
+let activeDetail = 0;
+async function openDetail(row) {
+  const version=++activeDetail;
   $("pat-title").textContent=row.title;
   $("pat-detail-drawing").replaceChildren(drawing(row));
-  $("pat-claims").textContent="수집된 청구항이 없습니다.";
-  $("pat-specification").textContent="수집된 발명의 설명이 없습니다.";
+  const panels=[$("pat-claims"),$("pat-specification")];
+  panels.forEach(panel=>panel.textContent="원문을 불러오는 중입니다.");
   const info=$("pat-info");
   info.replaceChildren();
   for (const [label,value] of [["출원번호",row.number],["특허청",row.office],["출원인",row.company],
@@ -51,6 +53,26 @@ function openDetail(row) {
   $("pat-abstract").textContent=row.abstract || "수집된 초록이 없습니다.";
   $("pat-dialog").showModal();
   selectDetailTab("basic");
+  try {
+    const response=await fetch("./api/patent-trends?id="+encodeURIComponent(row.id));
+    if(!response.ok) throw new Error();
+    const data=await response.json();
+    if(version!==activeDetail) return;
+    [data.claims_text,data.description_text].forEach((body,i)=>{
+      const panel=panels[i];
+      panel.replaceChildren();
+      if(data.specification_url){
+        const link=el("a","공보 원문 PDF 열기");
+        link.href=data.specification_url;
+        link.target="_blank";
+        link.rel="noopener noreferrer";
+        panel.append(link);
+      }
+      panel.append(el("p",body || "현재 텍스트로 제공할 수 없는 항목입니다."));
+    });
+  } catch {
+    if(version===activeDetail) panels.forEach(panel=>panel.textContent="공보 내용을 불러올 수 없습니다. 다시 열어 주세요.");
+  }
 }
 function renderPage(data) {
   const offset=(data.page-1)*5;

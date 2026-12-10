@@ -132,3 +132,4 @@
 
 #pat-status:empty { display:none; }
 #patents-page [hidden] { display:none; }
+#pat-claims > p, #pat-specification > p { white-space:pre-line; line-height:1.8; overflow-wrap:anywhere; }
