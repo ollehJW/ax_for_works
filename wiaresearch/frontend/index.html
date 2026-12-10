@@ -115,7 +115,24 @@
         <ul id="pat-rows" aria-label="출원 특허 목록"></ul>
         <nav class="catalog-pager" aria-label="출원 특허 페이지 이동"><button id="pat-prev">이전</button><span id="pat-page" class="pager-current" aria-current="page" aria-live="polite"></span><button id="pat-next">다음</button></nav>
       </section>
-      <dialog id="pat-dialog" aria-labelledby="pat-title"><div class="pat-dialog-top"><span>특허 상세 · 예시 데이터</span><button aria-label="특허 상세 닫기" autofocus>×</button></div><h2 id="pat-title"></h2><dl id="pat-info"></dl><h3>발명 요약</h3><p id="pat-abstract"></p></dialog>
+      <dialog id="pat-dialog" aria-labelledby="pat-title">
+        <div class="pat-dialog-top"><span>특허 상세 · 목업 명세서</span><button id="pat-close" aria-label="특허 상세 닫기">×</button></div>
+        <h2 id="pat-title"></h2>
+        <div class="pat-reader">
+          <div role="tablist" aria-label="특허 상세 항목" aria-orientation="vertical">
+            <button type="button" role="tab" id="pat-tab-basic" aria-controls="pat-panel-basic">기본 정보</button>
+            <button type="button" role="tab" id="pat-tab-drawing" aria-controls="pat-panel-drawing">도면</button>
+            <button type="button" role="tab" id="pat-tab-claims" aria-controls="pat-panel-claims">청구항</button>
+            <button type="button" role="tab" id="pat-tab-description" aria-controls="pat-panel-description">발명의 설명</button>
+          </div>
+          <div class="pat-reader-body">
+            <section id="pat-panel-basic" role="tabpanel" aria-labelledby="pat-tab-basic" tabindex="0" hidden><h3>초록</h3><p id="pat-abstract"></p><dl id="pat-info"></dl></section>
+            <section id="pat-panel-drawing" role="tabpanel" aria-labelledby="pat-tab-drawing" tabindex="0" hidden><h3>대표 도면</h3><figure id="pat-detail-drawing"></figure></section>
+            <section id="pat-panel-claims" role="tabpanel" aria-labelledby="pat-tab-claims" tabindex="0" hidden><h3>청구범위</h3><div id="pat-claims"></div></section>
+            <section id="pat-panel-description" role="tabpanel" aria-labelledby="pat-tab-description" tabindex="0" hidden><h3>발명의 설명</h3><div id="pat-specification"></div></section>
+          </div>
+        </div>
+      </dialog>
     </main>
     <main id="storage-page" hidden>
       <div class="heading"><h1>My <em>Box</em></h1></div>

@@ -1,3 +1,5 @@
+import { specimens } from "./patent-specimens.js";
+
 // November demo publications. Each record owns a separately illustrated drawing.
 const drive = "구동·등속조인트·액슬";
 const thermal = "차량 공조·통합 열관리";
@@ -62,15 +64,48 @@ function rank(id, top) {
     return li;
   }));
 }
-function openDetail(row) {
-  $("pat-title").textContent=row.title;
-  let figure = $("pat-detail-drawing");
-  if (!figure) {
-    figure = el("figure", "");
-    figure.id = "pat-detail-drawing";
-    $("pat-title").after(figure);
+function selectDetailTab(name) {
+  const active = $("pat-tab-"+name);
+  for (const tab of $("pat-dialog").querySelectorAll('[role="tab"]')) {
+    const selected = tab === active;
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    $(tab.getAttribute("aria-controls")).hidden = !selected;
   }
-  figure.replaceChildren(exampleDrawing(row));
+  $("pat-dialog").querySelector(".pat-reader-body").scrollTop = 0;
+  active.focus();
+}
+function openDetail(row, initialTab="basic") {
+  const specimen = specimens[row.drawing];
+  $("pat-title").textContent=row.title;
+  $("pat-detail-drawing").replaceChildren(exampleDrawing(row), el("figcaption", "도 1. "+specimen.figure));
+  $("pat-claims").replaceChildren(...specimen.claims.map((claim,i)=>{
+    const section=el("section","");
+    section.id="pat-claim-"+(i+1);
+    section.tabIndex=-1;
+    section.append(el("h4","청구항 "+(i+1)+" · "+(i===0?"독립항":"종속항")),el("p",claim));
+    if(i>0) {
+      const reference=el("button","인용한 청구항 1 보기");
+      reference.onclick=()=>$("pat-claim-1").focus();
+      section.append(reference);
+    }
+    return section;
+  }));
+  const paragraphs=[
+    ["기술분야", "본 발명은 "+row.topic+"에 관한 것으로, 구체적으로는 "+row.title+"에 관한 것이다."],
+    ["배경기술 및 과제",specimen.problem],["구성",specimen.structure],
+    ["실시예",specimen.operation],["발명의 효과",specimen.effect],
+  ];
+  $("pat-specification").replaceChildren(...paragraphs.map(([heading,body],i)=>{
+    const section=el("section","");
+    section.append(el("h4",heading),el("p","["+String(i+1).padStart(4,"0")+"] "+body));
+    if(heading==="실시예") {
+      const link=el("button","도 1 보기");
+      link.onclick=()=>selectDetailTab("drawing");
+      section.append(link);
+    }
+    return section;
+  }));
   const info=$("pat-info");
   info.replaceChildren();
   for (const [name,value] of [["목업 식별번호",row.id],["출원 관할",row.office],["출원인",row.company],["출원일",row.date],["기술 영역",row.area],["세부 IPC",row.ipc+" · "+row.topic]]) {
@@ -78,6 +113,7 @@ function openDetail(row) {
   }
   $("pat-abstract").textContent=row.abstract;
   $("pat-dialog").showModal();
+  selectDetailTab(initialTab);
 }
 const patentsPerPage = 5;
 function renderPage() {
@@ -86,7 +122,9 @@ function renderPage() {
   $("pat-rows").replaceChildren(...rows.map(row=>{
     const card = el("li", "");
     card.className = "pat-card";
-    const drawing = el("div", "");
+    const drawing = el("button", "");
+    drawing.setAttribute("aria-label",row.title+" 도면 보기");
+    drawing.onclick=()=>openDetail(row,"drawing");
     drawing.className = "pat-drawing";
     drawing.append(exampleDrawing(row));
     const description = el("div", "");
@@ -172,7 +210,19 @@ export function showPatentTrends() {
   $("pat-prev").onclick=()=>{page--;renderPage()};
   $("pat-next").onclick=()=>{page++;renderPage()};
   const dialog=$("pat-dialog");
-  dialog.querySelector("button").onclick=()=>dialog.close();
+  $("pat-close").onclick=()=>dialog.close();
+  const tabs=Array.from(dialog.querySelectorAll('[role="tab"]'));
+  tabs.forEach((tab,index)=>{
+    const activate=target=>selectDetailTab(target.id.slice("pat-tab-".length));
+    tab.onclick=()=>activate(tab);
+    tab.onkeydown=event=>{
+      const positions={ArrowDown:(index+1)%tabs.length,ArrowUp:(index+tabs.length-1)%tabs.length,Home:0,End:tabs.length-1};
+      if(Object.hasOwn(positions,event.key)){
+        event.preventDefault();
+        activate(tabs[positions[event.key]]);
+      }
+    };
+  });
   dialog.onclick=e=>{if(e.target===dialog) dialog.close()};
   refresh();
 }

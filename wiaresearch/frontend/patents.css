@@ -88,7 +88,7 @@
 .pat-eye,.pat-dialog-top button { width:33px; height:33px; display:inline-grid; place-items:center; padding:0; border:1px solid #d6e2ec; border-radius:9px; color:#335876; background:#f6f9fc; cursor:pointer; }
 .pat-eye:hover { background:#e5f0f6; }
 .pat-eye svg { width:18px; fill:none; stroke:currentColor; stroke-width:1.65; }
-#pat-dialog { max-width:min(570px,90vw); width:100%; padding:26px; color:#263e54; border:1px solid #c5d5e3; border-radius:18px; box-shadow:0 22px 85px #162e462e; }
+#pat-dialog { max-width:min(960px,92vw); width:100%; padding:26px; color:#263e54; border:1px solid #c5d5e3; border-radius:18px; box-shadow:0 22px 85px #162e462e; }
 #pat-dialog::backdrop { background:#15273d80; backdrop-filter:blur(2px); }
 .pat-dialog-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; color:#516d85; font-size:14px; }
 .pat-dialog-top button { font-size:20px; }
@@ -113,3 +113,17 @@
 #pat-chart rect.current { fill:#227b81; }
 
 #patents-page .catalog-pager :is(button,span) { font-size:14px; }
+
+.pat-drawing { cursor:zoom-in; padding:0; }
+.pat-reader { display:grid; grid-template-columns:clamp(110px,18%,160px) minmax(0,1fr); border-top:1px solid #dce5ed; margin-top:18px; }
+.pat-reader [role=tablist] { display:flex; flex-direction:column; gap:4px; padding:16px 10px 0 0; }
+.pat-reader button { font:inherit; cursor:pointer; }
+.pat-reader [role=tab] { border:0; border-radius:8px; background:transparent; color:#496174; text-align:left; padding:11px 12px; font-size:15px; }
+.pat-reader [role=tab][aria-selected=true] { color:#194c69; background:#e7f1f5; font-weight:700; }
+.pat-reader-body { height:min(55vh,520px); padding:16px clamp(10px,2vw,24px); overflow:auto; border-left:1px solid #dce5ed; }
+#pat-dialog [role=tabpanel] > h3 { margin:0 0 12px; font-size:18px; }
+.pat-reader-body h4 { margin:0 0 5px; font-size:16px; color:#214b64; }
+.pat-reader-body section section { border-bottom:1px solid #e3eaf0; padding:12px 0; }
+.pat-reader-body section section p,.pat-reader-body figcaption { margin:0; line-height:1.75; font-size:16px; }
+.pat-reader-body section section button { color:#275974; background:#f3f7fa; border:1px solid #c8d8e2; border-radius:6px; padding:5px 9px; margin-top:8px; font-size:14px; }
+#pat-detail-drawing figcaption { padding:12px; }
