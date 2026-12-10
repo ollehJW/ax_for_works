@@ -44,3 +44,15 @@ body wia-navigation nav {overflow-y:auto;min-height:0}
   .workspace-account {margin-top:14px}
   .main-shell {overflow-x:auto}
 }
+
+.heading h1, .news-heading h1 {
+  margin:0; color:#172e49; font:700 clamp(35.2px,3.6vw,56.8px)/1.12 "Workspace Pretendard",sans-serif;
+  letter-spacing:-.045em; font-synthesis:style;
+}
+.heading h1 em, .news-heading h1 em {color:#28558c;font-weight:500;font-style:italic}
+.main-shell > main {max-width:1680px;padding:0 clamp(16px,3vw,42px)}
+.main-shell .topbar {padding-inline:clamp(16px,3vw,42px)}
+.topbar nav {display:flex;align-items:center;gap:12px;color:#465a73;font:400 13px/1.5 "Workspace Pretendard",sans-serif}
+.news-heading {padding:45px 0 33px}
+.news-heading p {margin:12px 0 0;color:#465a73;font-size:15px;line-height:1.7}
+@media (max-width:680px) { .news-heading {padding-top:28px} }

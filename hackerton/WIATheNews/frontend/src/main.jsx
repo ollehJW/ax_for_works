@@ -182,11 +182,13 @@ function App({user}) {
     try{const entry=await postAuth(`/newsletters/${generated.id}/save`);setGenerated(entry);setSaved(current=>[entry,...current.filter(n=>n.id!==entry.id)]);setToast('뉴스레터를 보관함에 저장했습니다.');}catch(err){setError(err.message);}finally{setPending(false);}
   }
   function reset(){validationController.current?.abort();validationController.current=null;setCheckingTopic(false);setPending(false);setApprovedTopic('');setValidation(null);setValidationOpen(false);sampleRef.current=null;setQueries([]);setStep(0);setProgress(-1);setCandidates([]);setIssues([]);setGenerated(null);setOpened(null);setError('');setView('studio');}
+  const [section, action] = view === 'archive' ? ['뉴스레터', '보관함']
+    : view === 'schedules' ? ['구독 관리 ·', '마켓플레이스'] : ['뉴스레터', '만들기'];
   return <div className="app-shell">
     <aside className="sidebar unified-side"><wia-navigation></wia-navigation></aside>
-    <div className="main-shell"><header className="topbar"><div>Workspace<ChevronRight size={13}/><strong>{view==='studio'?'뉴스레터 만들기':view==='schedules'?'구독 관리':'뉴스레터 보관함'}</strong></div></header>
+    <div className="main-shell"><header className="topbar"><nav aria-label="현재 위치"><a href="/">위아더뉴스</a><span>›</span>뉴스 구독<span>›</span><strong aria-current="page">{section} {action}</strong></nav></header>
     <main>
-      <div className="page-heading"><div><div className="eyebrow">YOUR WEEKLY TECH INTELLIGENCE</div><h1>{view==='schedules'?'구독 관리':view==='archive'?'뉴스레터 보관함':'기술의 흐름을, 한눈에.'}</h1><p>{view==='schedules'?'관심 있는 뉴스레터를 구독하고, 원하는 발행 주기를 설정하세요.':view==='archive'?'직접 만든 샘플과 구독으로 받아본 뉴스레터를 확인하세요.':'관심 있는 주제 하나를 알려주세요. 꼭 알아야 할 기술 소식을 Agent가 정리합니다.'}</p></div></div>
+      <div className="news-heading"><h1>{section} <em>{action}</em></h1><p>{view==='schedules'?'관심 있는 뉴스레터를 구독하고, 원하는 발행 주기를 설정하세요.':view==='archive'?'직접 만든 샘플과 구독으로 받아본 뉴스레터를 확인하세요.':'관심 있는 주제 하나를 알려주세요. 꼭 알아야 할 기술 소식을 Agent가 정리합니다.'}</p></div>
       {error&&<p className="error" role="alert">{error}</p>}
       {view==='schedules'?<Scheduling user={user} newsletters={saved} notify={setToast}/>:view==='archive'? <NewsletterArchive samples={saved} onSamplesChange={setSaved} onCreate={reset} onDownload={download} pending={pending}/>:<>
       <div className="stepper">{steps.map((s,i)=><React.Fragment key={s}><div className={`step ${step===i?'active':''} ${step>i?'done':''}`}><span>{step>i?<Check size={15}/>:String(i+1).padStart(2,'0')}</span><div><small>STEP {i+1}</small><b>{s}</b></div></div>{i<3&&<div className="step-line"/>}</React.Fragment>)}</div>

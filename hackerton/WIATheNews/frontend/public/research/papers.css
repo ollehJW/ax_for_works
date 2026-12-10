@@ -59,13 +59,6 @@ main { max-width: 1680px; margin: auto; padding-inline: clamp(16px,3vw,42px); }
   padding: 45px 0 33px;
   flex-wrap: wrap;
 }
-.heading h1 {
-  color: #172e49;
-  font: 700 clamp(2.2rem, 3.6vw, 3.55rem)/1.12 var(--research-font);
-  letter-spacing: -.045em;
-  margin: 0;
-}
-.heading h1 em { color: #28558c; font-weight: 500; }
 .tools {
   display: flex;
   gap: 12px;
