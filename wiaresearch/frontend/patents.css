@@ -1,9 +1,15 @@
 #patents-page { padding-bottom:48px; }
 #patents-page .heading { justify-content:flex-start; gap:16px; padding-bottom:24px; }
 .pat-sample { padding:4px 11px; border:1px solid #d7e1ec; border-radius:20px; color:#486179; font-size:.78rem; }
-.pat-filters { display:flex; gap:22px; align-items:center; flex-wrap:wrap; margin:0 0 20px; }
-.pat-filters label { display:flex; align-items:center; gap:9px; font-size:.87rem; font-weight:600; color:#52677e; }
-.pat-filters select { color:#213e5b; padding:8px 30px 8px 12px; font-weight:600; cursor:pointer; }
+.pat-filters { display:grid; grid-template-columns:minmax(190px,240px) minmax(260px,400px); gap:18px; margin:0 0 24px; }
+.pat-field { display:grid; gap:7px; min-width:0; }
+.pat-field label { font-size:1rem; font-weight:650; color:#314c67; }
+.pat-select { display:block; position:relative; }
+.pat-select svg { position:absolute; top:50%; left:16px; transform:translateY(-50%); width:21px; height:21px; fill:none; stroke:#487497; stroke-width:1.7; stroke-linecap:round; pointer-events:none; }
+.pat-select::after { content:""; position:absolute; top:50%; right:19px; width:7px; height:7px; border:solid #56748c; border-width:0 2px 2px 0; transform:translateY(-70%) rotate(45deg); pointer-events:none; }
+.pat-filters select { appearance:none; width:100%; min-height:56px; padding:10px 42px 10px 49px; border:1px solid #b9ccdc; border-radius:12px; background:white; color:#183b58; font:650 1.12rem/1.45 var(--research-font); cursor:pointer; }
+.pat-filters select:hover { border-color:#7095b1; }
+.pat-filters select:focus-visible { outline:3px solid #86b3da; outline-offset:2px; }
 .pat-summary { display:grid; grid-template-columns:minmax(170px,.75fr) repeat(2,minmax(220px,1.2fr)); gap:14px; }
 .pat-summary > div,.pat-list { border-radius:16px; border:1px solid #dce5ed; background:white; }
 .pat-summary > div { padding:20px clamp(14px,2vw,26px); }
@@ -42,7 +48,7 @@
 #pat-dialog h3 { font-size:1rem; margin-bottom:5px; }
 #pat-abstract { margin:0; line-height:1.75; }
 @media(max-width:1050px) { .pat-summary { grid-template-columns:1fr 1fr; } .pat-summary .pat-total { grid-column:1/-1; flex-direction:row; align-items:center; } }
-@media(max-width:650px) { .pat-summary { grid-template-columns:1fr; } .pat-filters { gap:8px; } .pat-list { padding:12px; } }
+@media(max-width:650px) { .pat-summary { grid-template-columns:1fr; } .pat-filters { grid-template-columns:1fr; gap:12px; } .pat-list { padding:12px; } }
 
 .pat-trend { margin:0 0 16px; padding:20px 24px 12px; background:white; border:1px solid #dce5ed; border-radius:16px; }
 .pat-trend figcaption { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
