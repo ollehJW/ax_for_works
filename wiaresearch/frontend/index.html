@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="./papers.css" />
     <link rel="stylesheet" href="./subjects.css" />
     <link rel="stylesheet" href="./arxiv-search.css" />
+    <link rel="stylesheet" href="./patents.css" />
     <script type="module" src="./papers.js"></script>
   </head>
   <body>
@@ -16,6 +17,7 @@
         <a href="#daily" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h14v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM18 9h3v10a2 2 0 0 1-2 2h-3M8 9h6M8 13h6M8 17h4"/></svg>오늘의 화제 논문</a>
         <a href="#subjects"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>분야별 연구 동향</a>
         <a href="#search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>논문 검색</a>
+        <a href="#patents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M7 15l4-5 4 2 5-7"/></svg>특허 동향 센싱</a>
         <a href="#storage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17l-7-4-7 4z"/></svg>보관함</a>
       </nav>
       <div class="ax-account">
@@ -83,6 +85,20 @@
       <section aria-label="검색 결과"><div id="arxiv-results"></div>
         <nav id="arxiv-pager" class="catalog-pager" aria-label="검색 결과 페이지 이동"></nav>
       </section>
+    </main>
+    <main id="patents-page" hidden>
+      <div class="heading"><h1>특허 동향 <em>센싱</em></h1><span class="pat-sample">예시 데이터</span></div>
+      <div class="pat-filters"><label>출원 기준월 <select id="pat-month"></select></label><label>기술 영역 <select id="pat-area"></select></label></div>
+      <section class="pat-summary" aria-label="월간 출원 통계">
+        <div class="pat-total"><h2>특허 출원 수</h2><div><strong id="pat-total"></strong> 건</div><p id="pat-change"></p></div>
+        <div class="pat-rank"><h2>상위 출원 기업</h2><ol id="pat-companies"></ol></div>
+        <div class="pat-rank"><h2>주요 출원 기술 <small>세부 IPC</small></h2><ol id="pat-tech"></ol></div>
+      </section>
+      <section class="pat-list"><h2>출원 특허 <small id="pat-range"></small></h2>
+        <div class="pat-table-wrap"><table><thead><tr><th>발명의 명칭</th><th>출원인</th><th>세부 IPC</th><th>출원일</th><th>상세</th></tr></thead><tbody id="pat-rows"></tbody></table></div>
+        <nav class="catalog-pager" aria-label="출원 특허 페이지 이동"><button id="pat-prev">이전</button><span id="pat-page" class="pager-current" aria-current="page" aria-live="polite"></span><button id="pat-next">다음</button></nav>
+      </section>
+      <dialog id="pat-dialog" aria-labelledby="pat-title"><div class="pat-dialog-top"><span>특허 상세 · 예시 데이터</span><button aria-label="특허 상세 닫기" autofocus>×</button></div><h2 id="pat-title"></h2><dl id="pat-info"></dl><h3>발명 요약</h3><p id="pat-abstract"></p></dialog>
     </main>
     <main id="storage-page" hidden>
       <div class="heading"><h1>My <em>Box</em></h1></div>

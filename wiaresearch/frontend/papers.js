@@ -463,16 +463,19 @@ $("logout").onclick = async () => {
 };
 import { initPaperSearch } from "./arxiv-search.js";
 import { displaySubjects, libraryPaperRow } from "./subjects.js";
+import { showPatentTrends } from "./patents.js";
 let dailyLoaded = false;
 async function navigate() {
   const match = /^#subjects(?:\/([a-z0-9-]+))?$/.exec(location.hash);
   const searching = location.hash === "#search";
+  const patents = location.hash === "#patents";
+  $("patents-page").hidden = !patents;
   const storage = location.hash === "#storage";
   $("storage-page").hidden = !storage;
   $("paper-search-page").hidden = !searching;
-  $("daily-page").hidden = Boolean(match) || searching || storage;
+  $("daily-page").hidden = Boolean(match) || searching || storage || patents;
   $("subjects-page").hidden = !match;
-  const title = storage ? "보관함" : searching ? "논문 검색" : match ? "분야별 연구 동향" : "오늘의 화제 논문";
+  const title = patents ? "특허 동향 센싱" : storage ? "보관함" : searching ? "논문 검색" : match ? "분야별 연구 동향" : "오늘의 화제 논문";
   $("menu-crumb").textContent = title;
   document.title = title + " · WiaResearch";
   for (const item of document.querySelectorAll(".research-menu a")) {
@@ -484,6 +487,7 @@ async function navigate() {
     reportPage = 1;
     await loadStorage();
   }
+  else if (patents) showPatentTrends();
   else if (searching) await initPaperSearch(showPaper, login);
   else if (match) await displaySubjects(match[1], showPaper);
   else if (!dailyLoaded) {

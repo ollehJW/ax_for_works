@@ -7,6 +7,8 @@ import { open, readFile } from "node:fs/promises";
 const assets = new Map([
   ["/", ["index.html", "text/html"]],
   ["/wiaresearch-logo.png", ["wiaresearch-logo.png", "image/png"]],
+  ["/patents.css", ["patents.css", "text/css"]],
+  ["/patents.js", ["patents.js", "text/javascript"]],
   ["/papers.css", ["papers.css", "text/css"]],
   ["/arxiv-search.js", ["arxiv-search.js", "text/javascript"]],
   ["/arxiv-search.css", ["arxiv-search.css", "text/css"]],
