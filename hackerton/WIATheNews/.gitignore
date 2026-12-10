@@ -10,3 +10,4 @@ dist/
 
 WIATheNews-source.zip
 backend/storage/
+backend/editions/published.json.gz

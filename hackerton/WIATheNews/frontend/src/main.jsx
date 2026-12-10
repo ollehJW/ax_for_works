@@ -4,7 +4,6 @@ import { UserRound, ArrowRight, ArrowLeft, Check, ChevronRight, Plus, X, Sparkle
 import { initialDates } from './lib';
 import { DomainBox, DomainRecommendationModal } from './DomainSetup';
 import Scheduling from './Scheduling';
-import AdminWorkspace from './AdminWorkspace';
 import NewsletterArchive from './NewsletterArchive';
 import SubjectValidationDialog, { SubjectValidationStatusDialog } from './SubjectValidation';
 import './subject-validation.css';
@@ -56,7 +55,7 @@ function App({user}) {
   const [generatingSummary,setGeneratingSummary]=useState(false);
   const [issues,setIssues] = useState([]);
   const [progress,setProgress] = useState(-1);
-  const route = () => ['archive','schedules','ops'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'studio';
+  const route = () => ['archive','schedules'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'studio';
   const [view,setView] = useState(route);
   useEffect(()=>{const sync=()=>{setView(route());setOpened(null)};window.addEventListener('hashchange',sync);return()=>window.removeEventListener('hashchange',sync)},[]);
   const title = topic.trim();
@@ -182,7 +181,6 @@ function App({user}) {
     try{const entry=await postAuth(`/newsletters/${generated.id}/save`);setGenerated(entry);setSaved(current=>[entry,...current.filter(n=>n.id!==entry.id)]);setToast('뉴스레터를 보관함에 저장했습니다.');}catch(err){setError(err.message);}finally{setPending(false);}
   }
   function reset(){validationController.current?.abort();validationController.current=null;setCheckingTopic(false);setPending(false);setApprovedTopic('');setValidation(null);setValidationOpen(false);sampleRef.current=null;setQueries([]);setStep(0);setProgress(-1);setCandidates([]);setIssues([]);setGenerated(null);setOpened(null);setError('');setView('studio');}
-  if(view==='ops')return <div className="app-shell"><aside className="sidebar unified-side"><wia-navigation></wia-navigation></aside><div className="main-shell"><AdminWorkspace/></div></div>;
   return <div className="app-shell">
     <aside className="sidebar unified-side"><wia-navigation></wia-navigation></aside>
     <div className="main-shell"><header className="topbar"><div>Workspace<ChevronRight size={13}/><strong>{view==='studio'?'뉴스레터 만들기':view==='schedules'?'구독 관리':'뉴스레터 보관함'}</strong></div></header>

@@ -1,5 +1,5 @@
 const sections = [
-  ["뉴스 구독", [["뉴스레터 만들기","/#studio"],["뉴스레터 보관함","/#archive"],["구독 관리 · 마켓플레이스","/#schedules"],["뉴스 운영","/#ops"]]],
+  ["뉴스 구독", [["뉴스레터 만들기","/#studio"],["뉴스레터 보관함","/#archive"],["구독 관리 · 마켓플레이스","/#schedules"]]],
   ["연구 동향", [["오늘의 화제 논문","/research/#daily"],["분야별 연구 동향","/research/#subjects"],["논문 검색","/research/#search"],["특허 동향 센싱","/research/#patents"],["논문 보관함","/research/#storage"]]],
 ];
 class WorkspaceNav extends HTMLElement {

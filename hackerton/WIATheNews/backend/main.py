@@ -1,8 +1,6 @@
-from backend.admin.news import router as admin_news_router
 from backend.feedback.routes import router as feedback_router, init_feedback_db
-from backend.admin.subscriptions import router as admin_subscriptions_router
-from backend.admin.dashboard import router as admin_router, init_admin_db
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from backend.marketplace_editions import install as install_marketplace
 from backend.sample_edition import install as install_sample
 from backend.research.api import router as research_router, init_research
 from fastapi.staticfiles import StaticFiles
@@ -50,9 +48,9 @@ async def lifespan(app):
     init_newsletter_db()
     init_mail_db()
     init_publication_db()
-    init_admin_db()
     init_feedback_db()
     install_sample()
+    install_marketplace()
     refresh=asyncio.create_task(refresh_research())
     scheduler=start_scheduler()
     publisher=start_publication_scheduler()
@@ -68,9 +66,6 @@ app = FastAPI(title='WIATheNews', version='0.2.0', lifespan=lifespan)
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=["localhost","127.0.0.1","[::1]","testserver"])
 app.router.route_class = ErrorRoute
 
-app.include_router(admin_router)
-app.include_router(admin_subscriptions_router)
-app.include_router(admin_news_router)
 app.include_router(feedback_router)
 app.include_router(mail_router)
 app.include_router(workflow_router)

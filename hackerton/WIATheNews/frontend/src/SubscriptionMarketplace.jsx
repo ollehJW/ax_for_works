@@ -18,7 +18,9 @@ export default function SubscriptionMarketplace({ items = [], loading = false, p
   const [preview,setPreview]=useState(null);
   const newestFirst=(a,b)=>(b.registered_at||b.date||'').localeCompare(a.registered_at||a.date||'');
   const visible = items.filter(item => `${item.topic} ${(item.domains || []).join(' ')}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
-    .sort((a,b)=>(sort==='popular'?(b.subscriberCount||0)-(a.subscriberCount||0):0)||newestFirst(a,b)||a.id.localeCompare(b.id));
+    .sort((a,b)=>Number(b.id.startsWith('published-wia-'))-Number(a.id.startsWith('published-wia-'))
+      ||(a.id.startsWith('published-wia-') && b.id.startsWith('published-wia-') ? a.id.localeCompare(b.id) : 0)
+      ||(sort==='popular'?(b.subscriberCount||0)-(a.subscriberCount||0):0)||newestFirst(a,b)||a.id.localeCompare(b.id));
   return <section className="panel marketplace-panel" aria-labelledby="marketplace-title">
     <div className="section-title"><div><h2 id="marketplace-title"><Store size={20}/>구독 마켓플레이스 <span className="count">{items.length}</span></h2><p>다른 사용자가 구독한 뉴스레터를 찾아 함께 받아보세요.</p></div></div>
     <div className="marketplace-toolbar"><label className="schedule-search marketplace-search"><Search size={16}/><input aria-label="마켓플레이스 검색" placeholder="주제, 도메인 검색" value={query} onChange={e=>setQuery(e.target.value)}/></label><div className="marketplace-sort-tabs" role="group" aria-label="마켓플레이스 정렬">{[['popular','인기순'],['newest','최신순']].map(([value,label])=><button key={value} type="button" aria-pressed={sort===value} onClick={()=>setSort(value)}>{label}</button>)}</div></div>
@@ -27,7 +29,7 @@ export default function SubscriptionMarketplace({ items = [], loading = false, p
         <header className="marketplace-masthead"><span className="marketplace-wordmark"><Layers3 size={16} aria-hidden="true"/>WIA<span>TheNews</span></span><div className="marketplace-frequencies" aria-label="설정된 발행 주기">{item.publication_schedules?.length?item.publication_schedules.map(schedule=><span className="marketplace-frequency" key={`${schedule.frequency}-${schedule.weekdays.join(',')}-${schedule.monthDay}`}>
           {schedule.frequency==='daily'?'일간 · 매일':schedule.frequency==='monthly'?`월간 · 매월 ${schedule.monthDay}일`:`주간 · 매주 ${[1,2,3,4,5,6,0].filter(day=>schedule.weekdays.includes(day)).map(day=>DAYS[day]).join('·')}요일`}
         </span>):<span>등록된 발행 일정 없음</span>}</div></header>
-        <div className="marketplace-card-heading"><span className="marketplace-edition-label"><Users size={12}/>{item.subscriberCount}명 구독</span>{item.subscribed&&<span className="marketplace-subscribed"><Check size={11}/>{item.subscriptionStatus==='paused'?'일시정지':'구독 중'}</span>}</div>
+        <div className="marketplace-card-heading"><span className="marketplace-edition-label"> {item.id.startsWith('demo-wia-') && '목업 · '}<Users size={12}/>{item.subscriberCount}명 구독</span>{item.subscribed&&<span className="marketplace-subscribed"><Check size={11}/>{item.subscriptionStatus==='paused'?'일시정지':'구독 중'}</span>}</div>
         <div className="marketplace-headline"><h3 title={item.topic}>{item.topic}</h3></div>
         <div className="marketplace-start-date"><span>발행 시작일</span><span>{publicationStart(item.first_published_at)}</span></div>
         <div className="marketplace-publish-options marketplace-issued-count">총 <strong>{item.published_count??0}호</strong> 발행</div>
