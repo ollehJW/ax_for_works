@@ -11,7 +11,10 @@ from contextlib import asynccontextmanager
 from backend.mail.delivery import router as mail_router, init_mail_db
 from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.responses import JSONResponse
-from backend.core.auth import init_db
+from backend import accounts
+from backend.core.auth import init_db, resolve_user, database
+from fastapi.responses import FileResponse, RedirectResponse
+from urllib.parse import quote
 from backend.core.error_storage import tracked_member_user as member_user, ErrorRoute, record_sample_error
 from openai import APIConnectionError, APIStatusError, APITimeoutError, RateLimitError
 
@@ -44,6 +47,7 @@ async def refresh_research():
 @asynccontextmanager
 async def lifespan(app):
     init_db()
+    accounts.initialize()
     init_research()
     init_newsletter_db()
     init_mail_db()
@@ -66,6 +70,7 @@ app = FastAPI(title='WIATheNews', version='0.2.0', lifespan=lifespan)
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=["localhost","127.0.0.1","[::1]","testserver"])
 app.router.route_class = ErrorRoute
 
+app.include_router(accounts.router)
 app.include_router(feedback_router)
 app.include_router(mail_router)
 app.include_router(workflow_router)
@@ -78,6 +83,17 @@ app.include_router(streaming_router, dependencies=[Depends(member_user)])
 
 @app.middleware('http')
 async def csrf_guard(request: Request, call_next):
+    path = request.url.path
+    page = path in {"/", "/index.html", "/research", "/research/", "/research/index.html"}
+    public = {"/api/health", "/api/auth/login", "/api/auth/logout", "/api/auth/register",
+              "/api/auth/reset-password", "/api/auth/registration-options"}
+    protected = page or (path.startswith(("/api/", "/research/api/")) and path not in public)
+    if protected:
+        request.state.account = resolve_user(request)
+        if not request.state.account:
+            if page:
+                return RedirectResponse("/login?next="+quote(path + ("?"+request.url.query if request.url.query else ""),safe=""),status_code=302,headers={"Cache-Control":"no-store"})
+            return JSONResponse({"detail":"로그인이 필요합니다."},status_code=401,headers={"Cache-Control":"no-store"})
     # Cross-origin forms cannot supply this header. No cross-origin CORS is enabled.
     if request.url.path.startswith('/api/') and request.method in ('POST', 'PUT', 'PATCH', 'DELETE'):
         if request.headers.get('X-WiaNews-Request') != '1':
@@ -88,7 +104,7 @@ async def csrf_guard(request: Request, call_next):
         ):
             return JSONResponse({"detail":"허용되지 않은 요청입니다."},status_code=403)
     response = await call_next(request)
-    if request.url.path.startswith('/api/auth/') or request.url.path.startswith('/api/admin/') or request.url.path.endswith('/feedback'):
+    if protected or request.url.path.startswith('/api/auth/') or request.url.path.startswith('/api/admin/') or request.url.path.endswith('/feedback'):
         response.headers['Cache-Control'] = 'no-store'
     return response
 
@@ -138,8 +154,15 @@ async def recommend(request: RecommendationRequest, user=Depends(member_user)):
 
 @app.get("/api/users/directory")
 def local_directory():
-    from backend.core.auth import LOCAL_USER
-    return [LOCAL_USER]
+    with database() as db:
+        return [dict(row) for row in db.execute("""SELECT u.user_id,u.employee_id,u.full_name,u.email,
+            t.name team_name,r.name role_name FROM users u JOIN account_credentials c USING(user_id)
+            LEFT JOIN teams t ON t.team_id=u.team_id LEFT JOIN roles r ON r.role_id=u.role_id
+            WHERE u.is_active=1 ORDER BY u.full_name""")]
+
+@app.get("/login", include_in_schema=False)
+def login_page():
+    return FileResponse(PROJECT_DIR / "frontend/dist/index.html",headers={"Cache-Control":"no-store"})
 
 app.include_router(research_router)
 app.mount("/", StaticFiles(directory=PROJECT_DIR / "frontend/dist", html=True), name="workspace")

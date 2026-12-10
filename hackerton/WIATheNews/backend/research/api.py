@@ -31,8 +31,16 @@ def init_research():
         CREATE TABLE IF NOT EXISTS research_searches(id TEXT PRIMARY KEY,criteria TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);
         CREATE TABLE IF NOT EXISTS research_reports(paper_id TEXT PRIMARY KEY REFERENCES research_papers(id),title TEXT,status TEXT,html TEXT,
            input_tokens INTEGER,output_tokens INTEGER,requested_at TEXT DEFAULT CURRENT_TIMESTAMP);
+        CREATE TABLE IF NOT EXISTS personal_library(user_id TEXT REFERENCES users(user_id),id TEXT REFERENCES research_papers(id),created TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,id));
+        CREATE TABLE IF NOT EXISTS report_history(user_id TEXT REFERENCES users(user_id),paper_id TEXT,requested_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,paper_id));
         UPDATE research_reports SET status='failed' WHERE status='generating';
         """)
+        db.execute("INSERT OR IGNORE INTO personal_library SELECT 'local',id,created FROM research_saved")
+        db.execute("DELETE FROM research_saved")
+        for table in ("research_events","research_searches"):
+            if "user_id" not in {r[1] for r in db.execute(f"PRAGMA table_info({table})")}:
+                db.execute(f"ALTER TABLE {table} ADD COLUMN user_id TEXT DEFAULT 'local'")
+
 
 
 def cached(url, ttl=21600):
@@ -98,7 +106,7 @@ def search(request:Request):
         raise HTTPException(502,"arXiv 응답을 받지 못했습니다.") from exc
     remember(result["papers"])
     with database() as db:
-        db.execute("INSERT OR IGNORE INTO research_searches(id,criteria) VALUES (?,?)",(params.get("search_id"),json.dumps(params,ensure_ascii=False)))
+        db.execute("INSERT OR IGNORE INTO research_searches(user_id,id,criteria) VALUES (?,?,?)",(request.state.account["user_id"],params.get("search_id"),json.dumps(params,ensure_ascii=False)))
     return result
 
 
@@ -145,35 +153,36 @@ def task(slug:str,section:str,request:Request):
 
 
 @router.get("/storage")
-def storage(paper_id:str|None=None):
+def storage(request:Request,paper_id:str|None=None):
     with database() as db:
-        if paper_id:return {"saved":bool(db.execute("SELECT 1 FROM research_saved WHERE id=?",(paper_id,)).fetchone())}
-        items=[json.loads(r[0]) for r in db.execute("SELECT data FROM research_saved JOIN research_papers USING(id) ORDER BY created DESC,research_saved.rowid DESC")]
+        if paper_id:return {"saved":bool(db.execute("SELECT 1 FROM personal_library WHERE user_id=? AND id=?",(request.state.account["user_id"],paper_id)).fetchone())}
+        items=[json.loads(r[0]) for r in db.execute("SELECT data FROM personal_library JOIN research_papers USING(id) WHERE user_id=? ORDER BY created DESC,personal_library.rowid DESC",(request.state.account["user_id"],))]
         for p in items:p["excerpt"]=p.get("abstract") or p.get("excerpt")
-        history=[dict(r) for r in db.execute("SELECT paper_id,title,requested_at FROM research_reports WHERE status='ready' ORDER BY requested_at DESC")]
+        history=[dict(r) for r in db.execute("SELECT paper_id,title,h.requested_at FROM report_history h JOIN research_reports USING(paper_id) WHERE user_id=? AND status='ready' ORDER BY h.requested_at DESC",(request.state.account['user_id'],))]
         return {"papers":items,"reports":history}
 
 
 @router.post("/storage")
-def save(paper_id:str):
+def save(request:Request,paper_id:str):
     with database() as db:
         if not db.execute("SELECT 1 FROM research_papers WHERE id=?",(paper_id,)).fetchone():raise HTTPException(404)
-        db.execute("INSERT OR IGNORE INTO research_saved(id) VALUES (?)",(paper_id,))
+        db.execute("INSERT OR IGNORE INTO personal_library(user_id,id) VALUES (?,?)",(request.state.account["user_id"],paper_id))
     return {"saved":True}
 
 
 @router.post("/storage/remove")
-def remove(paper_id:str):
-    with database() as db:db.execute("DELETE FROM research_saved WHERE id=?",(paper_id,))
+def remove(request:Request,paper_id:str):
+    with database() as db:db.execute("DELETE FROM personal_library WHERE user_id=? AND id=?",(request.state.account["user_id"],paper_id))
     return {"saved":False}
 
 
 @router.post("/events/{kind}/{pid:path}")
 def event(kind:str,pid:str,request:Request):
     if kind not in {"view","download"}:raise HTTPException(404)
-    with database() as db:db.execute("INSERT OR IGNORE INTO research_events(id,kind,paper_id,source) VALUES (?,?,?,?)",
-        (request.headers.get("X-Event-Id"),kind,pid,request.headers.get("X-View-Source")))
-    return {"viewers":1}
+    with database() as db:db.execute("INSERT OR IGNORE INTO research_events(user_id,id,kind,paper_id,source) VALUES (?,?,?,?,?)",
+        (request.state.account["user_id"],request.headers.get("X-Event-Id"),kind,pid,request.headers.get("X-View-Source")))
+    with database() as db:
+        return {"viewers":db.execute("SELECT count(DISTINCT user_id) FROM research_events WHERE paper_id=? AND kind='view'",(pid,)).fetchone()[0]}
 
 
 @router.get("/pdf/{pid:path}")
@@ -203,6 +212,8 @@ def report(path:str,request:Request):
         if not paper:raise HTTPException(404)
         row=db.execute("SELECT status,html FROM research_reports WHERE paper_id=?",(pid,)).fetchone()
         status=row["status"] if row else "missing"
+        if request.method == "POST" or (download and status=="ready"):
+            db.execute("INSERT OR REPLACE INTO report_history(user_id,paper_id) VALUES (?,?)",(request.state.account["user_id"],pid))
         if download:
             if status!="ready":raise HTTPException(404)
             return HTMLResponse(row["html"],headers={"Content-Disposition":'attachment; filename="report.html"'})

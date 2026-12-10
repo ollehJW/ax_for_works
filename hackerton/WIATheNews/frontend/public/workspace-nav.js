@@ -13,6 +13,11 @@ class WorkspaceNav extends HTMLElement {
       }
     }
     this.append(nav);
+    const logout=document.createElement("button");
+    logout.type="button";logout.textContent="로그아웃";logout.className="workspace-logout";
+    logout.onclick=async()=>{const response=await fetch("/api/auth/logout",{method:"POST",headers:{"X-WiaNews-Request":"1"}});
+      if(response.ok) location.replace("/login");};
+    this.append(logout);
     this.sync=()=>{const path=location.pathname+(location.hash.split("/")[0]||(location.pathname==="/"?"#studio":"#daily"));
       for(const a of nav.querySelectorAll("a")){const url=new URL(a.href);a.toggleAttribute("data-current",url.pathname+url.hash===path);}
     };

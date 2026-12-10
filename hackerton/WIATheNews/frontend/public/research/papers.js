@@ -63,7 +63,7 @@ const dialog = $("paper-dialog");
 let downloadRequest;
 
 function login() {
-  throw new Error("로컬 API 요청을 처리하지 못했습니다.");
+  location.replace("/login?next="+encodeURIComponent(location.pathname+location.search+location.hash));
 }
 
 async function eventCount(kind, paperId, searchId) {

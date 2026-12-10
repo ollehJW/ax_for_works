@@ -1,14 +1,14 @@
-"""One local workspace identity for newsletter ownership; no sessions or passwords."""
+"""SQLite workspace identities and session lookup."""
+import hashlib
 import os
+import time
+from fastapi import HTTPException, Request
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from backend.core.paths import PROJECT_DIR
 
 DB_PATH = PROJECT_DIR / "app.db"
-LOCAL_USER = {"user_id":"local", "employee_id":"local", "full_name":"로컬 워크스페이스",
-              "team_name":"WIATheNews", "role_name":"편집자", "email":"", "is_admin":False}
-
 def now():
     return datetime.now(timezone.utc).isoformat()
 
@@ -41,8 +41,30 @@ def init_db():
         INSERT OR IGNORE INTO users VALUES ('local','local','로컬 워크스페이스','local','local','',1,0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP);
         """)
 
-def member_user():
-    return LOCAL_USER
+COOKIE = "wiathenews_session"
 
-def admin_user():
-    return LOCAL_USER
+def resolve_user(request):
+    token = request.cookies.get(COOKIE, "")
+    if not token or len(token) > 128:
+        return None
+    with database() as db:
+        row = db.execute("""SELECT u.user_id,u.employee_id,u.full_name,u.email,u.is_admin,
+                    t.name team_name,r.name role_name,c.organization
+            FROM account_sessions s JOIN users u USING(user_id)
+            JOIN account_credentials c USING(user_id)
+            LEFT JOIN teams t ON t.team_id=u.team_id LEFT JOIN roles r ON r.role_id=u.role_id
+            WHERE s.digest=? AND s.expires>? AND u.is_active=1""",
+            (hashlib.sha256(token.encode()).hexdigest(), int(time.time()))).fetchone()
+    return dict(row) if row else None
+
+def member_user(request: Request):
+    user = getattr(request.state, "account", None)
+    if not user:
+        raise HTTPException(401, "로그인이 필요합니다.")
+    return user
+
+def admin_user(request: Request):
+    user = member_user(request)
+    if not user["is_admin"]:
+        raise HTTPException(403)
+    return user

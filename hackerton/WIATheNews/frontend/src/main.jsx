@@ -12,6 +12,7 @@ import { collectSample } from './collectionApi';
 
 
 import { authRequest, postAuth } from './authApi';
+import AuthGate from './Auth';
 import './styles.css';
 import './scheduling.css';
 import './readability.css';
@@ -223,4 +224,4 @@ function App({user}) {
     {toast&&<div className="toast" role="status"><Check size={17}/>{toast}</div>}
   </div>;
 }
-createRoot(document.getElementById('root')).render(<App user={{user_id:"local",full_name:"로컬 워크스페이스",team_name:"WIATheNews"}}/>);
+createRoot(document.getElementById('root')).render(<AuthGate>{user=><App user={user}/>}</AuthGate>);
