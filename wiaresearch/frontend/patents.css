@@ -60,6 +60,14 @@
 .pat-list th { background:#f1f5f9; color:#516477; padding:10px 12px; white-space:nowrap; }
 .pat-list td { padding:11px 12px; border-bottom:1px solid #e6edf3; white-space:nowrap; }
 .pat-list td:first-child { white-space:normal; width:44%; }
+.pat-entry { display:flex; align-items:center; gap:16px; }
+.pat-drawing, #pat-detail-drawing { background:#f7f9fb; border:1px solid #dae3ea; border-radius:8px; text-align:center; color:#344d62; }
+.pat-drawing { flex:0 0 92px; padding:3px 4px; }
+.pat-drawing svg, #pat-detail-drawing svg { display:block; margin:auto; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.pat-drawing svg { width:80px; }
+.pat-drawing span, #pat-detail-drawing figcaption { display:block; color:#506578; font-size:.74rem; }
+#pat-detail-drawing { margin:16px 0; padding:12px; }
+#pat-detail-drawing svg { width:min(220px,100%); }
 .pat-list td small { display:block; color:#566c81; margin-top:2px; }
 .pat-list tbody tr:hover { background:#f8fafc; }
 .pat-eye,.pat-dialog-top button { width:33px; height:33px; display:inline-grid; place-items:center; padding:0; border:1px solid #d6e2ec; border-radius:9px; color:#335876; background:#f6f9fc; cursor:pointer; }
