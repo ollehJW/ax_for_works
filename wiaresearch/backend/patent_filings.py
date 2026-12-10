@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 
 from collect_patents import IPC, ipc_fields, iso_date
 from store import database
+import patent_figures
 from patent_text import backfill
 
 KST = ZoneInfo("Asia/Seoul")
@@ -135,12 +136,14 @@ def collect(country, month):
             number = save(db, country, record)
             if number:
                 matched.add(number)
+        retained = db.execute("SELECT wiaresearch.mark_monthly_patent_duplicates(%s,%s) AS n",
+                              (country,month)).fetchone()["n"]
         db.execute("""
-          INSERT INTO wiaresearch.patent_collection_runs (authority,filing_month,candidates,matched_applications)
-          VALUES (%s,%s,%s,%s) ON CONFLICT(authority,filing_month) DO UPDATE SET
-          candidates=excluded.candidates,matched_applications=excluded.matched_applications,checked_at=now()
-        """, (country, month, candidates, len(matched)))
-    print(f"{country} {month:%Y-%m} candidates={candidates} matched={len(matched)}", flush=True)
+          INSERT INTO wiaresearch.patent_collection_runs (authority,filing_month,candidates,matched_applications,retained_applications)
+          VALUES (%s,%s,%s,%s,%s) ON CONFLICT(authority,filing_month) DO UPDATE SET
+          candidates=excluded.candidates,matched_applications=excluded.matched_applications,retained_applications=excluded.retained_applications,checked_at=now()
+        """, (country, month, candidates, len(matched), retained))
+    print(f"{country} {month:%Y-%m} candidates={candidates} matched={len(matched)} retained={retained}", flush=True)
 
 
 def scheduled():
@@ -160,6 +163,7 @@ def scheduled():
                         collect(country, month)
                 month = (month - timedelta(days=1)).replace(day=1)
             backfill()
+            patent_figures.backfill()
         except Exception as exc:
             # HTTP exceptions can contain the credential-bearing URL.
             print(f"Monthly patent collection will retry: {type(exc).__name__}", flush=True)

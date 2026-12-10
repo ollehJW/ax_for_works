@@ -49,7 +49,7 @@ def dashboard(params):
               SELECT generate_series(%s::date - interval '11 months', %s::date, interval '1 month') AS m
             ), counts AS (
               SELECT date_trunc('month', filed_on) m, count(*) n FROM wiaresearch.patents
-              WHERE authority=%s AND ipc_subclasses && %s AND filed_on >= %s::date - interval '11 months'
+              WHERE duplicate_of IS NULL AND authority=%s AND ipc_subclasses && %s AND filed_on >= %s::date - interval '11 months'
                 AND filed_on < %s::date + interval '1 month' GROUP BY 1
             )
             SELECT to_char(periods.m,'YYYY-MM') period,
@@ -57,7 +57,7 @@ def dashboard(params):
             FROM periods LEFT JOIN counts USING(m) LEFT JOIN wiaresearch.patent_collection_runs runs
               ON runs.filing_month=periods.m AND runs.authority=%s ORDER BY periods.m
         """, (start,start,office,codes,start,start,office)).fetchall()
-        where = """ FROM wiaresearch.patents WHERE authority=%s AND ipc_subclasses && %s
+        where = """ FROM wiaresearch.patents WHERE duplicate_of IS NULL AND authority=%s AND ipc_subclasses && %s
                     AND filed_on >= %s AND filed_on < %s::date + interval '1 month' """
         scope = (office, codes, start, start)
         total = trend[-1]["count"]
@@ -81,6 +81,8 @@ def specification(patent_id):
     with database() as db:
         row = db.execute("""SELECT application_number AS number,claims_text,description_text,specification_url
             FROM wiaresearch.patents WHERE patent_id=%s""",(patent_id,)).fetchone()
-    if row is None:
-        raise KeyError(patent_id)
+        if row is None:
+            raise KeyError(patent_id)
+        row["figures"] = db.execute("""SELECT ordinal,label,page_number FROM wiaresearch.patent_figures
+            WHERE patent_id=%s ORDER BY ordinal""",(patent_id,)).fetchall()
     return row

@@ -220,3 +220,45 @@ ALTER TABLE wiaresearch.patents
     ADD COLUMN IF NOT EXISTS claims_text text,
     ADD COLUMN IF NOT EXISTS description_text text,
     ADD COLUMN IF NOT EXISTS specification_url text;
+
+CREATE TABLE IF NOT EXISTS wiaresearch.patent_figure_sets (
+    patent_id bigint PRIMARY KEY REFERENCES wiaresearch.patents ON DELETE CASCADE,
+    source_url text NOT NULL
+);
+CREATE TABLE IF NOT EXISTS wiaresearch.patent_figures (
+    patent_id bigint NOT NULL REFERENCES wiaresearch.patent_figure_sets ON DELETE CASCADE,
+    ordinal integer NOT NULL, label text NOT NULL, page_number integer NOT NULL,
+    image_data bytea NOT NULL,
+    PRIMARY KEY (patent_id, ordinal)
+);
+
+ALTER TABLE wiaresearch.patents ADD COLUMN IF NOT EXISTS duplicate_of bigint
+    REFERENCES wiaresearch.patents(patent_id);
+ALTER TABLE wiaresearch.patent_collection_runs ADD COLUMN IF NOT EXISTS retained_applications integer;
+
+CREATE OR REPLACE FUNCTION wiaresearch.mark_monthly_patent_duplicates(office text, month_start date)
+RETURNS integer LANGUAGE plpgsql AS $$
+DECLARE retained integer;
+BEGIN
+    WITH normalized AS (
+        SELECT patent_id, filed_on, application_number,
+            lower(trim(regexp_replace(title, '[[:space:]]+', ' ', 'g'))) AS title_key,
+            ARRAY(SELECT DISTINCT lower(trim(regexp_replace(applicant, '[[:space:]]+', ' ', 'g'))) AS name
+                  FROM unnest(applicants) applicant WHERE applicant ~ '[^[:space:]]' ORDER BY name) AS names
+        FROM wiaresearch.patents WHERE authority=office
+          AND filed_on>=month_start AND filed_on<month_start+interval '1 month'
+    ), ranked AS (
+        SELECT patent_id, CASE WHEN title_key<>'' AND cardinality(names)>0 THEN
+            nullif(first_value(patent_id) OVER (
+                PARTITION BY title_key,names ORDER BY filed_on,application_number,patent_id),patent_id)
+            END AS representative
+        FROM normalized
+    )
+    UPDATE wiaresearch.patents p SET duplicate_of=r.representative FROM ranked r
+        WHERE r.patent_id=p.patent_id AND p.duplicate_of IS DISTINCT FROM r.representative;
+
+    SELECT count(*) INTO retained FROM wiaresearch.patents WHERE authority=office
+        AND filed_on>=month_start AND filed_on<month_start+interval '1 month' AND duplicate_of IS NULL;
+    RETURN retained;
+END;
+$$;

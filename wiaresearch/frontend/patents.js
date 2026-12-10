@@ -73,11 +73,36 @@ function renderSections(panel, text, claims) {
   }
 }
 
+function renderFigures(row, figures) {
+  const choices=$("pat-figure-choices"), frame=$("pat-detail-drawing");
+  choices.replaceChildren();
+  if (!figures.length) {
+    frame.replaceChildren(drawing(row));
+    if (row.drawing) frame.append(el("figcaption","대표도"));
+    return;
+  }
+  function select(index) {
+    const figure=figures[index], img=el("img","");
+    img.alt=row.title+" · "+figure.label;
+    img.src="./api/patent-figures/"+row.id+"/"+figure.ordinal;
+    img.onerror=()=>img.replaceWith(el("span","도면을 불러올 수 없습니다."));
+    frame.replaceChildren(img,el("figcaption",figure.label+" · 공보 "+figure.page_number+"쪽"));
+    Array.from(choices.children).forEach((button,i)=>button.setAttribute("aria-pressed",String(i===index)));
+  }
+  figures.forEach((figure,i)=>{
+    const button=el("button",figure.label);
+    button.type="button";
+    button.onclick=()=>select(i);
+    choices.append(button);
+  });
+  select(0);
+}
+
 let activeDetail = 0;
 async function openDetail(row) {
   const version=++activeDetail;
   $("pat-title").textContent=row.title;
-  $("pat-detail-drawing").replaceChildren(drawing(row));
+  renderFigures(row,[]);
   const panels=[$("pat-claims"),$("pat-specification"),$("pat-original")];
   panels.forEach(panel=>panel.textContent="원문을 불러오는 중입니다.");
   const info=$("pat-info");
@@ -95,6 +120,7 @@ async function openDetail(row) {
     if(!response.ok) throw new Error();
     const data=await response.json();
     if(version!==activeDetail) return;
+    renderFigures(row,data.figures || []);
     renderSections(panels[0],data.claims_text,true);
     renderSections(panels[1],data.description_text,false);
     const original=panels[2];

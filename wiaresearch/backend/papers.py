@@ -312,6 +312,19 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps({"url": url, "file": row["file_name"], "size": row["byte_size"],
                                          "type": row["content_type"]}).encode())
             return
+        figure = re.fullmatch(r"/api/patent-figures/(\d{1,18})/(\d{1,6})", path)
+        if figure:
+            with store.database() as db:
+                image = db.execute("""SELECT image_data FROM wiaresearch.patent_figures
+                    WHERE patent_id=%s AND ordinal=%s""",figure.groups()).fetchone()
+            if image is None:
+                return self.send_error(404)
+            self.send_response(200)
+            self.send_header("Content-Type","image/png")
+            self.send_header("Content-Length",str(len(image["image_data"])))
+            self.end_headers()
+            self.wfile.write(image["image_data"])
+            return
         thumbnail = re.fullmatch(r"/api/thumbnails/([\w./-]{1,80})", unquote(path))
         if thumbnail:
             with store.database() as db:

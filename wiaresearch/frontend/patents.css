@@ -141,3 +141,5 @@
 #pat-original p { color:#506678; }
 .pat-download { display:inline-flex; align-items:center; padding:10px 16px; border-radius:8px; background:#20586a; color:white; font-weight:650; text-decoration:none; }
 .pat-download:hover,.pat-download:focus-visible { background:#183e50; }
+#pat-figure-choices { max-height:9rem; overflow-y:auto; padding:3px; }
+#pat-detail-drawing img { max-height: min(56vh, 620px); }
