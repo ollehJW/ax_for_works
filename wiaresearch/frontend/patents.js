@@ -94,13 +94,15 @@ function renderPage() {
       details.append(field);
     }
     description.append(context, el("h3", row.title), details);
+    const abstract = el("p", row.abstract);
+    abstract.className = "pat-card-abstract";
     const view=el("button","");
     view.className="pat-eye";
     view.setAttribute("aria-label",row.title+" 상세 보기");
     view.title="특허 상세 보기";
     view.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
     view.onclick=()=>openDetail(row);
-    card.append(drawing, description, view);
+    card.append(drawing, description, abstract, view);
     return card;
   }));
   $("pat-range").textContent= (rows.length ? offset+1 : 0)+"–"+(offset+rows.length)+" / "+selected.length+"건";
