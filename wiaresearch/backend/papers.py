@@ -327,7 +327,7 @@ class Handler(BaseHTTPRequestHandler):
                             FROM wiaresearch.patent_trend_entries p JOIN wiaresearch.us_drawing_imports i
                             ON i.publication_number=p.html_publication WHERE p.patent_id=%s""", (patent_id,)).fetchone()
                     else:
-                        image = db.execute("""SELECT f.image_data,f.page_number,i.publication_number
+                        image = db.execute("""SELECT f.image_data,f.page_number,i.publication_number,i.sheet_count
                             FROM wiaresearch.patent_figures f
                             LEFT JOIN wiaresearch.patent_trend_entries p USING(patent_id)
                             LEFT JOIN wiaresearch.us_drawing_imports i ON i.publication_number=p.html_publication
@@ -337,7 +337,7 @@ class Handler(BaseHTTPRequestHandler):
                     body, content_type = image["image_data"], "image/png"
             if body is None:
                 try:
-                    body = render_sheet(image["publication_number"], image["page_number"])
+                    body = render_sheet(image["publication_number"], image["page_number"], int(part), image["sheet_count"])
                 except Exception:
                     logging.exception("USPTO drawing unavailable for patent %s", patent_id)
                     return self.send_error(502, "USPTO drawing temporarily unavailable")

@@ -8,6 +8,8 @@ from urllib.request import urlopen
 
 import pymupdf
 
+from google_patent_worker import sheet_marker
+
 
 downloads = BoundedSemaphore(4)
 pdf_lock = Lock()
@@ -81,10 +83,17 @@ def render(page, width):
     return page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), alpha=False).tobytes("png")
 
 
-def render_sheet(publication, page):
+def render_sheet(publication, page, ordinal, sheet_count):
     if not re.fullmatch(r"US\d{11}A\d", publication) or page < 1:
         raise ValueError("Invalid drawing reference")
-    with temporary_pdf(publication) as pdf, pdf_lock, pymupdf.open(pdf) as doc:
-        if doc.metadata["title"] != publication[2:-2]:
-            raise ValueError("Unexpected publication in USPTO response")
-        return render(doc[page-1], 1800)
+    try:
+        with temporary_pdf(publication) as pdf, pdf_lock, pymupdf.open(pdf) as doc:
+            if doc.metadata["title"] != publication[2:-2]:
+                raise ValueError("Unexpected publication in USPTO response")
+            return render(doc[page-1], 1800)
+    except IncompleteGazette as exc:
+        with pdf_lock, open_drawing_prefix(publication, exc.prefix) as doc:
+            expected = (ordinal, sheet_count)
+            if page > len(doc) or sheet_marker(doc[page-1], expected) != expected:
+                raise ValueError("Cannot verify the requested USPTO sheet")
+            return render(doc[page-1], 1800)
