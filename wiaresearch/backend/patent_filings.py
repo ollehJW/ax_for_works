@@ -91,6 +91,8 @@ def names(value):
 
 
 def save(db, country, row):
+    if not iso_date(row.get("openDate")):
+        return None
     ipc = ipc_fields(re.findall(r"[A-H]\s*\d{2}\s*[A-Z]\s*\d+\s*/\s*\d+", row.get("ipcNumber") or row.get("ipc", ""), re.I))
     if not INTEREST.intersection(ipc["ipc_subclasses"]):
         return None

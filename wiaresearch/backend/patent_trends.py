@@ -23,6 +23,8 @@ def drawing_url(records):
     for record in records.values():
         for field in ("bigDrawing", "drawing"):
             url = urlsplit(record.get(field, ""))
+            if url.scheme == "https" and url.netloc == "patentimages.storage.googleapis.com" and url.path.endswith(".png"):
+                return url.geturl()
             if url.hostname == "plus.kipris.or.kr" and url.path == "/openapi/fileToss.jsp":
                 return "https://plus.kipris.or.kr" + url.path + "?" + url.query
     return None

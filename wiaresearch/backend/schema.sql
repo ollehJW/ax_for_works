@@ -195,6 +195,7 @@ CREATE TABLE IF NOT EXISTS wiaresearch.patents (
     application_number_raw text NOT NULL,
     filed_on date NOT NULL,
     first_published_on date,
+    disclosed_on date NOT NULL,
     registered_on date,
     title text, abstract text, language text,
     applicants text[] NOT NULL, inventors text[] NOT NULL,
