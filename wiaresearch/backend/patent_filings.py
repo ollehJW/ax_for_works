@@ -20,7 +20,8 @@ import patent_figures
 from patent_text import backfill
 
 KST = ZoneInfo("Asia/Seoul")
-FIRST_MONTH = {"KR": date(2025, 12, 1), "US": date(2026, 11, 1)}
+# This recurring job uses KIPRISPlus. US SerpApi searches are run on demand.
+FIRST_MONTH = {"KR": date(2025, 12, 1)}
 INTEREST = set(IPC)
 
 def search_page(path, params):
@@ -197,7 +198,7 @@ if __name__ == "__main__":
     if args.month:
         if args.month.day != 1:
             parser.error("Use the first day of the filing month")
-        for authority in ("KR", "US"):
+        for authority in FIRST_MONTH:
             collect(authority, args.month)
     else:
         scheduled()

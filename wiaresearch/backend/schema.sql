@@ -262,3 +262,7 @@ BEGIN
     RETURN retained;
 END;
 $$;
+
+ALTER TABLE wiaresearch.patent_collection_runs
+    ADD COLUMN IF NOT EXISTS search_source text NOT NULL DEFAULT 'KIPRISPlus',
+    ADD COLUMN IF NOT EXISTS source_query jsonb;
