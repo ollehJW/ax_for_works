@@ -34,7 +34,13 @@ def cached_pdf(publication):
                         if size > 512_000_000:
                             raise ValueError("USPTO PDF exceeds size limit")
                         temp.write(chunk)
+                    expected = response.headers.get("Content-Length")
+                    if expected is not None and size != int(expected):
+                        raise ValueError(f"Incomplete USPTO PDF ({size} of {expected} bytes)")
                     temp.flush()
+                    temp.seek(max(0, size-4096))
+                    if b"%%EOF" not in temp.read():
+                        raise ValueError("Missing USPTO PDF trailer")
                     with pdf_lock, pymupdf.open(temp.name) as doc:
                         if not doc.is_pdf or not len(doc):
                             raise ValueError("Empty USPTO PDF")
