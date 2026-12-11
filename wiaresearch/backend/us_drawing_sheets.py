@@ -1,7 +1,5 @@
-"""Render selected sheets from temporary gazettes and cache viewed PNGs."""
+"""Render selected sheets from temporary USPTO gazettes."""
 from contextlib import contextmanager
-from time import time
-import os
 from pathlib import Path
 import re
 from tempfile import NamedTemporaryFile
@@ -12,7 +10,6 @@ import pymupdf
 
 
 downloads = BoundedSemaphore(4)
-locks = [Lock() for _ in range(64)]
 pdf_lock = Lock()
 
 
@@ -53,10 +50,6 @@ def open_drawing_prefix(publication, raw):
     return doc
 
 
-PNG_CACHE = Path(os.getenv("WIARESEARCH_DRAWING_PNG_CACHE", "/data/wiaresearch/us-drawing-pngs"))
-PNG_TTL = 7 * 86400
-
-
 @contextmanager
 def temporary_pdf(publication):
     match = re.fullmatch(r"US(\d{11})A\d", publication)
@@ -91,34 +84,7 @@ def render(page, width):
 def render_sheet(publication, page):
     if not re.fullmatch(r"US\d{11}A\d", publication) or page < 1:
         raise ValueError("Invalid drawing reference")
-    path = PNG_CACHE / f"{publication}-{page}.png"
-    with locks[hash((publication, page)) % len(locks)]:
-        try:
-            with path.open("rb") as image:
-                if os.fstat(image.fileno()).st_mtime > time() - PNG_TTL:
-                    return image.read()
-        except FileNotFoundError:
-            pass
-        with temporary_pdf(publication) as pdf, pdf_lock, pymupdf.open(pdf) as doc:
-            if doc.metadata["title"] != publication[2:-2]:
-                raise ValueError("Unexpected publication in USPTO response")
-            png = render(doc[page-1], 1800)
-        PNG_CACHE.mkdir(parents=True, exist_ok=True)
-        with NamedTemporaryFile(dir=PNG_CACHE, delete=False) as tmp:
-            try:
-                tmp.write(png)
-                tmp.flush()
-                os.replace(tmp.name, path)
-            finally:
-                Path(tmp.name).unlink(missing_ok=True)
-        return png
-
-
-def expire_sheets():
-    cutoff = time() - PNG_TTL
-    for path in PNG_CACHE.glob("US*.png"):
-        try:
-            if path.stat().st_mtime <= cutoff:
-                path.unlink(missing_ok=True)
-        except FileNotFoundError:
-            pass
+    with temporary_pdf(publication) as pdf, pdf_lock, pymupdf.open(pdf) as doc:
+        if doc.metadata["title"] != publication[2:-2]:
+            raise ValueError("Unexpected publication in USPTO response")
+        return render(doc[page-1], 1800)

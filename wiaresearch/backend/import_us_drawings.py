@@ -9,7 +9,7 @@ import pymupdf
 
 from google_patent_worker import sheets
 from store import database
-from us_drawing_sheets import IncompleteGazette, temporary_pdf, open_drawing_prefix, render, expire_sheets
+from us_drawing_sheets import IncompleteGazette, temporary_pdf, open_drawing_prefix, render
 
 
 def pending(limit):
@@ -104,11 +104,7 @@ if __name__ == "__main__":
     parser.add_argument("--watch", action="store_true")
     args = parser.parse_args()
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        next_cleanup = 0
         while True:
-            if monotonic() >= next_cleanup:
-                expire_sheets()
-                next_cleanup = monotonic() + 3600
             rows = pending(args.limit)
             started = monotonic()
             results = list(pool.map(process, rows))
