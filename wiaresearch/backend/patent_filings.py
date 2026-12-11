@@ -20,7 +20,7 @@ import patent_figures
 from patent_text import backfill
 
 KST = ZoneInfo("Asia/Seoul")
-FIRST_MONTH = {"KR": date(2026, 1, 1), "US": date(2026, 11, 1)}
+FIRST_MONTH = {"KR": date(2025, 12, 1), "US": date(2026, 11, 1)}
 INTEREST = set(IPC)
 
 def search_page(path, params):
