@@ -73,6 +73,28 @@ function renderSections(panel, text, claims) {
   }
 }
 
+function renderUsDocument(claimPanel, descriptionPanel, document) {
+  claimPanel.replaceChildren(...document.claims.map(claim => {
+    const section = el("section", "");
+    section.className = "pat-text-section pat-us-claim";
+    section.append(el("h4", "청구항 " + claim.number));
+    for (const line of claim.lines) section.append(el("p", line));
+    return section;
+  }));
+  descriptionPanel.replaceChildren(...document.sections.map(group => {
+    const section = el("section", "");
+    section.className = "pat-text-section pat-us-description";
+    if (group.title) section.append(el("h4", group.title));
+    for (const item of group.paragraphs) {
+      const paragraph = el("p", "");
+      if (item.number) paragraph.append(el("small", "[" + item.number + "]"));
+      paragraph.append(el("span", item.text));
+      section.append(paragraph);
+    }
+    return section;
+  }));
+}
+
 function renderFigures(row, figures) {
   const choices=$("pat-figure-choices"), frame=$("pat-detail-drawing");
   choices.replaceChildren();
@@ -121,8 +143,12 @@ async function openDetail(row) {
     const data=await response.json();
     if(version!==activeDetail) return;
     renderFigures(row,data.figures || []);
-    renderSections(panels[0],data.claims_text,true);
-    renderSections(panels[1],data.description_text,false);
+    if (data.us_document) {
+      renderUsDocument(panels[0], panels[1], data.us_document);
+    } else {
+      renderSections(panels[0],data.claims_text,true);
+      renderSections(panels[1],data.description_text,false);
+    }
     const original=panels[2];
     original.replaceChildren();
     if (data.specification_url) {

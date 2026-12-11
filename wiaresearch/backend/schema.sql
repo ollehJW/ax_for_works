@@ -305,3 +305,5 @@ BEGIN
     RETURN retained;
 END;
 $$;
+
+ALTER TABLE wiaresearch.patents ADD COLUMN IF NOT EXISTS us_document jsonb;
