@@ -19,6 +19,8 @@ class Search:
         self.directory = directory
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.budget = budget
+        self.refresh_before = 0
+        self.force_root = False
 
     def page(self, query, start, end, page):
         params = dict(engine="google_patents", q=query, country="US", status="APPLICATION",
@@ -27,7 +29,8 @@ class Search:
                       num=100, dups="language", page=page)
         digest = hashlib.sha256(json.dumps(params, sort_keys=True).encode()).hexdigest()
         path = self.directory / (digest + ".json")
-        if path.exists():
+        root = page == 1 and query == " OR ".join(IPC)
+        if path.exists() and (not root or not self.force_root) and (root or path.stat().st_mtime >= self.refresh_before):
             result = json.loads(path.read_text())
         else:
             if self.budget <= 0:
@@ -57,17 +60,18 @@ class Search:
         if info["total_results"] <= 100 * pages:
             for page in range(2, pages + 1):
                 self.page(query, start, end, page)
-            return
+            return info["total_results"]
         if len(codes) > 1:
             mid = len(codes) // 2
             for group in (codes[:mid], codes[mid:]):
                 self.collect(group, start, end)
-            return
+            return info["total_results"]
         terms = ("sensor", "network", "data", "vehicle", "signal", "device", "surface", "control", "system")
         if depth >= len(terms):
             raise RuntimeError("Search still exceeds the available page limit")
         for op in ("AND", "NOT"):
             self.collect(codes, start, end, condition + " " + op + " " + terms[depth], depth + 1)
+        return info["total_results"]
 
 
 if __name__ == "__main__":

@@ -110,7 +110,9 @@ async function downloadPatent(req, res, id) {
     ["/openapi/fileToss.jsp","/kiprisplusws/fileToss.jsp"].includes(url.pathname);
   const usGazette = url.origin === "https://image-ppubs.uspto.gov" &&
     /^\/dirsearch-public\/print\/downloadPdf\/[0-9]{11}$/.test(url.pathname) && !url.search;
-  if (url.username || url.password || !(koreanGazette || usGazette)) return res.writeHead(502).end();
+  const googleGazette = url.origin === "https://patentimages.storage.googleapis.com" &&
+    /^\/[a-zA-Z0-9/_.-]+\/US[0-9]{11}A[0-9]\.pdf$/.test(url.pathname) && !url.search;
+  if (url.username || url.password || !(koreanGazette || usGazette || googleGazette)) return res.writeHead(502).end();
   const upstream = await fetch(url, {redirect:"error", signal:AbortSignal.timeout(120000)});
   const type = upstream.headers.get("content-type")?.split(";")[0];
   if (!upstream.ok || !["application/pdf","application/octet-stream"].includes(type)) {

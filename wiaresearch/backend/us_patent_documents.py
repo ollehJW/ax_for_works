@@ -83,7 +83,7 @@ def drawing_pages(document):
 
 
 def attach_pdf_text(layout, pdf):
-    extracted = extract_pdf_text(pdf)
+    extracted = extract_pdf_text(pdf, [c["number"] for c in layout["claims"]])
     # Keep the PDF transcription separate: OCR can change symbols or drop a
     # final claim even when the recognized claim numbers are consecutive.
     layout["pdf_title"] = extracted["title"]

@@ -336,3 +336,22 @@ CREATE TABLE IF NOT EXISTS wiaresearch.google_patent_candidates (
 );
 CREATE INDEX IF NOT EXISTS google_patent_candidates_month
     ON wiaresearch.google_patent_candidates (published_on);
+
+ALTER TABLE wiaresearch.google_patent_candidates
+    ADD COLUMN IF NOT EXISTS verification_status text NOT NULL DEFAULT 'pending',
+    ADD COLUMN IF NOT EXISTS attempts integer NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS checked_at timestamptz,
+    ADD COLUMN IF NOT EXISTS next_check_at timestamptz DEFAULT now(),
+    ADD COLUMN IF NOT EXISTS verified_ipc text[];
+CREATE INDEX IF NOT EXISTS google_patent_candidates_next_check
+    ON wiaresearch.google_patent_candidates(next_check_at,publication_number) WHERE next_check_at IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS wiaresearch.google_patent_search_weeks (
+    publication_month date NOT NULL,
+    start_day integer NOT NULL,
+    root_count integer,
+    refresh_before double precision NOT NULL DEFAULT 0,
+    next_search_at timestamptz NOT NULL DEFAULT now(),
+    needs_probe boolean NOT NULL DEFAULT false,
+    PRIMARY KEY (publication_month, start_day)
+);
