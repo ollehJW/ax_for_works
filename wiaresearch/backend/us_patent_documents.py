@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 import re
+from urllib.error import URLError
 from urllib.request import urlopen
 
 from lxml import html
@@ -9,6 +10,7 @@ import pymupdf
 from psycopg.types.json import Jsonb
 
 from store import database
+from us_pdf_text import extract as extract_pdf_text
 
 
 def lines(node):
@@ -80,6 +82,15 @@ def drawing_pages(document):
     raise ValueError("No recognizable PDF bookmarks")
 
 
+def attach_pdf_text(layout, pdf):
+    extracted = extract_pdf_text(pdf)
+    # Keep the PDF transcription separate: OCR can change symbols or drop a
+    # final claim even when the recognized claim numbers are consecutive.
+    layout["pdf_title"] = extracted["title"]
+    layout["pdf_claims"] = extracted["claims"]
+    return layout
+
+
 def restore(row):
     pid = row["patent_id"]
     try:
@@ -94,15 +105,27 @@ def restore(row):
             raise ValueError("Unknown gazette URL")
         publication = next((key for key in row["source_records"]
                             if re.fullmatch("US"+match[1]+r"A[1-9]",key)), "US"+match[1]+"A1")
-        page = read_url(f"https://patents.google.com/patent/{publication}/en", 30_000_000)
-        layout = document_layout(page,publication)
+        try:
+            page = read_url(f"https://patents.google.com/patent/{publication}/en", 30_000_000)
+        except (URLError, TimeoutError):
+            layout = {"claims": [], "sections": []}
+        else:
+            layout = document_layout(page,publication)
         raw = read_url(url,150_000_000)
         with pymupdf.open(stream=raw,filetype="pdf") as pdf, database() as db:
+            attach_pdf_text(layout, pdf)
+            if not layout["claims"]:
+                if not layout["pdf_claims"]:
+                    raise ValueError("No readable claims in either source")
+                layout["claims"] = layout["pdf_claims"]
+                layout["claims_source"] = "PDF"
             pages = drawing_pages(pdf)
             db.execute("SELECT patent_id FROM wiaresearch.patents WHERE patent_id=%s FOR UPDATE",(pid,))
             if not pages and db.execute("SELECT 1 FROM wiaresearch.patent_figures WHERE patent_id=%s LIMIT 1",(pid,)).fetchone():
                 raise ValueError("Drawing bookmarks conflict with stored sheet")
-            db.execute("UPDATE wiaresearch.patents SET us_document=%s,specification_url=%s WHERE patent_id=%s",(Jsonb(layout),url,pid))
+            db.execute("""UPDATE wiaresearch.patents SET us_document=%s,specification_url=%s,
+                        title=coalesce(nullif(trim(title),''),%s) WHERE patent_id=%s""",
+                       (Jsonb(layout),url,layout["pdf_title"],pid))
             db.execute("""INSERT INTO wiaresearch.patent_figure_sets VALUES (%s,%s)
                 ON CONFLICT(patent_id) DO UPDATE SET source_url=excluded.source_url""",(pid,url))
             db.execute("DELETE FROM wiaresearch.patent_figures WHERE patent_id=%s",(pid,))

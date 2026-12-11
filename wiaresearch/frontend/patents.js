@@ -145,6 +145,10 @@ async function openDetail(row) {
     renderFigures(row,data.figures || []);
     if (data.us_document) {
       renderUsDocument(panels[0], panels[1], data.us_document);
+      if (!data.us_document.sections.length) renderSections(panels[1], data.description_text, false);
+      if (data.us_document.claims_source === "PDF") {
+        panels[0].prepend(el("p", "공보 PDF에서 추출한 청구항입니다. 수식과 기호는 공보 원문에서 확인할 수 있습니다."));
+      }
     } else {
       renderSections(panels[0],data.claims_text,true);
       renderSections(panels[1],data.description_text,false);

@@ -259,6 +259,15 @@ def from_file(path):
 def collect(db, rows, start, end):
     read = written = 0
     while batch := list(islice(rows,500)):
+        for record in batch:
+            if record["authority"] == "US":
+                compact = re.sub(r"[\s/-]", "", record["publication_number"]).upper()
+                match = re.fullmatch(r"(?:US)?(\d{11})(A\d)?", compact)
+                kind = record["kind_code"].upper()
+                if match and re.fullmatch(r"A\d", kind):
+                    if match[2] and match[2] != kind:
+                        raise ValueError("Conflicting publication kind code")
+                    record.update(publication_number="US"+match[1]+kind, kind_code=kind)
         with db.transaction():
             written += db.execute(UPSERT,(Jsonb(batch),start,end,IPC)).rowcount
         read += len(batch)
