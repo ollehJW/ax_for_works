@@ -55,7 +55,11 @@ def save_document_drawings(row, doc, require_all_markers=False):
         if db.execute("""SELECT 1 FROM wiaresearch.us_drawing_imports
                          WHERE publication_number=%s AND completed_at IS NOT NULL""", (pub,)).fetchone():
             return 0, 0
-        pages = sheets(doc, require_all_markers or row["has_figures"])
+        # Google can list the cover as D00000 even when the specification starts on page 2.
+        sections = [(title.strip().lower(), page) for level, title, page in doc.get_toc() if level == 1]
+        cover_only = sections[:2] == [("front page", 1), ("specification", 2)] and not any(
+            title in ("drawing", "drawings") for title, _ in sections)
+        pages = sheets(doc, require_all_markers or (row["has_figures"] and not cover_only))
         existing = db.execute("""SELECT array_agg(f.page_number ORDER BY f.ordinal) AS pages,
                 sum(octet_length(f.image_data)) AS image_bytes
             FROM wiaresearch.patent_figure_sets s JOIN wiaresearch.patent_figures f USING(patent_id)
