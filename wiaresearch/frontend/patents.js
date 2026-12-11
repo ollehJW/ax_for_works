@@ -25,6 +25,7 @@ function selectDetailTab(name) {
   }
   $("pat-dialog").querySelector(".pat-reader-body").scrollTop = 0;
   active.focus();
+  if (name==="drawing") loadDrawingTab?.();
 }
 function drawing(row) {
   if (!row.drawing) return el("span","대표도 없음");
@@ -32,7 +33,11 @@ function drawing(row) {
   img.alt = row.title + " 대표도";
   img.loading = "lazy";
   img.referrerPolicy = "no-referrer";
-  img.onerror = () => img.replaceWith(el("span","도면을 불러올 수 없습니다."));
+  img.onerror = () => {
+    if (row.drawing_fallback && img.getAttribute("src") !== row.drawing_fallback) {
+      img.src=row.drawing_fallback;
+    } else img.replaceWith(el("span","도면을 불러올 수 없습니다."));
+  };
   img.src = row.drawing;
   return img;
 }
@@ -95,7 +100,7 @@ function renderUsDocument(claimPanel, descriptionPanel, document) {
   }));
 }
 
-function renderFigures(row, figures) {
+function renderFigures(row, figures, fallback) {
   const choices=$("pat-figure-choices"), frame=$("pat-detail-drawing");
   choices.replaceChildren();
   if (!figures.length) {
@@ -107,7 +112,10 @@ function renderFigures(row, figures) {
     const figure=figures[index], img=el("img","");
     img.alt=row.title+" · "+figure.label;
     img.src=figure.url || "./api/patent-figures/"+row.id+"/"+figure.ordinal;
-    img.onerror=()=>img.replaceWith(el("span","도면을 불러올 수 없습니다."));
+    img.onerror=()=> {
+      if (figure.url && fallback && frame.contains(img)) fallback();
+      else img.replaceWith(el("span","도면을 불러올 수 없습니다."));
+    };
     frame.replaceChildren(img,el("figcaption",figure.page_number ? figure.label+" · 공보 "+figure.page_number+"쪽" : figure.label));
     Array.from(choices.children).forEach((button,i)=>button.setAttribute("aria-pressed",String(i===index)));
   }
@@ -120,9 +128,36 @@ function renderFigures(row, figures) {
   select(0);
 }
 
-let activeDetail = 0;
+let activeDetail = 0, loadDrawingTab = null;
+function configureDrawings(row, data, version) {
+  async function loadSheets() {
+    if (version!==activeDetail || !data.drawing_manifest) return;
+    loadDrawingTab=null;
+    $("pat-figure-choices").replaceChildren();
+    const frame=$("pat-detail-drawing");
+    frame.textContent="공보에서 도면을 불러오는 중입니다.";
+    try {
+      const response=await fetch(data.drawing_manifest);
+      if (!response.ok) throw new Error();
+      const sheets=await response.json();
+      if (version===activeDetail) renderFigures(row,sheets);
+    } catch {
+      if (version!==activeDetail) return;
+      const retry=el("button","다시 시도");
+      retry.onclick=loadSheets;
+      frame.replaceChildren(el("span","도면을 불러올 수 없습니다."),retry);
+    }
+  }
+  if (data.figures?.length || !data.drawing_manifest) {
+    renderFigures(row,data.figures || [],data.drawing_manifest ? loadSheets : null);
+  } else {
+    loadDrawingTab=loadSheets;
+    if (!$("pat-panel-drawing").hidden) loadSheets();
+  }
+}
 async function openDetail(row) {
   const version=++activeDetail;
+  loadDrawingTab=null;
   const isUS=row.authority==="US";
   const originalTitle=isUS ? "특허 원문" : "공보 원문";
   $("pat-tab-original").textContent=originalTitle;
@@ -146,7 +181,7 @@ async function openDetail(row) {
     if(!response.ok) throw new Error();
     const data=await response.json();
     if(version!==activeDetail) return;
-    renderFigures(row,data.figures || []);
+    configureDrawings(row,data,version);
     if (data.us_document) {
       renderUsDocument(panels[0], panels[1], data.us_document);
       if (!data.us_document.sections.length) renderSections(panels[1], data.description_text, false);

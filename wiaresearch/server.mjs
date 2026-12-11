@@ -152,7 +152,8 @@ createServer(async (req, res) => {
     if (/^\/api\/daily-media\/[\w.%/-]{1,90}\/(media|thumbnail)$/.test(path))
       return await serveDailyMedia(req, res, path);
     const thumbnail = /^\/api\/thumbnails\/[\w.%/-]{1,90}$/.test(path);
-    if (/^\/api\/patent-figures\/\d{1,18}\/\d{1,6}$/.test(path) || event || storage || report || thumbnail || path === "/api/patent-trends" || path === "/api/arxiv-search" || /^\/api\/subjects(?:\/[a-z0-9-]+\/(papers|benchmarks|detail))?$/.test(path) || /^\/api\/papers(?:\/\d{4}-\d{2}-\d{2})?$/.test(path) ||
+    const patentDrawing = /^\/api\/patent-figures\/\d{1,18}(?:\/\d{1,6})?$/.test(path);
+    if (patentDrawing || event || storage || report || thumbnail || path === "/api/patent-trends" || path === "/api/arxiv-search" || /^\/api\/subjects(?:\/[a-z0-9-]+\/(papers|benchmarks|detail))?$/.test(path) || /^\/api\/papers(?:\/\d{4}-\d{2}-\d{2})?$/.test(path) ||
         /^\/api\/pdf\/(?:\d{4}-\d{2}-\d{2}\/)?(?:\d{4}\.\d{4,5}(?:v\d+)?|[A-Za-z.-]+(?:%2F|\/)\d{7})$/.test(path)) {
       const response = await fetch(
         "http://127.0.0.1:" + (process.env.BACKEND_PORT || 1019) + req.url,
@@ -161,12 +162,12 @@ createServer(async (req, res) => {
           ...(event ? {"X-Event-Id": req.headers["x-event-id"]} : {}),
           ...(event && req.headers["x-view-source"] ? {"X-View-Source": req.headers["x-view-source"]} : {}),
           ...(event && req.headers["x-search-id"] ? {"X-Search-Id": req.headers["x-search-id"]} : {}),
-        }, signal: AbortSignal.timeout(25000) },
+        }, signal: AbortSignal.timeout(patentDrawing ? 120000 : 25000) },
       );
       res.writeHead(response.status, {
         ...(report && response.headers.has("content-disposition") ? {"Content-Disposition":response.headers.get("content-disposition")} : {}),
         ...(storage || report ? {"Cache-Control":"private, no-store"} : {}),
-        ...(thumbnail && response.ok ? {"Cache-Control": "private, max-age=3600"} : {}),
+        ...((thumbnail || patentDrawing) && response.ok ? {"Cache-Control": "private, max-age=3600"} : {}),
         "Content-Type": response.headers.get("content-type") || "text/plain",
       });
       return res.end(Buffer.from(await response.arrayBuffer()));

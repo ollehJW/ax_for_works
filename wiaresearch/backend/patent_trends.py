@@ -68,9 +68,10 @@ def dashboard(params):
             GROUP BY name ORDER BY n DESC,name LIMIT 3""", (*scope,cpc,ipc)).fetchall()
         rows = db.execute("""SELECT patent_id AS id, application_number_raw AS number, title,abstract,applicants,
             inventors,ipc_codes, filed_on::text AS date, disclosed_on::text AS published,
-            registered_on::text AS registered, source_records,
+            registered_on::text AS registered, source_records, html_publication,
             ARRAY(SELECT code FROM unnest(cpc_codes) code WHERE code=ANY(%s)) AS matched_cpc,
-            (SELECT search_result->>'thumbnail' FROM wiaresearch.google_patent_candidates
+            (SELECT coalesce(nullif(search_result->>'thumbnail',''), search_result->'figures'->0->>'thumbnail',
+                             search_result->'figures'->0->>'full') FROM wiaresearch.google_patent_candidates
              WHERE publication_number=p.html_publication) AS thumbnail,
             (SELECT min(f.ordinal) FROM wiaresearch.patent_figures f
              WHERE f.patent_id=p.patent_id) AS first_figure""" + where +
@@ -79,8 +80,12 @@ def dashboard(params):
         first_figure = row.pop("first_figure")
         thumbnail = google_image(row.pop("thumbnail"))
         row["drawing"] = drawing_url(row.pop("source_records")) or thumbnail
-        if not row["drawing"] and first_figure is not None:
+        pub = row.pop("html_publication")
+        row["drawing_fallback"] = f"./api/patent-figures/{row['id']}/1" if pub and thumbnail else None
+        if unavailable_google_image(thumbnail, pub) or (first_figure is not None and (pub or not row["drawing"])):
+            first_figure = first_figure or 1
             row["drawing"] = f"./api/patent-figures/{row['id']}/{first_figure}"
+
     return dict(months=months, areas=list(domains), area=area, month=month, trend=trend,
                 companies=companies, tech=tech, total=total, page=page, rows=rows)
 
@@ -91,11 +96,16 @@ def google_image(url):
     return None
 
 
+def unavailable_google_image(url, publication):
+    # Newly indexed images use a publication-number directory before public hashed URLs exist.
+    return url and publication and f"/{publication}/" in urlsplit(url).path
+
+
 def specification(patent_id):
     with database() as db:
         row = db.execute("""SELECT p.application_number AS number,p.authority,p.claims_text,p.description_text,p.specification_url,
             coalesce(h.document,p.us_document) AS us_document,h.patent_link,
-            c.search_result->'figures' AS google_figures, p.source_records
+            c.search_result->'figures' AS google_figures, p.source_records, p.html_publication
             FROM wiaresearch.patent_trend_entries p LEFT JOIN wiaresearch.us_patent_html h
                 ON h.publication_number=p.html_publication
             LEFT JOIN wiaresearch.google_patent_candidates c ON c.publication_number=p.html_publication
@@ -120,9 +130,14 @@ def specification(patent_id):
                     row["patent_link"] = f"https://patents.google.com/patent/{key}/en"
                     break
     google_figures = row.pop("google_figures") or []
+    pub = row.pop("html_publication")
+    row["drawing_manifest"] = f"./api/patent-figures/{patent_id}" if pub and google_figures and not row["figures"] else None
     if not row["figures"]:
         for item in google_figures:
             url = google_image(item.get("full")) or google_image(item.get("thumbnail"))
+            if unavailable_google_image(url, pub):
+                row["figures"].clear()
+                break
             if url:
                 row["figures"].append(dict(label=f"도면 {len(row['figures'])+1}",url=url))
     return row

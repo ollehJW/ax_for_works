@@ -11,6 +11,7 @@ from psycopg.types.json import Jsonb
 import store
 import subjects
 import patent_trends
+import us_drawing_sheets
 import thumbnails
 import arxiv_search
 import daily_media
@@ -312,18 +313,30 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps({"url": url, "file": row["file_name"], "size": row["byte_size"],
                                          "type": row["content_type"]}).encode())
             return
-        figure = re.fullmatch(r"/api/patent-figures/(\d{1,18})/(\d{1,6})", path)
+        figure = re.fullmatch(r"/api/patent-figures/(\d{1,18})(?:/(\d{1,6}))?", path)
         if figure:
-            with store.database() as db:
-                image = db.execute("""SELECT image_data FROM wiaresearch.patent_figures
-                    WHERE patent_id=%s AND ordinal=%s""",figure.groups()).fetchone()
-            if image is None:
+            patent_id = int(figure[1])
+            ordinal = int(figure[2]) if figure[2] is not None else None
+            try:
+                if ordinal is None:
+                    body = json.dumps(us_drawing_sheets.read(patent_id)).encode()
+                    content_type = "application/json"
+                else:
+                    with store.database() as db:
+                        image = db.execute("""SELECT image_data FROM wiaresearch.patent_figures
+                            WHERE patent_id=%s AND ordinal=%s""",(patent_id,ordinal)).fetchone()
+                    body = image["image_data"] if image else us_drawing_sheets.read(patent_id, ordinal)
+                    content_type = "image/png"
+            except KeyError:
                 return self.send_error(404)
+            except Exception:
+                logging.exception("Unable to read drawing sheets for patent %d", patent_id)
+                return self.send_error(502)
             self.send_response(200)
-            self.send_header("Content-Type","image/png")
-            self.send_header("Content-Length",str(len(image["image_data"])))
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
             self.end_headers()
-            self.wfile.write(image["image_data"])
+            self.wfile.write(body)
             return
         thumbnail = re.fullmatch(r"/api/thumbnails/([\w./-]{1,80})", unquote(path))
         if thumbnail:
