@@ -106,9 +106,9 @@ function renderFigures(row, figures) {
   function select(index) {
     const figure=figures[index], img=el("img","");
     img.alt=row.title+" · "+figure.label;
-    img.src="./api/patent-figures/"+row.id+"/"+figure.ordinal;
+    img.src=figure.url || "./api/patent-figures/"+row.id+"/"+figure.ordinal;
     img.onerror=()=>img.replaceWith(el("span","도면을 불러올 수 없습니다."));
-    frame.replaceChildren(img,el("figcaption",figure.label+" · 공보 "+figure.page_number+"쪽"));
+    frame.replaceChildren(img,el("figcaption",figure.page_number ? figure.label+" · 공보 "+figure.page_number+"쪽" : figure.label));
     Array.from(choices.children).forEach((button,i)=>button.setAttribute("aria-pressed",String(i===index)));
   }
   figures.forEach((figure,i)=>{
@@ -123,6 +123,10 @@ function renderFigures(row, figures) {
 let activeDetail = 0;
 async function openDetail(row) {
   const version=++activeDetail;
+  const isUS=row.authority==="US";
+  const originalTitle=isUS ? "특허 원문" : "공보 원문";
+  $("pat-tab-original").textContent=originalTitle;
+  $("pat-panel-original").querySelector("h3").textContent=originalTitle;
   $("pat-title").textContent=row.title;
   renderFigures(row,[]);
   const panels=[$("pat-claims"),$("pat-specification"),$("pat-original")];
@@ -131,7 +135,7 @@ async function openDetail(row) {
   info.replaceChildren();
   for (const [label,value] of [["출원번호",row.number],["특허청",row.office],["출원인",row.company],
       ["발명자",row.inventors.join(", ")],["출원일",row.date],["공개일",row.published],
-      ["등록일",row.registered],["기술 영역",row.area],["세부 IPC",row.ipc]]) {
+      ["등록일",row.registered],["기술 영역",row.area],[row.codeLabel,row.ipc]]) {
     if (value) info.append(el("dt",label),el("dd",value));
   }
   $("pat-abstract").textContent=row.abstract || "수집된 초록이 없습니다.";
@@ -155,12 +159,18 @@ async function openDetail(row) {
     }
     const original=panels[2];
     original.replaceChildren();
-    if (data.specification_url) {
+    if (isUS ? data.patent_link : data.specification_url) {
       const label=el("strong",row.title);
-      const link=el("a","공보 원문 PDF 다운로드");
+      const link=el("a",isUS ? "Google Patents에서 원문 보기 ↗" : "공보 원문 PDF 다운로드");
       link.className="pat-download";
-      link.href="./api/patent-pdf/"+row.id;
-      link.download=row.number+".pdf";
+      if (isUS) {
+        link.href=data.patent_link;
+        link.target="_blank";
+        link.rel="noopener noreferrer";
+      } else {
+        link.href="./api/patent-pdf/"+row.id;
+        link.download=row.number+".pdf";
+      }
       original.append(label,el("p",row.office+" · "+row.number),link);
     } else original.textContent="제공된 공보 원문이 없습니다.";
   } catch {
@@ -173,7 +183,9 @@ function renderPage(data) {
     row.office=$("pat-office").selectedOptions[0].text;
     row.area=data.area;
     row.company=row.applicants.join(", ");
-    row.ipc=row.ipc_codes.join(", ");
+    row.authority=$("pat-office").value;
+    row.codeLabel=row.matched_cpc?.length ? "관심 CPC" : "세부 IPC";
+    row.ipc=(row.matched_cpc?.length ? row.matched_cpc : row.ipc_codes).join(", ");
     const card = el("li", "");
     card.className = "pat-card";
     const figure = el("div", "");
@@ -183,7 +195,7 @@ function renderPage(data) {
     const context = el("p", row.office + " · " + row.area);
     context.className = "pat-context";
     const details = el("dl", "");
-    for (const [label, value] of [["출원인", row.company], ["세부 IPC", row.ipc], ["공개일", row.published]]) {
+    for (const [label, value] of [["출원인", row.company], [row.codeLabel, row.ipc], ["공개일", row.published]]) {
       const field = el("div", "");
       field.append(el("dt", label), el("dd", value));
       details.append(field);
@@ -260,6 +272,7 @@ async function refresh(nextPage=1) {
     $("pat-change").textContent=previous===null || data.total===null ? "저장된 공개공보 기준" :
       diff===0 ? "전월과 동일" : "전월 대비 "+Math.abs(diff)+"건 "+(diff>0?"증가":"감소");
     rank("pat-companies",data.companies);
+    $("pat-tech-label").textContent=$("pat-office").value==="US" ? "CPC · IPC" : "세부 IPC";
     rank("pat-tech",data.tech);
     renderPage(data);
     $("pat-status").textContent="";

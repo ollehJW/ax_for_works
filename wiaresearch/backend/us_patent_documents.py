@@ -33,6 +33,10 @@ def lines(node):
 
 def document_layout(page, publication):
     root = html.parse(BytesIO(page), parser=html.HTMLParser(encoding="utf-8"))
+    return structured_document(root, publication)
+
+
+def structured_document(root, publication):
     if root.xpath('string(//dd[@itemprop="publicationNumber"])').strip() != publication:
         raise ValueError("Publication number mismatch")
     claims = []

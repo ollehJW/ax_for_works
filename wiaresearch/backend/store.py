@@ -52,6 +52,7 @@ def migrate(directory):
     with database() as db:
         db.execute(Path(__file__).with_name("schema.sql").read_text())
         db.execute(Path(__file__).with_name("patent_areas.sql").read_text())
+        db.execute(Path(__file__).with_name("us_patent_html.sql").read_text())
         for path in sorted(directory.glob("????-??-??.json")):
             if not has_day(db, path.stem):
                 save_edition(db, json.loads(path.read_text()))
