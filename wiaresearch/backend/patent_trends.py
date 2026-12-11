@@ -62,10 +62,15 @@ def dashboard(params):
         page = min(page, max(1, ((total or 0)+4)//5))
         companies = db.execute("SELECT unnest(applicants) name, count(*) n" + where +
                                "GROUP BY name ORDER BY n DESC,name LIMIT 3", scope).fetchall()
-        tech = db.execute("""SELECT name,count(*) n FROM (
-            SELECT unnest(coalesce(cpc_codes,ipc_codes)) name, cpc_codes IS NOT NULL AS uses_cpc""" + where +
-            """) t WHERE (uses_cpc AND name=ANY(%s)) OR (NOT uses_cpc AND left(name,4)=ANY(%s))
-            GROUP BY name ORDER BY n DESC,name LIMIT 3""", (*scope,cpc,ipc)).fetchall()
+        if office == "US":
+            tech_codes, tech_key, allowed = "cpc_codes", "name", cpc
+        else:
+            tech_codes, tech_key, allowed = "ipc_codes", "left(name,4)", ipc
+        tech = db.execute(
+            f"SELECT name,count(*) n FROM (SELECT unnest({tech_codes}) name" + where +
+            f") t WHERE {tech_key}=ANY(%s) GROUP BY name ORDER BY n DESC,name LIMIT 3",
+            (*scope, allowed),
+        ).fetchall()
         rows = db.execute("""SELECT patent_id AS id, application_number_raw AS number, title,abstract,applicants,
             inventors,ipc_codes, filed_on::text AS date, disclosed_on::text AS published,
             registered_on::text AS registered, source_records, html_publication,

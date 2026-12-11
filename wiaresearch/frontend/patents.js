@@ -329,7 +329,7 @@ async function refresh(nextPage=1) {
     $("pat-change").textContent=previous===null || data.total===null ? "저장된 공개공보 기준" :
       diff===0 ? "전월과 동일" : "전월 대비 "+Math.abs(diff)+"건 "+(diff>0?"증가":"감소");
     rank("pat-companies",data.companies);
-    $("pat-tech-label").textContent=$("pat-office").value==="US" ? "CPC · IPC" : "세부 IPC";
+    $("pat-tech-label").textContent=$("pat-office").value==="US" ? "CPC" : "세부 IPC";
     rank("pat-tech",data.tech);
     renderPage(data);
     $("pat-status").textContent="";
