@@ -326,3 +326,13 @@ $$;
 CREATE OR REPLACE TRIGGER normalize_us_publication
 BEFORE INSERT OR UPDATE OF publication_number,kind_code ON wiaresearch.patents_us
 FOR EACH ROW EXECUTE FUNCTION wiaresearch.normalize_us_publication();
+
+CREATE TABLE IF NOT EXISTS wiaresearch.google_patent_candidates (
+    publication_number text PRIMARY KEY,
+    published_on date NOT NULL,
+    title text NOT NULL,
+    search_result jsonb NOT NULL,
+    collected_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS google_patent_candidates_month
+    ON wiaresearch.google_patent_candidates (published_on);
