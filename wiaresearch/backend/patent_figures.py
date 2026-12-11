@@ -45,7 +45,7 @@ def backfill():
     with database() as db:
         rows = db.execute("""SELECT p.patent_id,p.specification_url FROM wiaresearch.patents p
             LEFT JOIN wiaresearch.patent_figure_sets f USING(patent_id)
-            WHERE p.specification_url IS NOT NULL AND f.source_url IS DISTINCT FROM p.specification_url
+            WHERE p.authority='KR' AND p.specification_url IS NOT NULL AND f.source_url IS DISTINCT FROM p.specification_url
             ORDER BY p.patent_id""").fetchall()
     for row in rows:
         try:

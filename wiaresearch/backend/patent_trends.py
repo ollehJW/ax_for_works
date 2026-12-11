@@ -23,8 +23,6 @@ def drawing_url(records):
     for record in records.values():
         for field in ("bigDrawing", "drawing"):
             url = urlsplit(record.get(field, ""))
-            if url.scheme == "https" and url.netloc == "patentimages.storage.googleapis.com" and url.path.endswith(".png"):
-                return url.geturl()
             if url.hostname == "plus.kipris.or.kr" and url.path == "/openapi/fileToss.jsp":
                 return "https://plus.kipris.or.kr" + url.path + "?" + url.query
     return None
@@ -71,10 +69,15 @@ def dashboard(params):
                           (*scope,codes)).fetchall()
         rows = db.execute("""SELECT patent_id AS id, application_number_raw AS number, title,abstract,applicants,
             inventors,ipc_codes, filed_on::text AS date, disclosed_on::text AS published,
-            registered_on::text AS registered, source_records""" + where +
+            registered_on::text AS registered, source_records,
+            (SELECT min(f.ordinal) FROM wiaresearch.patent_figures f
+             WHERE f.patent_id=patents.patent_id) AS first_figure""" + where +
             "ORDER BY disclosed_on DESC,application_number LIMIT 5 OFFSET %s", (*scope,(page-1)*5)).fetchall()
     for row in rows:
+        first_figure = row.pop("first_figure")
         row["drawing"] = drawing_url(row.pop("source_records"))
+        if not row["drawing"] and first_figure is not None:
+            row["drawing"] = f"./api/patent-figures/{row['id']}/{first_figure}"
     return dict(months=months, areas=list(DOMAINS), area=area, month=month, trend=trend,
                 companies=companies, tech=tech, total=total, page=page, rows=rows)
 
