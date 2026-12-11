@@ -45,6 +45,13 @@ def pause_requests(response, attempt):
     print(f"Upstream HTTP {response.code}, pausing for {delay:.0f}s", flush=True)
 
 
+def publication_title(root):
+    title = " ".join(root.xpath('string((//meta[@name="DC.title"]/@content)[1])').split())
+    if not title:
+        raise ValueError("Missing publication title")
+    return title
+
+
 def extract(candidate):
     pub = candidate["publication_number"]
     url = candidate["patent_link"]
@@ -75,7 +82,7 @@ def extract(candidate):
     if not cpc:
         raise ValueError("Missing CPC classifications")
     abstract = " ".join(root.xpath('string(//section[@itemprop="abstract"]//div[@class="abstract"])').split())
-    return (application, fields("assigneeOriginal"), fields("inventor"), abstract, cpc, document)
+    return (publication_title(root), application, fields("assigneeOriginal"), fields("inventor"), abstract, cpc, document)
 
 
 def collect_one(candidate):
@@ -84,7 +91,7 @@ def collect_one(candidate):
         for attempt in range(4):
             reserve_request()
             try:
-                application, applicants, inventors, abstract, cpc, document = extract(candidate)
+                title, application, applicants, inventors, abstract, cpc, document = extract(candidate)
                 break
             except HTTPError as exc:
                 if exc.code not in (429, 503):
@@ -103,11 +110,13 @@ def collect_one(candidate):
                   source_records=excluded.source_records||p.source_records,
                   disclosed_on=least(p.disclosed_on,excluded.disclosed_on),
                   first_published_on=least(p.first_published_on,excluded.first_published_on),
-                  title=CASE WHEN excluded.disclosed_on<p.disclosed_on THEN excluded.title ELSE p.title END,
+                  title=CASE WHEN excluded.disclosed_on<=p.disclosed_on THEN excluded.title ELSE p.title END,
                   abstract=CASE WHEN excluded.disclosed_on<=p.disclosed_on THEN coalesce(nullif(excluded.abstract,''),p.abstract) ELSE p.abstract END
                 RETURNING patent_id""",
                 (re.sub(r"\D", "", application), application, candidate["filed_on"], publication_date,
-                 publication_date, candidate["title"], abstract, applicants, inventors, Jsonb(reference))).fetchone()
+                 publication_date, title, abstract, applicants, inventors, Jsonb(reference))).fetchone()
+            db.execute("UPDATE wiaresearch.google_patent_candidates SET title=%s WHERE publication_number=%s AND title IS DISTINCT FROM %s",
+                       (title, pub, title))
             db.execute("""INSERT INTO wiaresearch.us_patent_html
                 (publication_number,patent_id,published_on,patent_link,cpc_codes,document)
                 VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (publication_number) DO NOTHING""",
