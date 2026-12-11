@@ -9,7 +9,7 @@ import pymupdf
 
 from google_patent_worker import sheets
 from store import database
-from us_drawing_sheets import cached_pdf
+from us_drawing_sheets import IncompleteGazette, cached_pdf, open_drawing_prefix
 
 
 def pending(limit):
@@ -35,15 +35,27 @@ def render(page, width):
 
 
 def store_sheets(row):
+    pub = row["publication_number"]
+    try:
+        path = cached_pdf(pub)
+    except IncompleteGazette as exc:
+        with open_drawing_prefix(pub, exc.prefix) as doc:
+            result = save_document_drawings(row, doc, require_all_markers=True)
+        logging.info("%s: verified all numbered drawing sheets from a partial transfer", pub)
+        return result
+    with pymupdf.open(path) as doc:
+        return save_document_drawings(row, doc)
+
+
+def save_document_drawings(row, doc, require_all_markers=False):
     pid, pub = row["patent_id"], row["publication_number"]
-    path = cached_pdf(pub)
     url = "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/" + pub[2:-2]
-    with pymupdf.open(path) as doc, database() as db:
+    with database() as db:
         db.execute("SELECT pg_advisory_xact_lock(%s)", (pid,))
         if db.execute("""SELECT 1 FROM wiaresearch.us_drawing_imports
                          WHERE publication_number=%s AND completed_at IS NOT NULL""", (pub,)).fetchone():
             return 0, 0
-        pages = sheets(doc, row["has_figures"])
+        pages = sheets(doc, require_all_markers or row["has_figures"])
         existing = db.execute("""SELECT array_agg(f.page_number ORDER BY f.ordinal) AS pages,
                 sum(octet_length(f.image_data)) AS image_bytes
             FROM wiaresearch.patent_figure_sets s JOIN wiaresearch.patent_figures f USING(patent_id)
