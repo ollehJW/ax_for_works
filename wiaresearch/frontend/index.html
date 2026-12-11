@@ -89,7 +89,7 @@
     <main id="patents-page" hidden>
       <div class="heading"><h1>특허 동향 <em>센싱</em></h1></div>
       <div class="pat-filters">
-        <div class="pat-field"><label for="pat-month">출원 기준월</label>
+        <div class="pat-field"><label for="pat-month">공개 기준월</label>
           <span class="pat-select">
             <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/></svg>
             <select id="pat-month"></select>
@@ -110,17 +110,17 @@
       </div>
       <p id="pat-status" role="status"></p>
       <figure class="pat-trend">
-        <figcaption><h2>최근 1년 출원 동향</h2><span id="pat-period"></span></figcaption>
+        <figcaption><h2>최근 1년 공개 동향</h2><span id="pat-period"></span></figcaption>
         <div class="pat-plot"><svg id="pat-chart" viewBox="0 0 960 170" role="img"></svg></div>
       </figure>
-      <section class="pat-summary" aria-label="월간 출원 통계">
-        <div class="pat-total"><h2>특허 출원 수</h2><div><strong id="pat-total"></strong> 건</div><p id="pat-change"></p></div>
+      <section class="pat-summary" aria-label="월간 공개 통계">
+        <div class="pat-total"><h2>공개 특허 수</h2><div><strong id="pat-total"></strong> 건</div><p id="pat-change"></p></div>
         <div class="pat-rank"><h2>상위 출원인</h2><ol id="pat-companies"></ol></div>
-        <div class="pat-rank"><h2>주요 출원 기술 <small>세부 IPC</small></h2><ol id="pat-tech"></ol></div>
+        <div class="pat-rank"><h2>주요 공개 기술 <small>세부 IPC</small></h2><ol id="pat-tech"></ol></div>
       </section>
-      <section class="pat-list"><h2>출원 특허 <small id="pat-range"></small></h2>
-        <ul id="pat-rows" aria-label="출원 특허 목록"></ul>
-        <nav class="catalog-pager" aria-label="출원 특허 페이지 이동"><button id="pat-prev">이전</button><span id="pat-page" class="pager-current" aria-current="page" aria-live="polite"></span><button id="pat-next">다음</button></nav>
+      <section class="pat-list"><h2>공개 특허 <small id="pat-range"></small></h2>
+        <ul id="pat-rows" aria-label="공개 특허 목록"></ul>
+        <nav class="catalog-pager" aria-label="공개 특허 페이지 이동"><button id="pat-prev">이전</button><span id="pat-page" class="pager-current" aria-current="page" aria-live="polite"></span><button id="pat-next">다음</button></nav>
       </section>
       <dialog id="pat-dialog" aria-labelledby="pat-title">
         <div class="pat-dialog-top"><span>특허 상세</span><button id="pat-close" aria-label="특허 상세 닫기">×</button></div>

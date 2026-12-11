@@ -266,3 +266,41 @@ $$;
 ALTER TABLE wiaresearch.patent_collection_runs
     ADD COLUMN IF NOT EXISTS search_source text NOT NULL DEFAULT 'KIPRISPlus',
     ADD COLUMN IF NOT EXISTS source_query jsonb;
+
+-- Public application notices (KR openDate), excluding grant-only announcements.
+ALTER TABLE wiaresearch.patents
+    ADD COLUMN IF NOT EXISTS disclosed_on date,
+    ADD COLUMN IF NOT EXISTS publication_duplicate_of bigint REFERENCES wiaresearch.patents(patent_id);
+CREATE INDEX IF NOT EXISTS patent_disclosure_dates ON wiaresearch.patents(authority,disclosed_on);
+CREATE TABLE IF NOT EXISTS wiaresearch.patent_publication_runs (
+    authority text NOT NULL, publication_month date NOT NULL,
+    candidates integer NOT NULL, matched_applications integer NOT NULL, retained_applications integer NOT NULL,
+    checked_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(authority, publication_month)
+);
+
+CREATE OR REPLACE FUNCTION wiaresearch.mark_publication_duplicates(office text, month_start date)
+RETURNS integer LANGUAGE plpgsql AS $$
+DECLARE retained integer;
+BEGIN
+    WITH normalized AS (
+        SELECT patent_id, disclosed_on, application_number,
+            lower(trim(regexp_replace(title, '[[:space:]]+', ' ', 'g'))) AS title_key,
+            ARRAY(SELECT DISTINCT lower(trim(regexp_replace(applicant, '[[:space:]]+', ' ', 'g'))) AS name
+                  FROM unnest(applicants) applicant WHERE applicant ~ '[^[:space:]]' ORDER BY name) AS names
+        FROM wiaresearch.patents WHERE authority=office
+          AND disclosed_on>=month_start AND disclosed_on<month_start+interval '1 month'
+    ), ranked AS (
+        SELECT patent_id, CASE WHEN title_key<>'' AND cardinality(names)>0 THEN
+            nullif(first_value(patent_id) OVER (
+                PARTITION BY title_key,names ORDER BY disclosed_on,application_number,patent_id),patent_id)
+            END AS representative
+        FROM normalized
+    )
+    UPDATE wiaresearch.patents p SET publication_duplicate_of=r.representative FROM ranked r
+        WHERE r.patent_id=p.patent_id AND p.publication_duplicate_of IS DISTINCT FROM r.representative;
+
+    SELECT count(*) INTO retained FROM wiaresearch.patents WHERE authority=office
+        AND disclosed_on>=month_start AND disclosed_on<month_start+interval '1 month' AND publication_duplicate_of IS NULL;
+    RETURN retained;
+END;
+$$;

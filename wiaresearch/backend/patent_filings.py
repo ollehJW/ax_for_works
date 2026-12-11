@@ -1,4 +1,4 @@
-"""Collect publicly searchable KR and US filings in the configured IPC subclasses."""
+"""Collect patent publications in the configured IPC subclasses."""
 import argparse
 import calendar
 from http.client import IncompleteRead
@@ -21,7 +21,7 @@ from patent_text import backfill
 
 KST = ZoneInfo("Asia/Seoul")
 # This recurring job uses KIPRISPlus. US SerpApi searches are run on demand.
-FIRST_MONTH = {"KR": date(2025, 12, 1)}
+FIRST_MONTH = {"KR": date(2026, 12, 1)}
 INTEREST = set(IPC)
 
 def search_page(path, params):
@@ -47,12 +47,12 @@ def rows(country, start, end):
     page_size = 500 if country == "KR" else 100
     if country == "KR":
         path = "kipo-api/kipi/patUtiModInfoSearchSevice/getAdvancedSearch"
-        params = dict(applicationDate=period, patent="true", utility="false",
+        params = dict(openDate=period, patent="true", utility="false",
                       ServiceKey=key, numOfRows=page_size)
         page_key, count_tag, item_tag = "pageNo", "totalCount", "item"
     else:
         path = "openapi/rest/ForeignPatentAdvencedSearchService/freeSearch"
-        params = dict(free=f"AD=[{period}]", collectionValues="US", accessKey=key, docsCount=page_size)
+        params = dict(free=f"OPD=[{period}]", collectionValues="US", accessKey=key, docsCount=page_size)
         page_key, count_tag, item_tag = "currentPage", "totalSearchCount", "searchResult"
     seen = set()
     expected = None
@@ -75,9 +75,9 @@ def rows(country, start, end):
             identity = record.get("ltrtno") or record["applicationNumber"]
             if identity in seen or (country == "US" and record.get("countryCode") != "US"):
                 raise ValueError(f"Unexpected page identity for {country}")
-            filed = date.fromisoformat(iso_date(record["applicationDate"]))
-            if not start <= filed <= end:
-                raise ValueError("API did not honor filing date")
+            published = date.fromisoformat(iso_date(record["openDate"]))
+            if not start <= published <= end:
+                raise ValueError("API did not honor publication date")
             seen.add(identity)
             yield record
         if len(seen) == total:
@@ -105,11 +105,12 @@ def save(db, country, row):
     priority = {"number":row.get("priorityNo"), "date":row.get("priorityDate")}
     db.execute("""
         INSERT INTO wiaresearch.patents AS p
-          (authority,application_number,application_number_raw,filed_on,first_published_on,registered_on,
+          (authority,application_number,application_number_raw,filed_on,first_published_on,disclosed_on,registered_on,
            title,abstract,language,applicants,inventors,ipc_codes,ipc_subclasses,family_id,priority_claims,source_records)
-        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
         ON CONFLICT(authority,application_number) DO UPDATE SET
           first_published_on=least(p.first_published_on,excluded.first_published_on),
+          disclosed_on=least(p.disclosed_on,excluded.disclosed_on),
           registered_on=coalesce(excluded.registered_on,p.registered_on),
           title=coalesce(excluded.title,p.title), abstract=coalesce(excluded.abstract,p.abstract),
           applicants=ARRAY(SELECT DISTINCT unnest(p.applicants||excluded.applicants)),
@@ -120,7 +121,7 @@ def save(db, country, row):
           priority_claims=coalesce(excluded.priority_claims,p.priority_claims),
           source_records=p.source_records||excluded.source_records,last_checked_at=now()
     """, (country, number, raw, iso_date(row["applicationDate"]),
-          iso_date(row.get("openDate") or row.get("publicationDate")), iso_date(row.get("registerDate")),
+          iso_date(row.get("openDate")), iso_date(row.get("openDate")), iso_date(row.get("registerDate")),
           row.get("inventionTitle") or row.get("inventionName"), row.get("astrtCont") or None,
           "ko" if country=="KR" else "en", names(row.get("applicantName") or row.get("applicant")),
           names(row.get("inventors")), ipc["ipc_codes"], ipc["ipc_subclasses"], row.get("familyNo") or None,
@@ -155,11 +156,11 @@ def collect(country, month):
             number = save(db, country, record)
             if number:
                 matched.add(number)
-        retained = db.execute("SELECT wiaresearch.mark_monthly_patent_duplicates(%s,%s) AS n",
+        retained = db.execute("SELECT wiaresearch.mark_publication_duplicates(%s,%s) AS n",
                               (country,month)).fetchone()["n"]
         db.execute("""
-          INSERT INTO wiaresearch.patent_collection_runs (authority,filing_month,candidates,matched_applications,retained_applications)
-          VALUES (%s,%s,%s,%s,%s) ON CONFLICT(authority,filing_month) DO UPDATE SET
+          INSERT INTO wiaresearch.patent_publication_runs (authority,publication_month,candidates,matched_applications,retained_applications)
+          VALUES (%s,%s,%s,%s,%s) ON CONFLICT(authority,publication_month) DO UPDATE SET
           candidates=excluded.candidates,matched_applications=excluded.matched_applications,retained_applications=excluded.retained_applications,checked_at=now()
         """, (country, month, candidates, len(matched), retained))
     print(f"{country} {month:%Y-%m} candidates={candidates} matched={len(matched)} retained={retained}", flush=True)
@@ -171,20 +172,21 @@ def scheduled():
         current = today.replace(day=1)
         month = (current - timedelta(days=1)).replace(day=1)
         try:
-            # Revisit earlier cohorts for late publications. Most recent month first.
+            # Catch up missing closed publication months, most recent first.
             while month >= min(FIRST_MONTH.values()):
                 for country, first_month in FIRST_MONTH.items():
                     if month < first_month:
                         continue
                     with database() as db:
-                        done = db.execute("""SELECT 1 FROM wiaresearch.patent_collection_runs
-                            WHERE authority=%s AND filing_month=%s AND checked_at >= %s::date""",
-                            (country, month, current)).fetchone()
+                        done = db.execute("""SELECT 1 FROM wiaresearch.patent_publication_runs
+                            WHERE authority=%s AND publication_month=%s""",
+                            (country, month)).fetchone()
                     if not done:
                         collect(country, month)
                 month = (month - timedelta(days=1)).replace(day=1)
-            backfill()
-            patent_figures.backfill()
+            if current > min(FIRST_MONTH.values()):
+                backfill()
+                patent_figures.backfill()
         except Exception as exc:
             # HTTP exceptions can contain the credential-bearing URL.
             print(f"Monthly patent collection will retry: {type(exc).__name__}", flush=True)
@@ -197,7 +199,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.month:
         if args.month.day != 1:
-            parser.error("Use the first day of the filing month")
+            parser.error("Use the first day of the publication month")
         for authority in FIRST_MONTH:
             collect(authority, args.month)
     else:

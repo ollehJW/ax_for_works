@@ -108,7 +108,7 @@ async function openDetail(row) {
   const info=$("pat-info");
   info.replaceChildren();
   for (const [label,value] of [["출원번호",row.number],["특허청",row.office],["출원인",row.company],
-      ["발명자",row.inventors.join(", ")],["출원일",row.date],["최초 공개일",row.published],
+      ["발명자",row.inventors.join(", ")],["출원일",row.date],["공개일",row.published],
       ["등록일",row.registered],["기술 영역",row.area],["세부 IPC",row.ipc]]) {
     if (value) info.append(el("dt",label),el("dd",value));
   }
@@ -153,7 +153,7 @@ function renderPage(data) {
     const context = el("p", row.office + " · " + row.area);
     context.className = "pat-context";
     const details = el("dl", "");
-    for (const [label, value] of [["출원인", row.company], ["세부 IPC", row.ipc], ["출원일", row.date]]) {
+    for (const [label, value] of [["출원인", row.company], ["세부 IPC", row.ipc], ["공개일", row.published]]) {
       const field = el("div", "");
       field.append(el("dt", label), el("dd", value));
       details.append(field);
@@ -170,7 +170,7 @@ function renderPage(data) {
     card.append(figure, description, abstract);
     return card;
   }));
-  if (!data.rows.length) $("pat-rows").append(el("li",data.total === null ? "아직 수집하지 않은 기간입니다." : "선택한 조건에 해당하는 출원이 없습니다."));
+  if (!data.rows.length) $("pat-rows").append(el("li",data.total === null ? "아직 수집하지 않은 기간입니다." : "선택한 조건에 해당하는 공개 특허가 없습니다."));
   $("pat-range").textContent=data.total ? (offset+1)+"–"+(offset+data.rows.length)+" / "+data.total+"건" : "";
   $("pat-page").textContent=String(data.page);
   $("pat-prev").disabled=data.page===1;
@@ -199,7 +199,7 @@ function renderTrend(series) {
     draw("text", {x,y:131-height,class:"pat-value"}, count === null ? "—" : String(count));
     draw("text", {x,y:162}, period.slice(2).replace("-", "."));
   });
-  $("pat-period").textContent = series[0].period.replace("-", ".") + " – " + series[11].period.replace("-", ".") + " · 단위: 건";
+  $("pat-period").textContent = series[0].period.replace("-", ".") + " – " + series[11].period.replace("-", ".") + " · 저장된 공개공보 기준 · 단위: 건";
   chart.setAttribute("aria-label", series.map(p=>p.period+" "+(p.count === null ? "미수집" : p.count+"건")).join(", "));
 }
 
@@ -214,7 +214,7 @@ async function refresh(nextPage=1) {
   if ($("pat-area").value) params.set("area",$("pat-area").value);
   const sections=document.querySelectorAll("#patents-page .pat-trend,#patents-page .pat-summary,#patents-page .pat-list");
   sections.forEach(node=>node.hidden=true);
-  $("pat-status").textContent="출원 현황을 불러오는 중입니다.";
+  $("pat-status").textContent="공개 현황을 불러오는 중입니다.";
   try {
     const response=await fetch("./api/patent-trends?"+params);
     if (!response.ok) throw new Error();
@@ -227,7 +227,7 @@ async function refresh(nextPage=1) {
     const previous=data.trend.at(-2).count;
     $("pat-total").textContent=data.total ?? "—";
     const diff=data.total-previous;
-    $("pat-change").textContent=previous===null || data.total===null ? "공개된 문헌 기준" :
+    $("pat-change").textContent=previous===null || data.total===null ? "저장된 공개공보 기준" :
       diff===0 ? "전월과 동일" : "전월 대비 "+Math.abs(diff)+"건 "+(diff>0?"증가":"감소");
     rank("pat-companies",data.companies);
     rank("pat-tech",data.tech);
@@ -238,13 +238,14 @@ async function refresh(nextPage=1) {
     if (serial!==request) return;
     const retry=el("button","다시 시도");
     retry.onclick=()=>refresh(nextPage);
-    $("pat-status").replaceChildren("출원 현황을 불러올 수 없습니다. ",retry);
+    $("pat-status").replaceChildren("공개 현황을 불러올 수 없습니다. ",retry);
   }
 }
 export function showPatentTrends() {
   if (initialized) return;
   initialized=true;
-  for (const id of ["pat-month","pat-area","pat-office"]) $(id).onchange=()=>refresh();
+  for (const id of ["pat-month","pat-area"]) $(id).onchange=()=>refresh();
+  $("pat-office").onchange=()=>{ $("pat-month").value=""; refresh(); };
   $("pat-prev").onclick=()=>refresh(page-1);
   $("pat-next").onclick=()=>refresh(page+1);
   const dialog=$("pat-dialog");

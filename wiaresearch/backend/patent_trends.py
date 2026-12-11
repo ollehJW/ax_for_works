@@ -1,4 +1,4 @@
-"""Read filing trends from collected patent applications."""
+"""Read publication trends from collected patent applications."""
 from datetime import date
 from urllib.parse import urlsplit
 
@@ -38,8 +38,8 @@ def dashboard(params):
     with database() as db:
         db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         months = [row["month"] for row in db.execute("""
-            SELECT DISTINCT to_char(filing_month,'YYYY-MM') AS month
-            FROM wiaresearch.patent_collection_runs ORDER BY month DESC""")]
+            SELECT to_char(disclosed_on,'YYYY-MM') AS month FROM wiaresearch.patents WHERE authority=%s AND disclosed_on IS NOT NULL
+            UNION SELECT to_char(publication_month,'YYYY-MM') FROM wiaresearch.patent_publication_runs WHERE authority=%s ORDER BY month DESC""",(office,office))]
         month = params.get("month") or next(iter(months), date.today().strftime("%Y-%m"))
         start = date.fromisoformat(month + "-01")
         if months and month not in months:
@@ -48,17 +48,17 @@ def dashboard(params):
             WITH periods AS (
               SELECT generate_series(%s::date - interval '11 months', %s::date, interval '1 month') AS m
             ), counts AS (
-              SELECT date_trunc('month', filed_on) m, count(*) n FROM wiaresearch.patents
-              WHERE duplicate_of IS NULL AND authority=%s AND ipc_subclasses && %s AND filed_on >= %s::date - interval '11 months'
-                AND filed_on < %s::date + interval '1 month' GROUP BY 1
+              SELECT date_trunc('month', disclosed_on) m, count(*) FILTER (WHERE ipc_subclasses && %s) n FROM wiaresearch.patents
+              WHERE publication_duplicate_of IS NULL AND authority=%s AND disclosed_on >= %s::date - interval '11 months'
+                AND disclosed_on < %s::date + interval '1 month' GROUP BY 1
             )
             SELECT to_char(periods.m,'YYYY-MM') period,
-              CASE WHEN runs.checked_at IS NOT NULL THEN coalesce(counts.n,0) END count
-            FROM periods LEFT JOIN counts USING(m) LEFT JOIN wiaresearch.patent_collection_runs runs
-              ON runs.filing_month=periods.m AND runs.authority=%s ORDER BY periods.m
-        """, (start,start,office,codes,start,start,office)).fetchall()
-        where = """ FROM wiaresearch.patents WHERE duplicate_of IS NULL AND authority=%s AND ipc_subclasses && %s
-                    AND filed_on >= %s AND filed_on < %s::date + interval '1 month' """
+              CASE WHEN counts.m IS NOT NULL OR runs.checked_at IS NOT NULL THEN coalesce(counts.n,0) END count
+            FROM periods LEFT JOIN counts USING(m) LEFT JOIN wiaresearch.patent_publication_runs runs
+              ON runs.publication_month=periods.m AND runs.authority=%s ORDER BY periods.m
+        """, (start,start,codes,office,start,start,office)).fetchall()
+        where = """ FROM wiaresearch.patents WHERE publication_duplicate_of IS NULL AND authority=%s AND ipc_subclasses && %s
+                    AND disclosed_on >= %s AND disclosed_on < %s::date + interval '1 month' """
         scope = (office, codes, start, start)
         total = trend[-1]["count"]
         page = min(page, max(1, ((total or 0)+4)//5))
@@ -68,9 +68,9 @@ def dashboard(params):
                           ") t WHERE left(name,4)=ANY(%s) GROUP BY name ORDER BY n DESC,name LIMIT 3",
                           (*scope,codes)).fetchall()
         rows = db.execute("""SELECT patent_id AS id, application_number_raw AS number, title,abstract,applicants,
-            inventors,ipc_codes, filed_on::text AS date, first_published_on::text AS published,
+            inventors,ipc_codes, filed_on::text AS date, disclosed_on::text AS published,
             registered_on::text AS registered, source_records""" + where +
-            "ORDER BY filed_on DESC,application_number LIMIT 5 OFFSET %s", (*scope,(page-1)*5)).fetchall()
+            "ORDER BY disclosed_on DESC,application_number LIMIT 5 OFFSET %s", (*scope,(page-1)*5)).fetchall()
     for row in rows:
         row["drawing"] = drawing_url(row.pop("source_records"))
     return dict(months=months, areas=list(DOMAINS), area=area, month=month, trend=trend,
