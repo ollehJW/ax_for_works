@@ -19,3 +19,15 @@ LEFT JOIN LATERAL (
     WHERE u.patent_id=p.patent_id AND u.published_on=p.disclosed_on
     ORDER BY u.publication_number LIMIT 1
 ) h ON p.authority='US';
+
+-- A completed zero-page set is distinct from a publication still awaiting extraction.
+CREATE TABLE IF NOT EXISTS wiaresearch.us_drawing_imports (
+    publication_number text PRIMARY KEY REFERENCES wiaresearch.us_patent_html(publication_number),
+    completed_at timestamptz,
+    sheet_count integer,
+    image_bytes bigint,
+    thumbnail bytea,
+    attempts integer NOT NULL DEFAULT 0,
+    retry_at timestamptz,
+    last_error text
+);

@@ -11,7 +11,6 @@ from psycopg.types.json import Jsonb
 import store
 import subjects
 import patent_trends
-import us_drawing_sheets
 import thumbnails
 import arxiv_search
 import daily_media
@@ -313,25 +312,25 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps({"url": url, "file": row["file_name"], "size": row["byte_size"],
                                          "type": row["content_type"]}).encode())
             return
-        figure = re.fullmatch(r"/api/patent-figures/(\d{1,18})(?:/(\d{1,6}))?", path)
+        figure = re.fullmatch(r"/api/patent-figures/(\d{1,18})(?:/(thumbnail|\d{1,6}))?", path)
         if figure:
-            patent_id = int(figure[1])
-            ordinal = int(figure[2]) if figure[2] is not None else None
-            try:
-                if ordinal is None:
-                    body = json.dumps(us_drawing_sheets.read(patent_id)).encode()
-                    content_type = "application/json"
+            patent_id, part = figure.groups()
+            with store.database() as db:
+                if part is None:
+                    rows = db.execute("""SELECT ordinal,label,page_number FROM wiaresearch.patent_figures
+                        WHERE patent_id=%s ORDER BY ordinal""", (patent_id,)).fetchall()
+                    body, content_type = json.dumps(rows).encode(), "application/json"
                 else:
-                    with store.database() as db:
+                    if part == "thumbnail":
+                        image = db.execute("""SELECT i.thumbnail AS image_data
+                            FROM wiaresearch.patent_trend_entries p JOIN wiaresearch.us_drawing_imports i
+                            ON i.publication_number=p.html_publication WHERE p.patent_id=%s""", (patent_id,)).fetchone()
+                    else:
                         image = db.execute("""SELECT image_data FROM wiaresearch.patent_figures
-                            WHERE patent_id=%s AND ordinal=%s""",(patent_id,ordinal)).fetchone()
-                    body = image["image_data"] if image else us_drawing_sheets.read(patent_id, ordinal)
-                    content_type = "image/png"
-            except KeyError:
-                return self.send_error(404)
-            except Exception:
-                logging.exception("Unable to read drawing sheets for patent %d", patent_id)
-                return self.send_error(502)
+                            WHERE patent_id=%s AND ordinal=%s""", (patent_id,part)).fetchone()
+                    if not image or not image["image_data"]:
+                        return self.send_error(404)
+                    body, content_type = image["image_data"], "image/png"
             self.send_response(200)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))

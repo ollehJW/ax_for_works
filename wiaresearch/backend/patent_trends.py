@@ -70,45 +70,33 @@ def dashboard(params):
             inventors,ipc_codes, filed_on::text AS date, disclosed_on::text AS published,
             registered_on::text AS registered, source_records, html_publication,
             ARRAY(SELECT code FROM unnest(cpc_codes) code WHERE code=ANY(%s)) AS matched_cpc,
-            (SELECT coalesce(nullif(search_result->>'thumbnail',''), search_result->'figures'->0->>'thumbnail',
-                             search_result->'figures'->0->>'full') FROM wiaresearch.google_patent_candidates
-             WHERE publication_number=p.html_publication) AS thumbnail,
+            (SELECT sheet_count FROM wiaresearch.us_drawing_imports i
+             WHERE i.publication_number=p.html_publication) AS saved_sheets,
             (SELECT min(f.ordinal) FROM wiaresearch.patent_figures f
              WHERE f.patent_id=p.patent_id) AS first_figure""" + where +
             "ORDER BY disclosed_on DESC,application_number LIMIT 5 OFFSET %s", (cpc,*scope,(page-1)*5)).fetchall()
     for row in rows:
         first_figure = row.pop("first_figure")
-        thumbnail = google_image(row.pop("thumbnail"))
-        row["drawing"] = drawing_url(row.pop("source_records")) or thumbnail
+        saved = row.pop("saved_sheets")
         pub = row.pop("html_publication")
-        row["drawing_fallback"] = f"./api/patent-figures/{row['id']}/1" if pub and thumbnail else None
-        if unavailable_google_image(thumbnail, pub) or (first_figure is not None and (pub or not row["drawing"])):
-            first_figure = first_figure or 1
+        row["drawing"] = drawing_url(row.pop("source_records"))
+        row["drawing_pending"] = bool(pub and saved is None and first_figure is None)
+        if saved:
+            row["drawing"] = f"./api/patent-figures/{row['id']}/thumbnail"
+        elif first_figure is not None and not row["drawing"]:
             row["drawing"] = f"./api/patent-figures/{row['id']}/{first_figure}"
 
     return dict(months=months, areas=list(domains), area=area, month=month, trend=trend,
                 companies=companies, tech=tech, total=total, page=page, rows=rows)
 
 
-def google_image(url):
-    if url and url.startswith("https://patentimages.storage.googleapis.com/"):
-        return url
-    return None
-
-
-def unavailable_google_image(url, publication):
-    # Newly indexed images use a publication-number directory before public hashed URLs exist.
-    return url and publication and f"/{publication}/" in urlsplit(url).path
-
-
 def specification(patent_id):
     with database() as db:
         row = db.execute("""SELECT p.application_number AS number,p.authority,p.claims_text,p.description_text,p.specification_url,
             coalesce(h.document,p.us_document) AS us_document,h.patent_link,
-            c.search_result->'figures' AS google_figures, p.source_records, p.html_publication
+            p.source_records
             FROM wiaresearch.patent_trend_entries p LEFT JOIN wiaresearch.us_patent_html h
                 ON h.publication_number=p.html_publication
-            LEFT JOIN wiaresearch.google_patent_candidates c ON c.publication_number=p.html_publication
             WHERE p.patent_id=%s""",(patent_id,)).fetchone()
         if row is None:
             raise KeyError(patent_id)
@@ -129,15 +117,4 @@ def specification(patent_id):
                 if re.fullmatch("US"+digits+r"A\d", key):
                     row["patent_link"] = f"https://patents.google.com/patent/{key}/en"
                     break
-    google_figures = row.pop("google_figures") or []
-    pub = row.pop("html_publication")
-    row["drawing_manifest"] = f"./api/patent-figures/{patent_id}" if pub and google_figures and not row["figures"] else None
-    if not row["figures"]:
-        for item in google_figures:
-            url = google_image(item.get("full")) or google_image(item.get("thumbnail"))
-            if unavailable_google_image(url, pub):
-                row["figures"].clear()
-                break
-            if url:
-                row["figures"].append(dict(label=f"도면 {len(row['figures'])+1}",url=url))
     return row
