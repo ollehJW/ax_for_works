@@ -36,6 +36,21 @@ def document_layout(page, publication):
     return structured_document(root, publication)
 
 
+def normalize_canceled_range(claim):
+    """Google sometimes prints the first number separately, e.g. '1. -14. (canceled)'."""
+    start = str(claim["number"])
+    if not start.isdecimal():
+        return claim
+    body = " ".join(claim["lines"]).strip()
+    match = re.fullmatch(
+        rf"(?:{re.escape(start)}[.)]?\s*)?[-–—−]\s*(\d+)[.)]?\s*(\(?cancel(?:led|ed)?\)?[.]?)",
+        body, re.IGNORECASE,
+    )
+    if not match or int(match[1]) <= int(start):
+        return claim
+    return {**claim, "number": f"{start}-{match[1]}", "lines": [match[2]]}
+
+
 def structured_document(root, publication):
     if root.xpath('string(//dd[@itemprop="publicationNumber"])').strip() != publication:
         raise ValueError("Publication number mismatch")
@@ -47,7 +62,7 @@ def structured_document(root, publication):
             number = marker[1] if marker else node.get("num").lstrip("0")
             if marker:
                 body[0] = body[0][marker.end():]
-            claims.append(dict(number=number, lines=body))
+            claims.append(normalize_canceled_range(dict(number=number, lines=body)))
     sections = []
     selector = '//section[@itemprop="description"]//*[self::heading or contains(concat(" ",@class," "), " description-line ")]'
     for node in root.xpath(selector):
