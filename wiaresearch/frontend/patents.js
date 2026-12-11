@@ -96,11 +96,54 @@ function renderUsDocument(claimPanel, descriptionPanel, document) {
   }));
 }
 
+function expandableDrawing(img) {
+  const trigger=el("button","");
+  trigger.type="button";
+  trigger.className="pat-zoom-trigger";
+  trigger.title="도면 확대";
+  trigger.setAttribute("aria-label",img.alt+" 확대");
+  trigger.setAttribute("aria-haspopup","dialog");
+  trigger.append(img);
+  trigger.onclick=()=>{
+    const viewer=el("dialog","");
+    viewer.className="pat-zoom-dialog";
+    viewer.setAttribute("aria-label",img.alt+" 확대");
+    const header=el("div","");
+    header.className="pat-dialog-top";
+    const close=el("button","×");
+    close.type="button";
+    close.setAttribute("aria-label","확대 보기 닫기");
+    close.onclick=()=>viewer.close();
+    header.append(el("strong",img.alt),close);
+    const viewport=el("div","");
+    viewport.className="pat-zoom-viewport";
+    const canvas=document.createElement("canvas");
+    canvas.width=img.naturalWidth;
+    canvas.height=img.naturalHeight;
+    canvas.setAttribute("role","img");
+    canvas.setAttribute("aria-label",img.alt);
+    canvas.getContext("2d").drawImage(img,0,0);
+    viewport.append(canvas);
+    viewer.append(header,viewport);
+    viewer.onclick=event=>{ if (event.target===viewer) viewer.close(); };
+    viewer.onclose=()=>viewer.remove();
+    document.body.append(viewer);
+    viewer.showModal();
+  };
+  return trigger;
+}
+
 function renderFigures(row, figures) {
   const choices=$("pat-figure-choices"), frame=$("pat-detail-drawing");
   choices.replaceChildren();
   if (!figures.length) {
-    frame.replaceChildren(drawing(row));
+    const preview=drawing(row);
+    if (preview instanceof HTMLImageElement) {
+      preview.onload=()=>{
+        if (preview.parentNode===frame) frame.insertBefore(expandableDrawing(preview),frame.firstChild);
+      };
+    }
+    frame.replaceChildren(preview);
     if (row.drawing) frame.append(el("figcaption","대표도"));
     return;
   }
@@ -115,7 +158,7 @@ function renderFigures(row, figures) {
     gear.className="pat-drawing-gear";
     status.append(gear,el("span","도면 불러오는 중..."));
     frame.replaceChildren(status,el("figcaption",figure.page_number ? figure.label+" · 공보 "+figure.page_number+"쪽" : figure.label));
-    img.onload=()=>status.replaceWith(img);
+    img.onload=()=>status.replaceWith(expandableDrawing(img));
     img.onerror=()=>status.replaceChildren(el("span","도면을 불러올 수 없습니다."));
     img.src="./api/patent-figures/"+row.id+"/"+figure.ordinal;
     Array.from(choices.children).forEach((button,i)=>button.setAttribute("aria-pressed",String(i===index)));

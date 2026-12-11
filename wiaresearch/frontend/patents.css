@@ -194,3 +194,26 @@
 @media (prefers-reduced-motion: reduce) {
   .pat-drawing-gear { animation: none; }
 }
+
+.pat-zoom-trigger {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: white;
+  cursor: zoom-in;
+}
+.pat-zoom-dialog {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 96vw;
+  max-height: 94dvh;
+  padding: 0;
+  color: #263e54;
+  border: 1px solid #c5d5e3;
+  border-radius: 14px;
+}
+.pat-zoom-dialog::backdrop { background: #15273db3; }
+.pat-zoom-dialog .pat-dialog-top { margin: 0; padding: 10px 16px; gap: 16px; }
+.pat-zoom-viewport { max-height: 80dvh; overflow: auto; border-top: 1px solid #d6e2ec; }
+.pat-zoom-viewport canvas { display: block; max-width: none; }
