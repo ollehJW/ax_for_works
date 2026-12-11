@@ -1,10 +1,12 @@
 """Collect publicly searchable KR and US filings in the configured IPC subclasses."""
 import argparse
 import calendar
+from http.client import IncompleteRead
 from datetime import date, datetime, timedelta
 import os
 import re
 import time
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 from xml.etree import ElementTree
@@ -18,29 +20,45 @@ import patent_figures
 from patent_text import backfill
 
 KST = ZoneInfo("Asia/Seoul")
-START = date(2026, 11, 1)
-PAGE_SIZE = 100
+FIRST_MONTH = {"KR": date(2026, 1, 1), "US": date(2026, 11, 1)}
 INTEREST = set(IPC)
+
+def search_page(path, params):
+    url = "https://plus.kipris.or.kr/" + path + "?" + urlencode(params)
+    for attempt in range(4):
+        try:
+            with urlopen(url, timeout=90) as response:
+                return ElementTree.parse(response)
+        except HTTPError as error:
+            if error.code not in (429, 502, 503, 504) or attempt == 3:
+                raise
+            delay = error.headers.get("Retry-After", "")
+            time.sleep(int(delay) if delay.isdigit() else 3 * 2**attempt)
+        except (ConnectionError, IncompleteRead, TimeoutError, URLError):
+            if attempt == 3:
+                raise
+            time.sleep(3 * 2**attempt)
+
 
 def rows(country, start, end):
     period = f"{start:%Y%m%d}~{end:%Y%m%d}"
     key = os.environ["KIPRIS_SERVICE_KEY"]
+    page_size = 500 if country == "KR" else 100
     if country == "KR":
         path = "kipo-api/kipi/patUtiModInfoSearchSevice/getAdvancedSearch"
         params = dict(applicationDate=period, patent="true", utility="false",
-                      ServiceKey=key, numOfRows=PAGE_SIZE)
+                      ServiceKey=key, numOfRows=page_size)
         page_key, count_tag, item_tag = "pageNo", "totalCount", "item"
     else:
         path = "openapi/rest/ForeignPatentAdvencedSearchService/freeSearch"
-        params = dict(free=f"AD=[{period}]", collectionValues="US", accessKey=key, docsCount=PAGE_SIZE)
+        params = dict(free=f"AD=[{period}]", collectionValues="US", accessKey=key, docsCount=page_size)
         page_key, count_tag, item_tag = "currentPage", "totalSearchCount", "searchResult"
     seen = set()
     expected = None
     page = 1
     while True:
         params[page_key] = page
-        with urlopen("https://plus.kipris.or.kr/" + path + "?" + urlencode(params), timeout=90) as resp:
-            root = ElementTree.parse(resp)
+        root = search_page(path, params)
         code = root.findtext(".//resultCode")
         if code not in (("", "00") if country == "US" else ("00",)):
             raise RuntimeError(f"{country} API error: {code}")
@@ -49,7 +67,7 @@ def rows(country, start, end):
             raise ValueError("Search total changed during collection")
         expected = total
         items = root.findall(".//items/" + item_tag)
-        if len(items) != min(PAGE_SIZE, total-len(seen)):
+        if len(items) != min(page_size, total-len(seen)):
             raise ValueError(f"Incomplete {country} results on page {page}")
         for elem in items:
             record = {n.tag: (n.text or "").strip() for n in elem}
@@ -153,8 +171,10 @@ def scheduled():
         month = (current - timedelta(days=1)).replace(day=1)
         try:
             # Revisit earlier cohorts for late publications. Most recent month first.
-            while month >= START:
-                for country in ("KR", "US"):
+            while month >= min(FIRST_MONTH.values()):
+                for country, first_month in FIRST_MONTH.items():
+                    if month < first_month:
+                        continue
                     with database() as db:
                         done = db.execute("""SELECT 1 FROM wiaresearch.patent_collection_runs
                             WHERE authority=%s AND filing_month=%s AND checked_at >= %s::date""",
