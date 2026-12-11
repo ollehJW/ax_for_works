@@ -23,11 +23,6 @@ from zipfile import ZipFile
 from psycopg.types.json import Jsonb
 from store import database
 
-IPC = """B21D B21F B21K B22D B23B B23C B23F B23K B23P B23Q B24B B25B B25J
-B60B B60G B60H B60K B60L B60T B60W B62B B62D B65D B65G B66C B66F C21D C23C E04H
-F01M F01N F01P F02B F02D F02F F02M F04B F04C F04D F16C F16D F16F F16H F16J F16K F16N
-F25B F28D F28F F28G G01B G01C G01F G01H G01K G01L G01M G01N G01P G01R G01S
-G05B G05D G06F G06K G06N G06Q G06T G06V G08G G10K H01M H02K H02M H02P H04N H05K""".split()
 UPSERT = """
 WITH records AS (
     SELECT DISTINCT ON (authority,publication_number,kind_code) *
@@ -49,6 +44,12 @@ ON CONFLICT (authority,publication_number,kind_code) DO UPDATE SET
  ipc_codes=excluded.ipc_codes,ipc_subclasses=excluded.ipc_subclasses,
  details=old.details||excluded.details,source=excluded.source
 """
+
+
+def interest_ipc(db):
+    rows = db.execute("""SELECT DISTINCT code FROM wiaresearch.patent_area_classifications
+                         WHERE scheme='IPC' ORDER BY code""")
+    return [row["code"] for row in rows]
 
 
 def ipc_fields(values):
@@ -257,6 +258,7 @@ def from_file(path):
 
 
 def collect(db, rows, start, end):
+    codes = interest_ipc(db)
     read = written = 0
     while batch := list(islice(rows,500)):
         for record in batch:
@@ -269,7 +271,7 @@ def collect(db, rows, start, end):
                         raise ValueError("Conflicting publication kind code")
                     record.update(publication_number="US"+match[1]+kind, kind_code=kind)
         with db.transaction():
-            written += db.execute(UPSERT,(Jsonb(batch),start,end,IPC)).rowcount
+            written += db.execute(UPSERT,(Jsonb(batch),start,end,codes)).rowcount
         read += len(batch)
     print(f"Read {read} application publications; matched/upserted {written}.", flush=True)
 

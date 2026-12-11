@@ -9,12 +9,15 @@ from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
-from collect_patents import IPC
+from collect_patents import interest_ipc
+from store import database
 from import_google_patent_candidates import import_pages
 
 
 class Search:
     def __init__(self, month, directory, budget):
+        with database() as db:
+            self.codes = interest_ipc(db)
         self.month = month
         self.directory = directory
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -29,7 +32,7 @@ class Search:
                       num=100, dups="language", page=page)
         digest = hashlib.sha256(json.dumps(params, sort_keys=True).encode()).hexdigest()
         path = self.directory / (digest + ".json")
-        root = page == 1 and query == " OR ".join(IPC)
+        root = page == 1 and query == " OR ".join(self.codes)
         if path.exists() and (not root or not self.force_root) and (root or path.stat().st_mtime >= self.refresh_before):
             result = json.loads(path.read_text())
         else:
@@ -85,4 +88,4 @@ if __name__ == "__main__":
     search = Search(args.month, args.cache, args.query_budget)
     last = monthrange(args.month.year, args.month.month)[1]
     for start, end in ((1, 7), (8, 14), (15, 21), (22, last)):
-        search.collect(IPC, start, end)
+        search.collect(search.codes, start, end)

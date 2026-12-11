@@ -11,7 +11,7 @@ from lxml import html
 import pymupdf
 from psycopg.types.json import Jsonb
 
-from collect_patents import IPC, UPSERT
+from collect_patents import interest_ipc, UPSERT
 from store import database
 from us_patent_documents import attach_pdf_text, document_layout, drawing_pages
 from us_pdf_text import column
@@ -142,7 +142,9 @@ def process(row):
         google_codes = set(root.xpath('//span[@itemprop="Code"]/text()'))
         codes = ipc_symbols(pdf,pub,google_codes)
         subclasses = sorted({c[:4] for c in codes})
-        if not set(IPC).intersection(subclasses):
+        with database() as db:
+            interest = interest_ipc(db)
+        if not set(interest).intersection(subclasses):
             return "outside_ipc", codes
         layout = attach_pdf_text(document_layout(page,pub),pdf)
         pages = sheets(pdf,bool(root.xpath('//*[@itemprop="thumbnail"]')))
@@ -162,7 +164,7 @@ def process(row):
                       application_number=number,filed_on=filed,title=title,abstract=abstract,applicants=applicants,
                       ipc_codes=codes,ipc_subclasses=subclasses,details=reference,source="Google Patents")
         with database() as db:
-            db.execute(UPSERT,(Jsonb([notice]),published,published,IPC))
+            db.execute(UPSERT,(Jsonb([notice]),published,published,interest))
             saved = db.execute("""INSERT INTO wiaresearch.patents AS p(authority,application_number,application_number_raw,
                 filed_on,first_published_on,disclosed_on,title,abstract,language,applicants,inventors,ipc_codes,
                 ipc_subclasses,source,source_records,us_document,specification_url)

@@ -14,7 +14,7 @@ from xml.etree import ElementTree
 from psycopg.types.json import Jsonb
 from zoneinfo import ZoneInfo
 
-from collect_patents import IPC, ipc_fields, iso_date
+from collect_patents import interest_ipc, ipc_fields, iso_date
 from store import database
 import patent_figures
 from patent_text import backfill
@@ -22,7 +22,7 @@ from patent_text import backfill
 KST = ZoneInfo("Asia/Seoul")
 # This recurring job uses KIPRISPlus. US SerpApi searches are run on demand.
 FIRST_MONTH = {"KR": date(2026, 12, 1)}
-INTEREST = set(IPC)
+
 
 def search_page(path, params):
     url = "https://plus.kipris.or.kr/" + path + "?" + urlencode(params)
@@ -90,11 +90,11 @@ def names(value):
     return list(dict.fromkeys(v.strip() for v in (value or "").split("|") if v.strip()))
 
 
-def save(db, country, row):
+def save(db, country, row, interest):
     if not iso_date(row.get("openDate")):
         return None
     ipc = ipc_fields(re.findall(r"[A-H]\s*\d{2}\s*[A-Z]\s*\d+\s*/\s*\d+", row.get("ipcNumber") or row.get("ipc", ""), re.I))
-    if not INTEREST.intersection(ipc["ipc_subclasses"]):
+    if not interest.intersection(ipc["ipc_subclasses"]):
         return None
     raw = row.get("applicationNumber") or row["applicationNo"]
     number = re.sub(r"[-/ ,]", "", raw)
@@ -151,11 +151,12 @@ def collect(country, month):
     end = month.replace(day=calendar.monthrange(month.year, month.month)[1])
     with database() as db:
         db.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"patents:{country}:{month}",))
+        interest = set(interest_ipc(db))
         matched = set()
         candidates = 0
         for record in rows(country, month, end):
             candidates += 1
-            number = save(db, country, record)
+            number = save(db, country, record, interest)
             if number:
                 matched.add(number)
         retained = db.execute("SELECT wiaresearch.mark_publication_duplicates(%s,%s) AS n",

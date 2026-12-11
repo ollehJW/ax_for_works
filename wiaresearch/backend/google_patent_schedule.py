@@ -11,7 +11,7 @@ from urllib.request import urlopen
 from zoneinfo import ZoneInfo
 from dotenv import load_dotenv
 
-from collect_google_patent_candidates import IPC, Search
+from collect_google_patent_candidates import Search
 from store import database
 
 ROOT = Path("/data/wiaresearch/serpapi")
@@ -42,7 +42,7 @@ def tick():
     search.force_root = week["needs_probe"]
     refresh = week["refresh_before"]
     stamp = time.time()
-    observed = search.page(" OR ".join(IPC),start,end,1)["total_results"]
+    observed = search.page(" OR ".join(search.codes),start,end,1)["total_results"]
     if week["root_count"] is not None and observed != week["root_count"]:
         refresh = stamp
     with database() as db:
@@ -50,7 +50,7 @@ def tick():
             needs_probe=false WHERE publication_month=%s AND start_day=%s""",(observed,refresh,month,start))
     search.force_root = False
     search.refresh_before = refresh
-    search.collect(IPC,start,end)
+    search.collect(search.codes,start,end)
     # Keep empty weeks open indefinitely. Recheck recently indexed positive weeks too.
     days = 7 if not observed or (today-month).days < 90 else 90
     with database() as db:
