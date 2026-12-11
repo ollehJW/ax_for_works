@@ -31,3 +31,5 @@ CREATE TABLE IF NOT EXISTS wiaresearch.us_drawing_imports (
     retry_at timestamptz,
     last_error text
 );
+
+ALTER TABLE wiaresearch.patent_figures ALTER COLUMN image_data DROP NOT NULL;

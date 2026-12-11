@@ -162,7 +162,7 @@ createServer(async (req, res) => {
           ...(event ? {"X-Event-Id": req.headers["x-event-id"]} : {}),
           ...(event && req.headers["x-view-source"] ? {"X-View-Source": req.headers["x-view-source"]} : {}),
           ...(event && req.headers["x-search-id"] ? {"X-Search-Id": req.headers["x-search-id"]} : {}),
-        }, signal: AbortSignal.timeout(25000) },
+        }, signal: AbortSignal.timeout(patentDrawing && /\/\d+\/\d+$/.test(path) ? 200000 : 25000) },
       );
       res.writeHead(response.status, {
         ...(report && response.headers.has("content-disposition") ? {"Content-Disposition":response.headers.get("content-disposition")} : {}),

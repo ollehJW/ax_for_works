@@ -9,13 +9,13 @@ import pymupdf
 
 from google_patent_worker import sheets
 from store import database
-from us_drawing_sheets import IncompleteGazette, cached_pdf, open_drawing_prefix
+from us_drawing_sheets import IncompleteGazette, temporary_pdf, open_drawing_prefix, render, expire_sheets
 
 
 def pending(limit):
     with database() as db:
         return db.execute("""
-            SELECT h.patent_id,h.publication_number,
+            SELECT h.patent_id,h.publication_number,coalesce(i.attempts,0) AS prior_attempts,
                    coalesce(jsonb_array_length(c.search_result->'figures'),0)>0 AS has_figures
             FROM wiaresearch.us_patent_html h
             JOIN wiaresearch.patents p ON p.patent_id=h.patent_id AND p.disclosed_on=h.published_on
@@ -29,25 +29,22 @@ def pending(limit):
         """, (limit,)).fetchall()
 
 
-def render(page, width):
-    scale = min(2.5, width / max(page.rect.width, page.rect.height))
-    return page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), alpha=False).tobytes("png")
-
-
 def store_sheets(row):
     pub = row["publication_number"]
     try:
-        path = cached_pdf(pub)
+        with temporary_pdf(pub) as path, pymupdf.open(path) as doc:
+            if doc.metadata["title"] != pub[2:-2]:
+                raise ValueError("Unexpected publication in USPTO response")
+            retain = path.stat().st_size >= 50_000_000 or row["prior_attempts"] > 0
+            return save_document_drawings(row, doc, retain=retain)
     except IncompleteGazette as exc:
         with open_drawing_prefix(pub, exc.prefix) as doc:
-            result = save_document_drawings(row, doc, require_all_markers=True)
+            result = save_document_drawings(row, doc, require_all_markers=True, retain=True)
         logging.info("%s: verified all numbered drawing sheets from a partial transfer", pub)
         return result
-    with pymupdf.open(path) as doc:
-        return save_document_drawings(row, doc)
 
 
-def save_document_drawings(row, doc, require_all_markers=False):
+def save_document_drawings(row, doc, require_all_markers=False, retain=False):
     pid, pub = row["patent_id"], row["publication_number"]
     url = "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/" + pub[2:-2]
     with database() as db:
@@ -60,24 +57,17 @@ def save_document_drawings(row, doc, require_all_markers=False):
         cover_only = sections[:2] == [("front page", 1), ("specification", 2)] and not any(
             title in ("drawing", "drawings") for title, _ in sections)
         pages = sheets(doc, require_all_markers or (row["has_figures"] and not cover_only))
-        existing = db.execute("""SELECT array_agg(f.page_number ORDER BY f.ordinal) AS pages,
-                sum(octet_length(f.image_data)) AS image_bytes
-            FROM wiaresearch.patent_figure_sets s JOIN wiaresearch.patent_figures f USING(patent_id)
-            WHERE s.patent_id=%s AND s.source_url=%s""", (pid, url)).fetchone()
         thumbnail = render(doc[pages[0]-1], 360) if pages else None
         size = len(thumbnail) if thumbnail else 0
-        if existing["pages"] == list(pages):
-            size += existing["image_bytes"]
-        else:
-            db.execute("""INSERT INTO wiaresearch.patent_figure_sets(patent_id,source_url) VALUES (%s,%s)
-                          ON CONFLICT(patent_id) DO UPDATE SET source_url=excluded.source_url""", (pid, url))
-            db.execute("DELETE FROM wiaresearch.patent_figures WHERE patent_id=%s", (pid,))
-            for ordinal, page_no in enumerate(pages, 1):
-                png = render(doc[page_no-1], 1800)
-                size += len(png)
-                db.execute("""INSERT INTO wiaresearch.patent_figures
-                    (patent_id,ordinal,label,page_number,image_data) VALUES (%s,%s,%s,%s,%s)""",
-                    (pid, ordinal, f"도면 {ordinal}", page_no, png))
+        db.execute("""INSERT INTO wiaresearch.patent_figure_sets(patent_id,source_url) VALUES (%s,%s)
+                      ON CONFLICT(patent_id) DO UPDATE SET source_url=excluded.source_url""", (pid, url))
+        db.execute("DELETE FROM wiaresearch.patent_figures WHERE patent_id=%s", (pid,))
+        for ordinal, page_no in enumerate(pages, 1):
+            png = render(doc[page_no-1], 1800) if retain else None
+            size += len(png) if png else 0
+            db.execute("""INSERT INTO wiaresearch.patent_figures
+                (patent_id,ordinal,label,page_number,image_data) VALUES (%s,%s,%s,%s,%s)""",
+                (pid, ordinal, f"도면 {ordinal}", page_no, png))
         db.execute("""INSERT INTO wiaresearch.us_drawing_imports AS i
             (publication_number,completed_at,sheet_count,image_bytes,thumbnail,attempts)
             VALUES (%s,now(),%s,%s,%s,1) ON CONFLICT(publication_number) DO UPDATE SET
@@ -114,7 +104,11 @@ if __name__ == "__main__":
     parser.add_argument("--watch", action="store_true")
     args = parser.parse_args()
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
+        next_cleanup = 0
         while True:
+            if monotonic() >= next_cleanup:
+                expire_sheets()
+                next_cleanup = monotonic() + 3600
             rows = pending(args.limit)
             started = monotonic()
             results = list(pool.map(process, rows))
