@@ -177,3 +177,20 @@
   font-variant-numeric: tabular-nums;
   color: #41667c;
 }
+
+.pat-drawing-status {
+  min-height: min(40dvh, 320px);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  color: #36586e;
+}
+.pat-drawing-gear {
+  font: 32px/1 system-ui, sans-serif;
+  animation: pat-drawing-turn 2s linear infinite;
+}
+@keyframes pat-drawing-turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) {
+  .pat-drawing-gear { animation: none; }
+}

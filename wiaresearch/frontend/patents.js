@@ -107,9 +107,17 @@ function renderFigures(row, figures) {
   function select(index) {
     const figure=figures[index], img=el("img","");
     img.alt=row.title+" · "+figure.label;
+    const status=el("div","");
+    status.className="pat-drawing-status";
+    status.setAttribute("role","status");
+    const gear=el("span","⚙︎");
+    gear.setAttribute("aria-hidden","true");
+    gear.className="pat-drawing-gear";
+    status.append(gear,el("span","도면 불러오는 중..."));
+    frame.replaceChildren(status,el("figcaption",figure.page_number ? figure.label+" · 공보 "+figure.page_number+"쪽" : figure.label));
+    img.onload=()=>status.replaceWith(img);
+    img.onerror=()=>status.replaceChildren(el("span","도면을 불러올 수 없습니다."));
     img.src="./api/patent-figures/"+row.id+"/"+figure.ordinal;
-    img.onerror=()=>img.replaceWith(el("span","도면을 불러올 수 없습니다."));
-    frame.replaceChildren(img,el("figcaption",figure.page_number ? figure.label+" · 공보 "+figure.page_number+"쪽" : figure.label));
     Array.from(choices.children).forEach((button,i)=>button.setAttribute("aria-pressed",String(i===index)));
   }
   figures.forEach((figure,i)=>{
