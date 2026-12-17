@@ -28,7 +28,7 @@
 }
 body {
   margin: 0;
-  background: #f8fafc;
+  background: #f3f5f8;
   color: #152236;
   font:
     16px/1.5 var(--research-font);
@@ -41,27 +41,28 @@ header {
   border-bottom: 1px solid #dfe6ef;
   background: white;
 }
-body { display: grid; grid-template-columns: 230px minmax(0, 1fr); }
+body { display: grid; grid-template-columns: 224px minmax(0, 1fr); }
 .sidebar { display: flex; flex-direction: column; position: sticky; top: 0; height: 100dvh; padding: 32px 17px 18px; background: linear-gradient(180deg,#0b2d8e,#062372); color: white; overflow-y: auto; }
-.sidebar-brand { display: flex; align-items: center; min-height: 40px; margin: 6px 4px 32px; }
+.sidebar-brand { display: flex; align-items: center; min-height: 40px; margin: 0 10px 39px; }
 .sidebar-brand img { display: block; width: 188px; max-width: 100%; height: auto; }
+.workspace-label { padding:0 14px 14px; font-size:12px; letter-spacing:1.8px; color:#d3e0f7; }
 .active-menu { display: block; border-radius: 8px; padding: 12px 14px; background: #ffffff2b; font-size: 14px; font-weight: 600; }
-.workspace-header { min-height: 67px; display: flex; align-items: center; padding: 12px clamp(16px,3vw,42px); }
-.workspace-header nav { display: flex; align-items: center; gap: 12px; color: #465a73; font-size: 13px; }
+.workspace-header { min-height: 67px; display: flex; align-items: center; padding: 0 39px; }
+.workspace-header nav { display: flex; align-items: center; gap: 15px; color: #465a73; font-size: 13px; }
 .workspace-body { min-width: 0; }
-main { max-width: 1680px; margin: auto; padding-inline: clamp(16px,3vw,42px); }
+main { max-width: 1460px; margin: auto; padding-inline: 39px; }
 #account-status { font-size: .8rem; }
 .heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 45px 0 33px;
+  padding: 36px 0 31px;
   flex-wrap: wrap;
 }
 .heading h1 {
   color: #172e49;
-  font: 700 clamp(2.2rem, 3.6vw, 3.55rem)/1.12 var(--research-font);
+  font: 700 30px/1.35 var(--research-font);
   letter-spacing: -.045em;
   margin: 0;
 }
@@ -392,6 +393,8 @@ button:focus-visible {
 .ax-account button:focus-visible{outline:2px solid #83b4ff;outline-offset:3px}
 @media (max-width: 760px) {
   body { display: block; }
+  .workspace-label { display:none; }
+  main,.workspace-header { padding-inline:16px; }
   .sidebar { position: static; height: auto; padding: 12px 16px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; }
   .sidebar-brand { margin: 0 auto 0 0; }
   .ax-account { display: flex; align-items: center; gap: 8px; padding-top: 8px; }
