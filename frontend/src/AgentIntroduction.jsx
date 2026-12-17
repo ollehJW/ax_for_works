@@ -4,6 +4,14 @@ import './agent-introduction.css';
 
 // Add a service here to enable its introduction tab. Tab labels/order follow /api/agents.
 const introductions = {
+  wiaresearch: {
+    eyebrow: 'RESEARCH INTELLIGENCE', title: '논문과 특허로 읽는\n기술의 흐름,',
+    description: '관심 분야의 논문과 벤치마크를 살펴보고,\n한국과 미국의 특허 공개 동향을 확인하세요.',
+    caption: '논문을 보관하고 한글 요약 리포트로 다시 읽어보세요.',
+    guideDescription: '논문 탐색과 보관부터 특허 도면 열람까지.',
+    guideFormat: '웹', webGuide: '/wiaresearch/#guide',
+    tags: ['화제의 논문', '한글 요약 리포트', '특허 동향 센싱'],
+  },
   confluencestudio: {
     film: '/confluencestudio/media/Confluence_Studio_intro.mp4',
     eyebrow: 'CONFLUENCE STUDIO', title: '업무 자료를 정리해,\n팀이 함께 읽는 페이지로,',
@@ -30,7 +38,7 @@ const introductions = {
     guideFilename: 'WiaCoding-사용-가이드.pptx', tags: ['대화로 과제 정의', '맞춤 질문', '개발 프롬프트 완성'],
   },
 };
-const icons = { wiameet: AudioLines, wiareport: ChartNoAxesCombined, wianews: Layers3, wiacoding: CodeXml };
+const icons = { wiaresearch: FileText, wiameet: AudioLines, wiareport: ChartNoAxesCombined, wianews: Layers3, wiacoding: CodeXml };
 export default function AgentIntroduction({ agents, loading, error, onRetry, selection }) {
   const tabs = useRef(null);
   const available = agents.filter(a => introductions[a.id]);
@@ -60,7 +68,7 @@ export default function AgentIntroduction({ agents, loading, error, onRetry, sel
             <Film size={32} aria-hidden="true"/><span>소개 영상 준비 중</span>
           </div>}<p>{content.caption}</p></div>
         </div>
-        <section className="ai-guide" aria-labelledby={`guide-${selected.id}`}><div className="ai-guide-icon"><GuideIcon size={31}/><span>{content.guideFormat || 'PPT'} GUIDE</span></div><div className="ai-guide-copy"><span className="ai-kicker">QUICK START GUIDE</span><h3 id={`guide-${selected.id}`}>처음이라면, 가이드와 함께.</h3><p>{content.guideDescription}<br/>{content.guideUrl ? '단계별 사용 방법을 담은 가이드를 내려받아 확인하세요.' : '단계별 사용 방법을 담은 가이드를 준비하고 있습니다.'}</p></div><div className="ai-guide-action">{content.guideUrl ? <a href={content.guideUrl} download={content.guideFilename}><Download size={16}/>{content.guideFormat || 'PPT'} 가이드 다운로드<ArrowUpRight size={16}/></a> : <><button disabled><Download size={16}/>{content.guideFormat || 'PPT'} 가이드 준비 중</button><small>등록 후 다운로드할 수 있습니다.</small></>}</div></section>
+        <section className="ai-guide" aria-labelledby={`guide-${selected.id}`}><div className="ai-guide-icon"><GuideIcon size={31}/><span>{content.guideFormat || 'PPT'} GUIDE</span></div><div className="ai-guide-copy"><span className="ai-kicker">QUICK START GUIDE</span><h3 id={`guide-${selected.id}`}>처음이라면, 가이드와 함께.</h3><p>{content.guideDescription}<br/>{content.webGuide ? '서비스 소개 페이지에서 사용 방법을 확인하세요.' : content.guideUrl ? '단계별 사용 방법을 담은 가이드를 내려받아 확인하세요.' : '단계별 사용 방법을 담은 가이드를 준비하고 있습니다.'}</p></div><div className="ai-guide-action">{content.webGuide ? <a href={content.webGuide}>이용 가이드 보기<ArrowUpRight size={16}/></a> : content.guideUrl ? <a href={content.guideUrl} download={content.guideFilename}><Download size={16}/>{content.guideFormat || 'PPT'} 가이드 다운로드<ArrowUpRight size={16}/></a> : <><button disabled><Download size={16}/>{content.guideFormat || 'PPT'} 가이드 준비 중</button><small>등록 후 다운로드할 수 있습니다.</small></>}</div></section>
       </section> : <div className="state-panel">서비스 소개를 준비하고 있습니다.</div>}
     </>}
   </div>;

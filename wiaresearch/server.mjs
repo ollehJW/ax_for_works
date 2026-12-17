@@ -5,7 +5,11 @@ import { join } from "node:path";
 import { open, readFile } from "node:fs/promises";
 
 const assets = new Map([
-  ["/", ["index.html", "text/html"]],
+  ["/", ["introduction.html", "text/html"]],
+  ["/agent", ["index.html", "text/html"]],
+  ["/introduction.css", ["introduction.css", "text/css"]],
+  ["/introduction.js", ["introduction.js", "text/javascript"]],
+  ["/favicon.svg", ["favicon.svg", "image/svg+xml"]],
   ["/wiaresearch-logo.png", ["wiaresearch-logo.png", "image/png"]],
   ["/patents.css", ["patents.css", "text/css"]],
   ["/patent-specimens.js", ["patent-specimens.js", "text/javascript"]],
@@ -136,6 +140,7 @@ createServer(async (req, res) => {
     "default-src 'self'; connect-src 'self' https://arxiv.org; img-src 'self' https://patentimages.storage.googleapis.com https://plus.kipris.or.kr https://github.com https://raw.githubusercontent.com https://images.ctfassets.net https://research.aimultiple.com https://mindy-support.com https://cdn.prod.website-files.com https://www.mlwires.com https://miro.medium.com https://wellsr.com https://aihub.org https://paperswithcode.co https://*.huggingface.co https://huggingface.co; media-src 'self' https://*.huggingface.co https://huggingface.co; object-src 'none'; base-uri 'none'",
   );
   try {
+    if (path === "/agent/") return res.writeHead(308, {Location: "../agent" + req.url.slice(path.length)}).end();
     const event = /^\/api\/events\/(view|download)\/(?:pwc%3A)?[\w.%/-]{1,90}$/.test(path);
     if (event && (req.method !== "POST" || !req.headers["x-event-id"] ||
         req.headers["sec-fetch-site"] === "cross-site")) return res.writeHead(403).end();

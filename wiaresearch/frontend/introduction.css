@@ -1,0 +1,24 @@
+:root {font-family:Pretendard,"Malgun Gothic",system-ui,sans-serif;color:#192e4d;word-break:keep-all}
+* {box-sizing:border-box}
+body {margin:0}
+header,main,footer {width:min(100%,1320px);margin:auto;padding-inline:clamp(24px,4vw,52px)}
+header {height:86px;display:flex;align-items:center;border-bottom:1px solid #dfe7ed}
+header a {display:flex;align-items:center;gap:10px;color:#123769;font-size:24px;font-weight:750;text-decoration:none}
+.hero {display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:7%;padding:54px 0}
+h1 {font-size:clamp(38px,4vw,58px);letter-spacing:-.055em;line-height:1.25;margin:0}
+em {color:#24578c;font-style:normal}
+p {line-height:1.8;color:#536780}
+.actions {display:flex;gap:20px;align-items:center;margin-top:28px}
+.actions a {color:#355575;font-weight:650;text-decoration:none}
+.actions .primary {padding:14px 20px;border-radius:9px;color:white;background:#153d72}
+aside {border-radius:20px;background:#123755;color:white;padding:clamp(24px,4vw,52px)}
+aside small {color:#c2d7e4}
+aside h2 {margin:12px 0 28px;font-size:28px}
+dl {margin:0;border-left:2px solid #6ca8bc;padding-left:20px}
+dt {color:#a9d4dd;font-size:13px} dd {margin:4px 0 18px;font-weight:600}
+#guide {border-top:1px solid #dfe7ed;padding:32px 0 48px}
+.steps {display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+article {padding:20px;border:1px solid #dee7ef;border-radius:12px;background:#f7fafc}
+article h3 {margin:0;color:#264f72} article p {margin:10px 0 0;font-size:15px}
+footer {border-top:1px solid #dfe7ed;padding-block:22px;color:#536780;font-size:13px}
+@media(max-width:800px){.hero,.steps{grid-template-columns:1fr}.hero{gap:24px}}
