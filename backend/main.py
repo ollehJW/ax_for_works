@@ -88,6 +88,9 @@ def create_app(config_path: Path | None = None, dist_path: Path | None = None, g
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        if request.url.path == '/sso-check' or request.url.path.startswith('/nssoagent/'):
+            response.headers['Referrer-Policy'] = 'no-referrer'
+            response.headers['Content-Security-Policy'] = response.headers['Content-Security-Policy'].replace("connect-src 'self'", "connect-src 'self' https://gsso.wia.co.kr").replace("form-action 'self'", "form-action 'self' https://gsso.wia.co.kr")
         response.headers["Cache-Control"] = "public, max-age=31536000, immutable" if request.url.path.startswith("/assets/") and response.status_code == 200 else "no-store"
         return response
 
@@ -119,6 +122,12 @@ def create_app(config_path: Path | None = None, dist_path: Path | None = None, g
     if dist.is_dir():
         @app.get('/login', include_in_schema=False)
         def login_page():
+            return FileResponse(dist / 'index.html')
+
+        @app.get('/sso-check', include_in_schema=False)
+        @app.get('/nssoagent/{agent_path:path}', include_in_schema=False)
+        def gsso_page(agent_path: str = ''):
+            # Fixed SPA file; never map callback input to a filesystem path.
             return FileResponse(dist / 'index.html')
 
         app.mount("/", StaticFiles(directory=dist, html=True), name="frontend")

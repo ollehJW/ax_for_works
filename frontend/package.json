@@ -9,6 +9,8 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@nets/nsso-agent-core-js": "file:../gsso/nets-nsso-agent-core-js-10.0.260827.tgz",
+    "@nets/nsso-agent-react": "file:../gsso/nets-nsso-agent-react-10.0.261216.tgz",
     "@tiptap/extension-text-style": "^3.31.4",
     "@tiptap/pm": "^3.31.4",
     "@tiptap/react": "^3.31.4",

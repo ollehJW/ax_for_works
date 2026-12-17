@@ -118,4 +118,12 @@ function App({ user, onLogout }) {
     {dialog && <InfoDialog kind={dialog} agents={agents} user={user} close={() => setDialog(null)}/>}
   </>;
 }
-createRoot(document.getElementById('root')).render(<React.StrictMode><AuthGate>{(user,onLogout)=><App user={user} onLogout={onLogout}/>}</AuthGate></React.StrictMode>);
+const root = createRoot(document.getElementById('root'));
+if (window.location.pathname === '/sso-check' || window.location.pathname.startsWith('/nssoagent/')) {
+  // Keep the supplier SDK isolated until server-side token validation is ready.
+  import('./SSOCheck.jsx').then(({ default: SSOCheck }) => root.render(<SSOCheck/>)).catch(() => {
+    root.render(<p role="alert">SSO 확인 화면을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.</p>);
+  });
+} else {
+  root.render(<React.StrictMode><AuthGate>{(user,onLogout)=><App user={user} onLogout={onLogout}/>}</AuthGate></React.StrictMode>);
+}

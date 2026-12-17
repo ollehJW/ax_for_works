@@ -21,3 +21,7 @@ frontend/playwright-report/
 *.log
 .codex/
 .agents/
+
+# Vendor SSO configuration/certificates and separately supplied SDK archives
+gsso/*.xml
+gsso/*.tgz
