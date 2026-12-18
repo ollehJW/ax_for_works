@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 
 from backend.gateway import lifespan, register_gateway
+from backend.permissions import router as permissions_router
 from backend.auth import router as auth_router, ready_user
 from backend.database import database
 from backend.board import router as board_router
@@ -65,6 +66,7 @@ def create_app(config_path: Path | None = None, dist_path: Path | None = None, g
     registry = {a.id: a for a in agents if a.enabled}
     app = FastAPI(lifespan=lifespan, title="AX for Works", version="1.0.0", docs_url=None, redoc_url=None, openapi_url=None)
 
+    app.include_router(permissions_router)
     app.include_router(auth_router)
     app.include_router(board_router)
 
@@ -75,7 +77,7 @@ def create_app(config_path: Path | None = None, dist_path: Path | None = None, g
 
     @app.middleware("http")
     async def headers(request, call_next):
-        if request.url.path.startswith('/api/auth/') and request.method in {'POST', 'PUT', 'PATCH', 'DELETE'}:
+        if request.url.path.startswith(('/api/auth/', '/api/admin/')) and request.method in {'POST', 'PUT', 'PATCH', 'DELETE'}:
             origin = request.headers.get('origin')
             try:
                 valid_origin = not origin or (urlsplit(origin).scheme in {'http', 'https'} and urlsplit(origin).netloc == request.headers.get('host'))

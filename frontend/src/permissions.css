@@ -1,0 +1,16 @@
+.platform-mode {display:inline-flex;align-items:center;flex-shrink:0;padding:3px;border:1px solid #cdd9e6;border-radius:20px;background:#f2f5f9}
+.platform-mode a {padding:5px 10px;border-radius:18px;font-size:12px;color:#465e76;white-space:nowrap;text-decoration:none}
+.platform-mode a[aria-current=true] {background:#163c70;color:#fff}
+.permission-page {max-width:1120px;margin:32px auto;color:#223954}
+.permission-page>section {background:white;border:1px solid #dce5ee;border-radius:12px;padding:20px 24px;margin:18px 0;overflow:auto}
+.permission-page h1 {font-size:32px;margin:0}
+.permission-page h2 {font-size:20px;margin:0 0 12px}
+.permission-page h2 small {font-size:14px;color:#506d86}
+.permission-page form {display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.permission-page :is(input,select,button) {font:inherit;border:1px solid #c8d6e4;border-radius:7px;background:#fff;padding:7px 12px}
+.permission-page button {color:#214d7d;cursor:pointer}
+.permission-page button:disabled {opacity:.5;cursor:default}
+.permission-page table {width:100%;border-collapse:collapse;font-size:14px}
+.permission-page :is(th,td) {text-align:left;padding:10px;border-bottom:1px solid #e2e9f0}
+.permission-page th {background:#f4f7fb}
+.permission-pages {margin-top:12px;text-align:center}

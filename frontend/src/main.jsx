@@ -1,3 +1,4 @@
+import Permissions, {ModeSwitch} from './Permissions.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
@@ -32,6 +33,7 @@ function InfoDialog({ kind, agents, close, user }) {
 }
 function App({ user, onLogout }) {
   const [route, setRoute] = useState(() => window.location.hash);
+  const permissionsPage = route === '#admin/permissions';
   const introductionsPage = route.startsWith('#introductions');
   const noticesPage = route.startsWith('#notices');
   useEffect(() => {
@@ -86,13 +88,13 @@ function App({ user, onLogout }) {
     <a className="skip-link" href="#main">본문으로 건너뛰기</a>
     <header><div className="header-inner">
       <a className="brand" href="#top" aria-label="AX for Works 홈"><span className="brand-symbol"><Icon size={18}/></span><span>AX <em>for Works</em></span></a>
-      <nav aria-label="주요 메뉴"><a className={`navlink ${!introductionsPage && !noticesPage ? 'active' : ''}`} href="#agents" aria-current={!introductionsPage && !noticesPage ? 'page' : undefined}>AI Agents</a><a className={`navlink ${introductionsPage ? 'active' : ''}`} href="#introductions" aria-current={introductionsPage ? 'page' : undefined}>Agent 소개</a><a className={`navlink ${noticesPage ? 'active' : ''}`} href="#notices/notice" aria-current={noticesPage ? 'page' : undefined}>공지사항</a></nav>
+      {permissionsPage && user.is_admin ? <nav aria-label="관리자 메뉴"><a className="navlink active" href="#admin/permissions" aria-current="page">Permissions</a><ModeSwitch admin adminPath="#admin/permissions"/></nav> : <nav aria-label="주요 메뉴"><a className={`navlink ${!introductionsPage && !noticesPage ? 'active' : ''}`} href="#agents" aria-current={!introductionsPage && !noticesPage ? 'page' : undefined}>AI Agents</a><a className={`navlink ${introductionsPage ? 'active' : ''}`} href="#introductions" aria-current={introductionsPage ? 'page' : undefined}>Agent 소개</a><a className={`navlink ${noticesPage ? 'active' : ''}`} href="#notices/notice" aria-current={noticesPage ? 'page' : undefined}>공지사항</a>{user.is_admin && <ModeSwitch admin={false} adminPath="#admin/permissions"/>}</nav>}
       <div className="workspace"><button className="workspace-identity" aria-label="내 계정" onClick={() => setDialog('account')}>
         {user.team_name && user.team_name !== '미지정' && <span className="workspace-team">{user.team_name}</span>}
         <span className="workspace-person"><strong>{user.full_name}</strong>{user.role_name && user.role_name !== '미지정' && <span> {user.role_name}</span>}</span>
       </button><span className="workspace-divider" aria-hidden="true"/><button className="logout-button" onClick={onLogout}><Icon d="M9 5H5v14h4 M14 8l4 4-4 4 M9 12h9" size={16}/>로그아웃</button></div>
     </div></header>
-    <main id="main">{noticesPage ? <NoticeBoard user={user} route={route}/> : introductionsPage ? <AgentIntroduction agents={agents} loading={loading} error={error} onRetry={()=>setAttempt(v=>v+1)} selection={route.split('/')[1]}/> : <><div id="top"/>
+    <main id="main">{permissionsPage ? (user.is_admin ? <Permissions/> : <p role="alert">관리자만 이용할 수 있습니다.</p>) : noticesPage ? <NoticeBoard user={user} route={route}/> : introductionsPage ? <AgentIntroduction agents={agents} loading={loading} error={error} onRetry={()=>setAttempt(v=>v+1)} selection={route.split('/')[1]}/> : <><div id="top"/>
       <section className="intro"><div><p className="eyebrow"><span/>MAKE WORK FLOW</p><h1>일하는 방식의 변화, <em>AI와 함께.</em></h1></div><p className="intro-caption">반복되는 일은 줄이고, 더 중요한 일에 집중하세요.</p></section>
       {loading ? <div className="state-panel" role="status"><span className="loader"/>AI 파트너를 불러오고 있습니다.</div> : error ? <div className="state-panel" role="alert"><h2>Agent 목록을 불러오지 못했습니다.</h2><p>잠시 후 다시 시도해 주세요.</p><button className="primary" onClick={() => setAttempt(v => v + 1)}>다시 시도</button></div> : !a ? <div className="state-panel"><h2>준비 중인 AI 파트너</h2><p>현재 이용 가능한 Agent가 없습니다.</p></div> : <>
         <section className="hero" aria-roledescription="캐러셀" aria-label="AI Agent 소개" onMouseEnter={() => setInteracting(true)} onMouseLeave={() => setInteracting(false)} onFocusCapture={() => setInteracting(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) setInteracting(false); }}>
