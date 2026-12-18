@@ -1,0 +1,30 @@
+--- a/frontend/src/Auth.jsx
++++ b/frontend/src/Auth.jsx
+@@ -1 +1,2 @@
++import {userModeRequested} from './ModeSwitch.jsx';
+ import { useEffect, useState } from 'react';
+@@ -49,3 +50,3 @@
+   if (!user) return <div className="auth-page">{notice ? <p role="alert">{notice}</p> : <><Loader2 className="spin" size={32}/><span>통합 로그인 확인 중</span></>}</div>;
+-  return <>{notice && <div role="alert">{notice}</div>}{user.is_admin ? <AdminWorkspace user={user} onLogout={logout}/> : children(user, logout)}</>;
++  return <>{notice && <div role="alert">{notice}</div>}{user.is_admin && !userModeRequested() ? <AdminWorkspace user={user} onLogout={logout}/> : children(user, logout)}</>;
+ }
+--- a/frontend/src/main.jsx
++++ b/frontend/src/main.jsx
+@@ -1 +1,2 @@
++import ModeSwitch from './ModeSwitch.jsx';
+ import AXAccount from './AXAccount';
+@@ -190,3 +191,3 @@
+       <AXAccount name={user.full_name} team={user.team_name} admin={false} onLogout={onLogout}/></aside>
+-    <div className="main-shell"><header className="topbar"><div><PlatformHomeLink/><ChevronRight size={13}/><span>WiaNews</span><ChevronRight size={13}/><strong>{view==='studio'?'뉴스레터 만들기':view==='schedules'?'구독 관리':'뉴스레터 보관함'}</strong></div><PlatformReturnLink/></header>
++    <div className="main-shell"><header className="topbar"><div><PlatformHomeLink/><ChevronRight size={13}/><span>WiaNews</span><ChevronRight size={13}/><strong>{view==='studio'?'뉴스레터 만들기':view==='schedules'?'구독 관리':'뉴스레터 보관함'}</strong></div><PlatformReturnLink/>{user.is_admin && <ModeSwitch admin={false}/>}</header>
+     <main>
+--- a/frontend/src/AdminWorkspace.jsx
++++ b/frontend/src/AdminWorkspace.jsx
+@@ -1 +1,2 @@
++import ModeSwitch from './ModeSwitch.jsx';
+ import AXAccount from './AXAccount';
+@@ -64,3 +65,3 @@
+  const [view,setView]=useState('operations');const nav=[['operations','운영 관리',Activity],['tokens','토큰 관리',Coins],['subscriptions','구독 관리',Radio],['news','뉴스 관리',Newspaper],['feedback','피드백 관리',MessageSquareText]];const title=nav.find(n=>n[0]===view)[1];
+- return <div className="app-shell"><aside className="sidebar"><div className="brand"><span className="brand-icon"><Layers3 size={24}/></span><div>WiaNews<small>ADMIN WORKSPACE</small></div></div><div className="workspace-label">ADMINISTRATION</div><nav>{nav.map(([key,label,Icon])=><button key={key} className={view===key?'active':''} aria-current={view===key?'page':undefined} onClick={()=>setView(key)}><Icon size={17}/>{label}<ChevronRight size={14}/></button>)}</nav><AXAccount name={user.full_name} team={user.team_name} admin={true} onLogout={onLogout}/></aside><div className="main-shell"><header className="topbar"><div><PlatformHomeLink/><ChevronRight size={13}/><span>WiaNews</span><ChevronRight size={13}/><strong>{title}</strong></div><div className="platform-topbar-actions"><span className="demo-badge">관리자</span><PlatformReturnLink/></div></header>{view==='news'?<AdminNews/>:view==='feedback'?<AdminFeedback/>:view==='subscriptions'?<AdminSubscriptions/>:<Dashboard key={view} mode={view}/>}</div></div>;
++ return <div className="app-shell"><aside className="sidebar"><div className="brand"><span className="brand-icon"><Layers3 size={24}/></span><div>WiaNews<small>ADMIN WORKSPACE</small></div></div><div className="workspace-label">ADMINISTRATION</div><nav>{nav.map(([key,label,Icon])=><button key={key} className={view===key?'active':''} aria-current={view===key?'page':undefined} onClick={()=>setView(key)}><Icon size={17}/>{label}<ChevronRight size={14}/></button>)}</nav><AXAccount name={user.full_name} team={user.team_name} admin={true} onLogout={onLogout}/></aside><div className="main-shell"><header className="topbar"><div><PlatformHomeLink/><ChevronRight size={13}/><span>WiaNews</span><ChevronRight size={13}/><strong>{title}</strong></div><div className="platform-topbar-actions"><span className="demo-badge">관리자</span><PlatformReturnLink/></div><ModeSwitch admin/></header>{view==='news'?<AdminNews/>:view==='feedback'?<AdminFeedback/>:view==='subscriptions'?<AdminSubscriptions/>:<Dashboard key={view} mode={view}/>}</div></div>;
+ }

@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {authRequest} from './authApi.js';
 import './permissions.css';
 
@@ -11,6 +11,7 @@ export function ModeSwitch({admin, adminPath='#admin/agents'}) {
 }
 
 export default function Permissions() {
+  const dialog = useRef(null);
   const [admins,setAdmins] = useState(null), [results,setResults] = useState(null);
   const [q,setQ] = useState(''), [field,setField] = useState('all'), [search,setSearch] = useState(null);
   const [refresh,setRefresh] = useState(0), [busy,setBusy] = useState(false), [message,setMessage] = useState('');
@@ -31,6 +32,7 @@ export default function Permissions() {
     try {
       await authRequest(api+'/'+encodeURIComponent(person.user_id),{method:'PUT'});
       setMessage(person.full_name+' ('+person.employee_id+') 계정에 관리자 권한을 부여했습니다.');
+      dialog.current.close();
       setRefresh(n=>n+1);
     } catch(e){setMessage(e.message)} finally {setBusy(false)}
   }
@@ -39,11 +41,12 @@ export default function Permissions() {
   }
   return <section className="permission-page"><h1>Permissions</h1><p>플랫폼 관리자 권한을 관리합니다.</p>
     <p role="status">{message}</p>
-    <section><h2>임직원 검색</h2><form onSubmit={e=>{e.preventDefault();if(q.trim()){setMessage('');setSearch({field,q:q.trim(),page:1})}}}>
+    <section><button type="button" onClick={()=>{setResults(null);setSearch(null);setQ('');setMessage('');dialog.current.showModal()}}>임직원 검색 · 관리자 추가</button><h2>관리자 목록 {admins && <small>{admins.length}명</small>}</h2>{admins && table(admins,false)}</section>
+    <dialog ref={dialog} aria-labelledby="permission-search-title"><div className="permission-dialog-title"><h2 id="permission-search-title">임직원 검색</h2><button type="button" onClick={()=>dialog.current.close()}>닫기</button></div><p role="status">{message}</p><form onSubmit={e=>{e.preventDefault();if(q.trim()){setMessage('');setSearch({field,q:q.trim(),page:1})}}}>
       <select aria-label="검색 기준" value={field} onChange={e=>setField(e.target.value)}>{Object.entries({all:'전체',team:'팀명',employee_id:'사번',full_name:'이름'}).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select>
       <input type="search" aria-label="임직원 검색어" placeholder="팀명, 사번 또는 이름" maxLength={100} value={q} onChange={e=>setQ(e.target.value)}/><button disabled={!q.trim()}>검색</button></form>
       {results && (results.rows.length ? table(results.rows,true) : <p>검색 결과가 없습니다.</p>)}
       {results && (search.page>1 || results.more) && <div className="permission-pages"><button disabled={search.page===1} onClick={()=>setSearch({...search,page:search.page-1})}>이전</button> {search.page} <button disabled={!results.more} onClick={()=>setSearch({...search,page:search.page+1})}>다음</button></div>}
-    </section><section><h2>관리자 목록 {admins && <small>{admins.length}명</small>}</h2>{admins && table(admins,false)}</section>
+    </dialog>
   </section>;
 }

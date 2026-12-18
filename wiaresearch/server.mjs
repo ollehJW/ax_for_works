@@ -168,7 +168,7 @@ createServer(async (req, res) => {
     if (/^\/api\/daily-media\/[\w.%/-]{1,90}\/(media|thumbnail)$/.test(path))
       return await serveDailyMedia(req, res, path);
     const thumbnail = /^\/api\/thumbnails\/[\w.%/-]{1,90}$/.test(path);
-    const adminStats = /^\/api\/admin\/(activity|collection|tokens)$/.test(path);
+    const adminStats = /^\/api\/admin\/(activity|events|collection|tokens)$/.test(path);
     const patentDrawing = /^\/api\/patent-figures\/\d{1,18}(?:\/(?:thumbnail|\d{1,6}))?$/.test(path);
     const detailDrawing = patentDrawing && /\/\d+\/\d+$/.test(path);
     if (adminStats || patentDrawing || event || storage || report || thumbnail || path === "/api/patent-trends" || path === "/api/arxiv-search" || /^\/api\/subjects(?:\/[a-z0-9-]+\/(papers|benchmarks|detail))?$/.test(path) || /^\/api\/papers(?:\/\d{4}-\d{2}-\d{2})?$/.test(path) ||

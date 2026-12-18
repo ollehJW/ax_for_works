@@ -1,0 +1,25 @@
+--- a/frontend/src/main.jsx
++++ b/frontend/src/main.jsx
+@@ -1 +1,2 @@
++import ModeSwitch, {userModeRequested} from './ModeSwitch.jsx';
+ import SelectedAttachments from './SelectedAttachments';
+@@ -1190,3 +1191,3 @@
+       })
+-      .then(data => { if (!cancelled && data) { setAuthUser(data.user); setMeetingOrganizations(defaultMeetingOrganizations(data.user)); if (data.user.role === 'admin' && !data.user.team_name) setCurrentView('ops'); setSessionReady(true); } })
++      .then(data => { if (!cancelled && data) { setAuthUser(data.user); setMeetingOrganizations(defaultMeetingOrganizations(data.user)); if (data.user.role === 'admin' && !userModeRequested()) setCurrentView('ops'); setSessionReady(true); } })
+       .catch(error => { if (!cancelled) setLoginError(error.message); })
+@@ -3789,3 +3790,3 @@
+         <nav className="side-nav">
+-          {(!isAdminUser || authUser.team_name) && (
++          {(!isAdminUser || userModeRequested()) && (
+             <>
+@@ -3803,3 +3804,3 @@
+           )}
+-          {isAdminUser && (
++          {isAdminUser && !userModeRequested() && (
+             <>
+@@ -3824,3 +3825,3 @@
+           {SHOW_PLATFORM_RETURN && (<a className="meet-platform-return-link" href="https://axforwork.wia.co.kr/"><ArrowLeft size={15} aria-hidden="true" />AX for Works로 돌아가기</a>)}
+-        </header>
++        {isAdminUser && <ModeSwitch admin={!userModeRequested()}/>}</header>
+         <section className="content">

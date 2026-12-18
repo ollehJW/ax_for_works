@@ -140,6 +140,14 @@ CREATE TABLE IF NOT EXISTS wiaresearch.paper_report (
     CHECK ((status='ready') = (html IS NOT NULL))
 );
 
+ALTER TABLE wiaresearch.paper_report ADD COLUMN IF NOT EXISTS generated_by text;
+CREATE TABLE IF NOT EXISTS wiaresearch.report_reuse (
+    event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id text NOT NULL,
+    paper_id text NOT NULL REFERENCES wiaresearch.papers,
+    event_time timestamp NOT NULL DEFAULT (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul')
+);
+
 CREATE TABLE IF NOT EXISTS wiaresearch.paper_report_history (
     user_id text NOT NULL,
     paper_id text NOT NULL REFERENCES wiaresearch.papers(paper_id),

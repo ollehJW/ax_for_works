@@ -14,3 +14,7 @@
 .permission-page :is(th,td) {text-align:left;padding:10px;border-bottom:1px solid #e2e9f0}
 .permission-page th {background:#f4f7fb}
 .permission-pages {margin-top:12px;text-align:center}
+.permission-page dialog {width:min(720px,90vw);max-height:75vh;box-sizing:border-box;padding:24px;border:1px solid #dce5ee;border-radius:16px;color:inherit}
+.permission-page dialog::backdrop {background:#152a4480}
+.permission-dialog-title {display:flex;justify-content:space-between;align-items:center}
+.permission-page>section>button {float:right}

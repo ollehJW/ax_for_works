@@ -117,7 +117,7 @@ def generate(db, paper, get_pdf, user_id):
                                     capture_output=True,timeout=75,check=True)
             source = json.loads(output.stdout)
         html = render(asyncio.run(summarize(source,paper,db,user_id)),source,paper)
-        db.execute("UPDATE wiaresearch.paper_report SET html=%s,status='ready',created_at=now() WHERE paper_id=%s",(html,pid))
+        db.execute("UPDATE wiaresearch.paper_report SET html=%s,status='ready',created_at=now(),generated_by=%s WHERE paper_id=%s",(html,user_id,pid))
     except Exception as exc:
         logging.error("Paper report failed for %s (%s)",pid,type(exc).__name__)
         db.execute("UPDATE wiaresearch.paper_report SET status='failed' WHERE paper_id=%s",(pid,))

@@ -26,6 +26,7 @@
         <div class="workspace-label">서비스 운영</div>
         <nav class="research-menu" aria-label="관리자 운영 메뉴">
           <a href="#admin/activity">운영 현황</a>
+          <a href="#admin/events">사용자 활동 이력</a>
           <a href="#admin/collection">수집 현황</a>
           <a href="#admin/tokens">LLM 사용량</a>
         </nav>
@@ -41,13 +42,13 @@
       </div>
     </aside>
     <div class="workspace-body">
-      <header class="workspace-header"><nav aria-label="현재 위치"><a href="/">AX for Works</a><span>›</span>WiaResearch<span>›</span><strong id="menu-crumb" aria-current="page">오늘의 화제 논문</strong></nav></header>
+      <header class="workspace-header"><nav aria-label="현재 위치"><a href="/">AX for Works</a><span>›</span>WiaResearch<span>›</span><strong id="menu-crumb" aria-current="page">오늘의 화제 논문</strong></nav><div id="workspace-switch" class="ax-service-mode" role="group" aria-label="화면 전환" hidden><a href="#daily">사용자</a><a href="#admin/activity">관리자</a></div></header>
     <main id="ops-page" hidden>
       <div class="heading"><h1 id="ops-title">운영 현황</h1></div>
       <div class="ops-toolbar"><label>조회 기간 · 한국시간
         <select id="ops-days"><option value="7">최근 7일</option><option value="30">최근 30일</option><option value="90">최근 90일</option></select>
-      </label><button id="ops-refresh" type="button">새로고침</button></div>
-      <p id="ops-note"></p><p id="ops-status" role="status"></p><div id="ops-result"></div>
+      </label><label id="ops-filter" hidden>활동 유형<select id="ops-kind"><option value="all">전체 활동</option><option value="report">리포트 생성</option><option value="reuse">기존 리포트 요청</option><option value="download">논문 PDF 다운로드</option><option value="view">논문 조회</option><option value="search">논문 검색</option></select></label><button id="ops-refresh" type="button">새로고침</button></div>
+      <p id="ops-note"></p><p id="ops-status" role="status"></p><div id="ops-result"></div><div id="ops-pager" class="ops-toolbar" hidden><button id="ops-prev">이전</button><span id="ops-page-number"></span><button id="ops-next">다음</button></div>
     </main>
     <main id="daily-page">
       <section class="heading">

@@ -150,7 +150,8 @@ function showWorkspacePage() {
   el('admin-page').hidden = !adminView;
   el('admin-menu').hidden = !adminView;
   el('user-menu').hidden = !!adminView;
-  el('workspace-switch').hidden = !isAdmin || !!adminView;
+  el('workspace-switch').hidden = !isAdmin;
+  [...el('workspace-switch').children].forEach((link, index) => link.setAttribute('aria-current', String(index === Number(Boolean(adminView)))));
   const templates = /^#templates(?:\/|$)/.test(location.hash);
   templateLibrary.navigate(location.hash);
   const marketDetail = /^#marketplace\/\d+$/.test(location.hash);

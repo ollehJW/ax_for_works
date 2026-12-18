@@ -472,6 +472,11 @@ let dailyLoaded = false;
 async function navigate() {
   const section = location.hash.startsWith("#admin/") ? location.hash.slice(7) : (!location.hash && isAdmin ? "activity" : "");
   const opsTitle = isAdmin && adminTitle(section);
+  $("workspace-switch").hidden = !isAdmin;
+  [...$("workspace-switch").children].forEach((link, index) => link.setAttribute("aria-current", String(index === Number(Boolean(opsTitle)))));
+  $("ops-menu").hidden = !opsTitle;
+  document.querySelector('nav[aria-label="주요 메뉴"]').hidden = Boolean(opsTitle);
+  document.querySelector('.sidebar > .workspace-label').hidden = Boolean(opsTitle);
   $("ops-page").hidden = !opsTitle;
   const match = /^#subjects(?:\/([a-z0-9-]+))?$/.exec(location.hash);
   const searching = location.hash === "#search";

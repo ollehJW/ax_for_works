@@ -1,0 +1,30 @@
+--- a/frontend/src/main.jsx
++++ b/frontend/src/main.jsx
+@@ -1 +1,2 @@
++import {userModeRequested} from './ModeSwitch.jsx';
+ import { serviceUrl } from './serviceUrl.js';
+@@ -24,3 +25,3 @@
+   }, []);
+-  return <AuthGate>{(user, onLogout) => !inApp ? <Introduction /> : user.is_admin
++  return <AuthGate>{(user, onLogout) => !inApp ? <Introduction /> : user.is_admin && !userModeRequested()
+     ? <AdminWorkspace key={user.user_id} user={user} onLogout={onLogout} />
+--- a/frontend/src/App.jsx
++++ b/frontend/src/App.jsx
+@@ -1 +1,2 @@
++import ModeSwitch from './ModeSwitch.jsx';
+ import AXAccount from './AXAccount';
+@@ -325,3 +326,3 @@
+     <div className="main-shell">
+-      <div className="topbar"><div className="breadcrumb"><PlatformHomeLink/> <span aria-hidden="true">&gt;</span> WiaCoding <span aria-hidden="true">&gt;</span>{view === 'definition' && <><button className="text-button crumb-link" disabled={busy} onClick={confirmed || personalWorkspace ? goPersonal : goHome}>{confirmed || personalWorkspace ? '나만의 프롬프트' : '진행 중인 프롬프트'}</button><span aria-hidden="true">&gt;</span></>}<strong>{view === 'shared' ? '모두의 프롬프트' : view === 'personal' ? '나만의 프롬프트' : view === 'home' ? '개발 프롬프트 만들기' : steps[stage - 1][0]}</strong></div><PlatformReturnLink/></div>
++      <div className="topbar"><div className="breadcrumb"><PlatformHomeLink/> <span aria-hidden="true">&gt;</span> WiaCoding <span aria-hidden="true">&gt;</span>{view === 'definition' && <><button className="text-button crumb-link" disabled={busy} onClick={confirmed || personalWorkspace ? goPersonal : goHome}>{confirmed || personalWorkspace ? '나만의 프롬프트' : '진행 중인 프롬프트'}</button><span aria-hidden="true">&gt;</span></>}<strong>{view === 'shared' ? '모두의 프롬프트' : view === 'personal' ? '나만의 프롬프트' : view === 'home' ? '개발 프롬프트 만들기' : steps[stage - 1][0]}</strong></div>{user.is_admin && <ModeSwitch admin={false}/>}<PlatformReturnLink/></div>
+       <main id="main-content">
+--- a/frontend/src/AdminWorkspace.jsx
++++ b/frontend/src/AdminWorkspace.jsx
+@@ -1 +1,2 @@
++import ModeSwitch from './ModeSwitch.jsx';
+ import AXAccount from './AXAccount';
+@@ -16,3 +17,3 @@
+       <AXAccount name={user.full_name} team={user.team_name} admin={true} onLogout={onLogout}/></aside>
+-    <div className="main-shell"><header className="topbar"><div className="breadcrumb"><PlatformHomeLink/> <span aria-hidden="true">&gt;</span> WiaCoding <span aria-hidden="true">&gt;</span><strong>{menus.find(item=>item[0]===view)[1]}</strong></div><div className="platform-topbar-actions"><span className="admin-badge">관리자</span><PlatformReturnLink/></div></header>
++    <div className="main-shell"><header className="topbar"><div className="breadcrumb"><PlatformHomeLink/> <span aria-hidden="true">&gt;</span> WiaCoding <span aria-hidden="true">&gt;</span><strong>{menus.find(item=>item[0]===view)[1]}</strong></div><div className="platform-topbar-actions"><span className="admin-badge">관리자</span><PlatformReturnLink/></div><ModeSwitch admin/></header>
+       {<AdminDashboard key={view} mode={view} />}

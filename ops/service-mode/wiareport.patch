@@ -1,0 +1,15 @@
+--- a/frontend/src/main.jsx
++++ b/frontend/src/main.jsx
+@@ -1 +1,2 @@
++import ModeSwitch, {userModeRequested} from './ModeSwitch.jsx';
+ import { SHOW_PLATFORM_RETURN } from './platformNavigation';
+@@ -429,2 +430,3 @@
+   const selectedTeamProject = teamProjects.find((project) => project.project_id === selectedProjectId) || null;
+-  const isAdminAccount = currentTeam?.account_role === 'admin';
++  const canAdmin = currentTeam?.account_role === 'admin';
++  const isAdminAccount = canAdmin && !userModeRequested();
+@@ -1094,3 +1096,3 @@
+           {SHOW_PLATFORM_RETURN && (<a className="report-platform-return" href={PLATFORM_ORIGIN + '/'}><ArrowLeft size={15}/>AX for Works로 돌아가기</a>)}
+-        </header>
++        {canAdmin && <ModeSwitch admin={isAdminAccount}/>}</header>
+       <section className="workspace">

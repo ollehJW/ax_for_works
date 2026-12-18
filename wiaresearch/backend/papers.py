@@ -185,6 +185,8 @@ class Handler(BaseHTTPRequestHandler):
             status = paper_reports.request_report(pid, start, pdf_link, user_id)
             if start and status in ("generating", "ready"):
                 with store.database() as db:
+                    if status == "ready":
+                        db.execute("INSERT INTO wiaresearch.report_reuse(user_id,paper_id) VALUES (%s,%s)", (user_id,pid))
                     db.execute("""INSERT INTO wiaresearch.paper_report_history (user_id,paper_id)
                         VALUES (%s,%s) ON CONFLICT (user_id,paper_id)
                         DO UPDATE SET requested_at=GREATEST(paper_report_history.requested_at,excluded.requested_at)""",
@@ -267,10 +269,11 @@ class Handler(BaseHTTPRequestHandler):
             return
         path = urlsplit(self.path).path
         if path.startswith("/api/admin/"):
-            days = dict(parse_qsl(urlsplit(self.path).query)).get("days", "7")
+            params = dict(parse_qsl(urlsplit(self.path).query))
+            days = params.get("days", "7")
             try:
                 with store.database() as db:
-                    rows = admin_stats.read(db, user_id, path.removeprefix("/api/admin/"), days)
+                    rows = admin_stats.read(db, user_id, path.removeprefix("/api/admin/"), days, params.get("kind","all"), params.get("page","1"))
             except PermissionError:
                 return self.send_error(403)
             except ValueError:

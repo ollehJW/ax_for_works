@@ -1,0 +1,25 @@
+--- a/frontend/src/main.jsx
++++ b/frontend/src/main.jsx
+@@ -1 +1,2 @@
++import ModeSwitch, {userModeRequested} from './ModeSwitch.jsx';
+ import Introduction from './Introduction';
+@@ -99,3 +100,3 @@
+     </aside>
+-    <div className="main-shell"><header className="topbar"><div><a href="/">AX for Works</a><ChevronRight size={13}/><span>WiaVoice</span><ChevronRight size={13}/><strong>{page==='marketplace'?'Market Place':page==='library'?'My Voice':'Voice 생성'}</strong></div><a className="return-link" href="/"><ArrowLeft size={14}/>AX for Works로 돌아가기</a></header>
++    <div className="main-shell"><header className="topbar"><div><a href="/">AX for Works</a><ChevronRight size={13}/><span>WiaVoice</span><ChevronRight size={13}/><strong>{page==='marketplace'?'Market Place':page==='library'?'My Voice':'Voice 생성'}</strong></div><a className="return-link" href="/"><ArrowLeft size={14}/>AX for Works로 돌아가기</a>{user.is_admin && <ModeSwitch admin={false}/>}</header>
+       <main><div className="page-heading"><div><div className="eyebrow">AI VOICE STUDIO</div><h1>{page==='marketplace'?'Market Place':page==='library'?'My Voice':'Voice 생성'}</h1><p>{page==='marketplace'?'목소리를 발견하고, 나누고, 새로운 이야기에 담아 보세요.':page==='library'?'마음에 드는 목소리를 저장하고, 언제든 다시 꺼내 들어 보세요.':'문장을 입력하고, 목소리와 감정을 골라 나만의 음성을 만들어 보세요.'}</p></div><div className="heading-note"><Headphones size={24}/><div>하나의 문장, 다양한 목소리<small>한국어 · English</small></div></div></div>
+@@ -174,3 +175,3 @@
+   if(error)return <div className="loading" role="alert">{error}<button className="button" onClick={()=>window.location.reload()}>다시 연결</button></div>;
+-  return user?(user.is_admin?<AdminWorkspace key={user.user_id} user={user} request={request}/>:<App key={user.user_id} user={user}/>):<div className="loading"><LoaderCircle className="spin"/>로그인을 확인하고 있습니다.</div>;
++  return user?(user.is_admin && !userModeRequested() ?<AdminWorkspace key={user.user_id} user={user} request={request}/>:<App key={user.user_id} user={user}/>):<div className="loading"><LoaderCircle className="spin"/>로그인을 확인하고 있습니다.</div>;
+ }
+--- a/frontend/src/AdminWorkspace.jsx
++++ b/frontend/src/AdminWorkspace.jsx
+@@ -1 +1,2 @@
++import ModeSwitch from './ModeSwitch.jsx';
+ import React,{useEffect,useRef,useState} from 'react';
+@@ -92,3 +93,3 @@
+  const menus=[['operations',Activity],['voices',AudioLines],['marketplace',Store]];
+- return <div className="app-shell va-workspace"><aside className="sidebar"><a className="brand" href="#admin-operations"><AudioLines size={35}/><div>WiaVoice<small>ADMIN WORKSPACE</small></div></a><div className="workspace-label">ADMINISTRATION</div><nav aria-label="관리자 메뉴">{menus.map(([key,Icon])=><button key={key} className={view===key?'active':''} aria-current={view===key?'page':undefined} onClick={()=>{document.querySelectorAll('audio').forEach(a=>a.pause());window.location.hash='admin-'+key;setView(key);}}><Icon size={18}/>{titleFor(key)}<ChevronRight size={16}/></button>)}</nav><AXAccount name={user.full_name} team={user.team_name} admin onLogout={logout} disabled={loggingOut}/>{error&&<p className="account-error" role="alert">{error}</p>}</aside><div className="main-shell"><header className="topbar"><div><a href="/">AX for Works</a><ChevronRight size={13}/><span>WiaVoice</span><ChevronRight size={13}/><strong>{titleFor(view)}</strong></div><div className="va-topbar-actions"><span className="va-admin-badge"><ShieldCheck size={13}/>관리자</span><a className="return-link" href="/"><ArrowLeft size={14}/>AX for Works로 돌아가기</a></div></header><Dashboard key={view} view={view} request={request}/></div></div>;
++ return <div className="app-shell va-workspace"><aside className="sidebar"><a className="brand" href="#admin-operations"><AudioLines size={35}/><div>WiaVoice<small>ADMIN WORKSPACE</small></div></a><div className="workspace-label">ADMINISTRATION</div><nav aria-label="관리자 메뉴">{menus.map(([key,Icon])=><button key={key} className={view===key?'active':''} aria-current={view===key?'page':undefined} onClick={()=>{document.querySelectorAll('audio').forEach(a=>a.pause());window.location.hash='admin-'+key;setView(key);}}><Icon size={18}/>{titleFor(key)}<ChevronRight size={16}/></button>)}</nav><AXAccount name={user.full_name} team={user.team_name} admin onLogout={logout} disabled={loggingOut}/>{error&&<p className="account-error" role="alert">{error}</p>}</aside><div className="main-shell"><header className="topbar"><div><a href="/">AX for Works</a><ChevronRight size={13}/><span>WiaVoice</span><ChevronRight size={13}/><strong>{titleFor(view)}</strong></div><div className="va-topbar-actions"><span className="va-admin-badge"><ShieldCheck size={13}/>관리자</span><a className="return-link" href="/"><ArrowLeft size={14}/>AX for Works로 돌아가기</a></div><ModeSwitch admin/></header><Dashboard key={view} view={view} request={request}/></div></div>;
+ }
