@@ -34,16 +34,20 @@ for (const drawing of ["ball-joint","tripod","differential","disconnect","hub","
 async function serveCachedMedia(req, res, asset) {
   if (!/^[a-f0-9]{64}\.(png|jpg|gif|webp|avif|mp4|webm|mov)$/.test(asset.file)) return false;
   const directory = process.env.WIARESEARCH_MEDIA_DIR || "/data/wiaresearch/media";
+  return serveMediaFile(req, res, join(directory, asset.file), asset.type, asset.size);
+}
+
+async function serveMediaFile(req, res, path, type, expectedSize) {
   let file;
   try {
-    file = await open(join(directory, asset.file), "r");
+    file = await open(path, "r");
   } catch (error) {
     if (error.code === "ENOENT") return false;
     throw error;
   }
   try {
     const {size} = await file.stat();
-    if (!size || size !== asset.size) return false;
+    if (!size || (expectedSize !== undefined && size !== expectedSize)) return false;
     let start = 0, end = size - 1;
     const range = req.headers.range;
     // Multi-range requests can receive the full representation.
@@ -58,7 +62,7 @@ async function serveCachedMedia(req, res, asset) {
       res.setHeader("Content-Range", `bytes ${start}-${end}/${size}`);
     }
     res.writeHead(res.hasHeader("Content-Range") ? 206 : 200, {
-      "Content-Type": asset.type, "Content-Length": end - start + 1,
+      "Content-Type": type, "Content-Length": end - start + 1,
       "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=3600",
     });
     if (req.method === "HEAD") res.end();
@@ -153,6 +157,11 @@ createServer(async (req, res) => {
       return res.writeHead(403).end();
     if (!event && !save && !startReport && req.method !== "GET" && req.method !== "HEAD")
       return res.writeHead(405).end();
+    if (path === "/media/WiaResearch_intro.mp4") {
+      const source = new URL("../guides/WiaResearch_intro.mp4", import.meta.url);
+      if (!await serveMediaFile(req, res, source, "video/mp4")) res.writeHead(404).end();
+      return;
+    }
     const patentDownload = /^\/api\/patent-pdf\/(\d{1,18})$/.exec(path);
     if (patentDownload) return await downloadPatent(req,res,patentDownload[1]);
     if (/^\/api\/daily-media\/[\w.%/-]{1,90}\/(media|thumbnail)$/.test(path))

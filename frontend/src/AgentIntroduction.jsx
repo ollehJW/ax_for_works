@@ -5,6 +5,7 @@ import './agent-introduction.css';
 // Add a service here to enable its introduction tab. Tab labels/order follow /api/agents.
 const introductions = {
   wiaresearch: {
+    film: '/wiaresearch/media/WiaResearch_intro.mp4',
     eyebrow: 'RESEARCH INTELLIGENCE', title: '논문과 특허로 읽는\n기술의 흐름,',
     description: '관심 분야의 논문과 벤치마크를 살펴보고,\n한국과 미국의 특허 공개 동향을 확인하세요.',
     caption: '논문을 보관하고 한글 요약 리포트로 다시 읽어보세요.',

@@ -48,8 +48,8 @@ body { margin:0; word-break:keep-all; }
 .intro-page svg { width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
 .intro-guide-icon svg { width:35px; height:35px; }
 .intro-media .intro-eyebrow { margin-bottom:13px; }
-.film-cover { display:grid; align-content:center; justify-items:center; gap:18px; aspect-ratio:16/9; padding:32px; background:linear-gradient(120deg,#102957,#214e78); border-radius:15px; color:#dceaf5; font-size:14px; }
-.film-cover img { width:min(65%,270px); }
+.intro-media { min-width:0; }
+.intro-media video { display:block; width:100%; aspect-ratio:16/9; background:#102957; border-radius:15px; }
 @media (max-width:800px) {
   .intro-header,.intro-main,.intro-footer { padding-inline:20px; }
   .intro-hero,.intro-steps,.intro-benefits { grid-template-columns:1fr; gap:18px; }
