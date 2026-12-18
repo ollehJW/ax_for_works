@@ -41,7 +41,12 @@ export default function Permissions() {
   }
   return <section className="permission-page"><h1>Permissions</h1><p>플랫폼 관리자 권한을 관리합니다.</p>
     <p role="status">{message}</p>
-    <section><button type="button" onClick={()=>{setResults(null);setSearch(null);setQ('');setMessage('');dialog.current.showModal()}}>임직원 검색 · 관리자 추가</button><h2>관리자 목록 {admins && <small>{admins.length}명</small>}</h2>{admins && table(admins,false)}</section>
+    <section><div className="permission-list-heading">
+      <h2>관리자 목록 {admins && <small>{admins.length}명</small>}</h2>
+      <button className="permission-add" type="button" aria-haspopup="dialog" onClick={()=>{setResults(null);setSearch(null);setQ('');setMessage('');dialog.current.showModal()}}>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>추가
+      </button>
+    </div>{admins && table(admins,false)}</section>
     <dialog ref={dialog} aria-labelledby="permission-search-title"><div className="permission-dialog-title"><h2 id="permission-search-title">임직원 검색</h2><button type="button" onClick={()=>dialog.current.close()}>닫기</button></div><p role="status">{message}</p><form onSubmit={e=>{e.preventDefault();if(q.trim()){setMessage('');setSearch({field,q:q.trim(),page:1})}}}>
       <select aria-label="검색 기준" value={field} onChange={e=>setField(e.target.value)}>{Object.entries({all:'전체',team:'팀명',employee_id:'사번',full_name:'이름'}).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select>
       <input type="search" aria-label="임직원 검색어" placeholder="팀명, 사번 또는 이름" maxLength={100} value={q} onChange={e=>setQ(e.target.value)}/><button disabled={!q.trim()}>검색</button></form>

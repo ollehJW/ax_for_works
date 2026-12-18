@@ -431,13 +431,34 @@ button:focus-visible {
 #paper-report{background:#edf5fc;border-color:#b5cde3;color:#224f75;cursor:pointer}
 #paper-report:hover{background:#deedf9}
 
-#ops-menu { margin-top:22px; padding-top:16px; border-top:1px solid #ffffff33; }
-#ops-menu .workspace-label { padding-bottom:7px; }
-#ops-menu .research-menu { gap:2px; }
-#ops-menu .research-menu a { min-height:36px; padding-block:7px; }
-.ops-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
-.ops-toolbar label { display:flex; align-items:center; gap:12px; }
-.ops-toolbar select,.ops-toolbar button { background:white; padding:8px 12px; border-radius:7px; border:1px solid #cbd6e2; color:#294561; font:inherit; }
+#ops-menu .workspace-label {padding-bottom:12px}
+#ops-menu .research-menu {display:grid;gap:7px}
+#ops-menu .research-menu a {min-height:46px;gap:11px;padding:13px;border-radius:7px;color:#edf3ff;font-size:14px}
+#ops-menu .research-menu svg {width:17px;height:17px;flex:none}
+#ops-menu .research-menu a:hover {background:#ffffff14}
+#ops-menu .research-menu a[aria-current=page] {background:#ffffff2b;color:white;font-weight:600}
+#ops-page .heading {padding-bottom:20px}
+.ops-toolbar {display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+#ops-page > .ops-toolbar:not(#ops-pager) {padding:18px 22px;background:white;border:1px solid #dce4ee;border-radius:14px}
+.ops-toolbar label {display:flex;flex-direction:column;gap:6px;color:#52667f;font-size:13px;font-weight:600}
+.ops-select {position:relative}
+.ops-select::after {content:"";position:absolute;right:15px;top:43%;width:6px;height:6px;border:solid #57708c;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);pointer-events:none}
+.ops-select select {appearance:none;min-width:155px;width:100%;height:42px;padding:0 38px 0 13px;color:#273e59;background:#fff;border:1px solid #cbd7e5;border-radius:8px;font:600 14px var(--research-font);cursor:pointer}
+.ops-select select:hover {border-color:#849dbb}
+@supports (appearance:base-select) {
+  .ops-select select,.ops-select select::picker(select) {appearance:base-select}
+  .ops-select select {align-items:center}
+  .ops-select select::picker-icon {display:none}
+  .ops-select select::picker(select) {margin-top:4px;padding:4px;border:1px solid #ced9e6;border-radius:9px;background:white;box-shadow:0 8px 22px #19375221}
+  .ops-select option {padding:9px 10px;border-radius:5px;color:#344d68;font:500 14px var(--research-font)}
+  .ops-select option:checked,.ops-select option:hover {background:#ebf2fb;color:#214f85}
+}
+#ops-page button {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:8px 14px;border:1px solid #cbd7e5;border-radius:8px;background:white;color:#355371;font:600 14px var(--research-font);cursor:pointer}
+#ops-page button svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#ops-page button:hover:enabled {background:#edf3fa;border-color:#97aec8}
+#ops-page button:disabled {opacity:.45;cursor:default}
+#ops-page :is(select,button):focus-visible {outline:3px solid #99bce7;outline-offset:2px}
+#ops-page-number {align-self:center;font-size:14px;color:#4b627c;font-variant-numeric:tabular-nums}
 #ops-note,#ops-status { color:#506680; font-size:14px; }
 #ops-result { overflow:auto; }
 #ops-result table { width:100%; border-collapse:collapse; font-size:14px; background:white; }
