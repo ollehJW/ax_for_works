@@ -22,6 +22,14 @@
         <a href="#patents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M7 15l4-5 4 2 5-7"/></svg>특허 동향 센싱</a>
         <a href="#storage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17l-7-4-7 4z"/></svg>보관함</a>
       </nav>
+      <div id="ops-menu" hidden>
+        <div class="workspace-label">서비스 운영</div>
+        <nav class="research-menu" aria-label="관리자 운영 메뉴">
+          <a href="#admin/activity">운영 현황</a>
+          <a href="#admin/collection">수집 현황</a>
+          <a href="#admin/tokens">LLM 사용량</a>
+        </nav>
+      </div>
       <div class="ax-account">
         <div class="ax-account__identity">
           <span class="ax-account__avatar" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></span>
@@ -34,6 +42,13 @@
     </aside>
     <div class="workspace-body">
       <header class="workspace-header"><nav aria-label="현재 위치"><a href="/">AX for Works</a><span>›</span>WiaResearch<span>›</span><strong id="menu-crumb" aria-current="page">오늘의 화제 논문</strong></nav></header>
+    <main id="ops-page" hidden>
+      <div class="heading"><h1 id="ops-title">운영 현황</h1></div>
+      <div class="ops-toolbar"><label>조회 기간 · 한국시간
+        <select id="ops-days"><option value="7">최근 7일</option><option value="30">최근 30일</option><option value="90">최근 90일</option></select>
+      </label><button id="ops-refresh" type="button">새로고침</button></div>
+      <p id="ops-note"></p><p id="ops-status" role="status"></p><div id="ops-result"></div>
+    </main>
     <main id="daily-page">
       <section class="heading">
         <div class="heading-title">

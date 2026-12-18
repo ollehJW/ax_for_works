@@ -443,6 +443,8 @@ async function loadAccount() {
     if (user.must_change_password) return login();
     $("account-name").textContent = user.full_name;
     $("account-team").textContent = user.team_name || "소속 팀 미지정";
+    isAdmin = user.is_admin === true;
+    $("ops-menu").hidden = !isAdmin;
     await navigate();
   } catch {
     status.textContent = "플랫폼 계정을 확인하지 못했습니다.";
@@ -464,8 +466,13 @@ $("logout").onclick = async () => {
 import { initPaperSearch } from "./arxiv-search.js";
 import { displaySubjects, libraryPaperRow } from "./subjects.js";
 import { showPatentTrends } from "./patents.js";
+import { adminTitle, showAdmin } from "./admin.js";
+let isAdmin = false;
 let dailyLoaded = false;
 async function navigate() {
+  const section = location.hash.startsWith("#admin/") ? location.hash.slice(7) : (!location.hash && isAdmin ? "activity" : "");
+  const opsTitle = isAdmin && adminTitle(section);
+  $("ops-page").hidden = !opsTitle;
   const match = /^#subjects(?:\/([a-z0-9-]+))?$/.exec(location.hash);
   const searching = location.hash === "#search";
   const patents = location.hash === "#patents";
@@ -473,16 +480,17 @@ async function navigate() {
   const storage = location.hash === "#storage";
   $("storage-page").hidden = !storage;
   $("paper-search-page").hidden = !searching;
-  $("daily-page").hidden = Boolean(match) || searching || storage || patents;
+  $("daily-page").hidden = Boolean(opsTitle) || Boolean(match) || searching || storage || patents;
   $("subjects-page").hidden = !match;
-  const title = patents ? "특허 동향 센싱" : storage ? "보관함" : searching ? "논문 검색" : match ? "분야별 연구 동향" : "오늘의 화제 논문";
+  const title = opsTitle || (patents ? "특허 동향 센싱" : storage ? "보관함" : searching ? "논문 검색" : match ? "분야별 연구 동향" : "오늘의 화제 논문");
   $("menu-crumb").textContent = title;
   document.title = title + " · WiaResearch";
   for (const item of document.querySelectorAll(".research-menu a")) {
     if (item.textContent === title) item.setAttribute("aria-current", "page");
     else item.removeAttribute("aria-current");
   }
-  if (storage) {
+  if (opsTitle) await showAdmin(section);
+  else if (storage) {
     storagePage = 1;
     reportPage = 1;
     await loadStorage();

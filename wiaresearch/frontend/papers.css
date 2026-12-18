@@ -430,3 +430,16 @@ button:focus-visible {
 .paper-actions [hidden]{display:none}
 #paper-report{background:#edf5fc;border-color:#b5cde3;color:#224f75;cursor:pointer}
 #paper-report:hover{background:#deedf9}
+
+#ops-menu { margin-top:22px; padding-top:16px; border-top:1px solid #ffffff33; }
+#ops-menu .workspace-label { padding-bottom:7px; }
+#ops-menu .research-menu { gap:2px; }
+#ops-menu .research-menu a { min-height:36px; padding-block:7px; }
+.ops-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+.ops-toolbar label { display:flex; align-items:center; gap:12px; }
+.ops-toolbar select,.ops-toolbar button { background:white; padding:8px 12px; border-radius:7px; border:1px solid #cbd6e2; color:#294561; font:inherit; }
+#ops-note,#ops-status { color:#506680; font-size:14px; }
+#ops-result { overflow:auto; }
+#ops-result table { width:100%; border-collapse:collapse; font-size:14px; background:white; }
+#ops-result :is(td,th) { text-align:left; padding:12px 16px; border-bottom:1px solid #dae4ed; }
+#ops-result th { background:#eaf1f7; color:#36536c; }

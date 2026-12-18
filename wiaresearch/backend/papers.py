@@ -13,6 +13,7 @@ import subjects
 from us_drawing_sheets import render_sheet
 import patent_trends
 import thumbnails
+import admin_stats
 import arxiv_search
 import daily_media
 import paper_reports
@@ -265,6 +266,22 @@ class Handler(BaseHTTPRequestHandler):
         if user_id is None:
             return
         path = urlsplit(self.path).path
+        if path.startswith("/api/admin/"):
+            days = dict(parse_qsl(urlsplit(self.path).query)).get("days", "7")
+            try:
+                with store.database() as db:
+                    rows = admin_stats.read(db, user_id, path.removeprefix("/api/admin/"), days)
+            except PermissionError:
+                return self.send_error(403)
+            except ValueError:
+                return self.send_error(400)
+            body = json.dumps(rows, default=str).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "private, no-store")
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if path.startswith("/api/report/"):
             return self.report(path, user_id)
         if path == "/api/storage":
