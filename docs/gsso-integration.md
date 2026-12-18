@@ -28,6 +28,10 @@ npm ci --ignore-scripts
 AX_GSSO_CONFIG=../gsso/agentconfig.xml npm run build
 ```
 
+운영에서는 `frontend/.env.production.local`에 `AX_GSSO_CONFIG=../gsso/agentconfig.xml`을 지정하여 일반 `npm run build`에서도 설정을 유지한다. 이 로컬 환경 파일은 Git에 넣지 않는다. 명령행 환경변수가 우선하며, 지정한 XML 파일이 없으면 빌드가 실패한다. 개발 환경에는 이 설정을 복사하지 않는다.
+
+2026-12-18 재빌드에서 일회성 환경변수가 누락되어 SSO 테스트 설정이 사라진 것을 확인하여, 위 운영 전용 환경 파일을 읽도록 보완했다.
+
 공급사 가이드대로 브라우저용 XML을 JS 번들에 포함하므로 브라우저에서 읽을 수 있다. 반드시 React용 XML만 사용하며, 백엔드 `token.api.key` 또는 개인키를 넣어서는 안 된다. 원본 XML은 수정하지 않는다. 빌드 결과를 Git에 넣지 않는다.
 
 브라우저에서 인증 완료 후 사용자 ID 표시, 로그아웃, 콜백 새로고침을 확인해야 한다. HTTP 200이나 빌드 성공만으로 인증 성공을 판단하지 않는다. 테스트는 기존 AX 세션을 발급하거나 회수하지 않는다.
