@@ -9,6 +9,7 @@ const assets = new Map([
   ["/agent", ["index.html", "text/html"]],
   ["/introduction.css", ["introduction.css", "text/css"]],
   ["/introduction.js", ["introduction.js", "text/javascript"]],
+  ["/wiaresearch-guide.pdf", ["wiaresearch-guide.pdf", "application/pdf"]],
   ["/favicon.svg", ["favicon.svg", "image/svg+xml"]],
   ["/wiaresearch-logo.png", ["wiaresearch-logo.png", "image/png"]],
   ["/patents.css", ["patents.css", "text/css"]],
