@@ -1,0 +1,66 @@
+[
+  {
+    "service": "WiaMeet",
+    "file": "WiaMeet.gif",
+    "width": 800,
+    "height": 450,
+    "seconds": 8.0,
+    "bytes": 284241
+  },
+  {
+    "service": "WiaReport",
+    "file": "WiaReport.gif",
+    "width": 800,
+    "height": 450,
+    "seconds": 8.0,
+    "bytes": 120903
+  },
+  {
+    "service": "WiaNews",
+    "file": "WiaNews.gif",
+    "width": 800,
+    "height": 450,
+    "seconds": 8.0,
+    "bytes": 106910
+  },
+  {
+    "service": "WiaCoding",
+    "file": "WiaCoding.gif",
+    "width": 800,
+    "height": 450,
+    "seconds": 8.0,
+    "bytes": 146972
+  },
+  {
+    "service": "WiaVoice",
+    "file": "WiaVoice.gif",
+    "width": 800,
+    "height": 450,
+    "seconds": 8.0,
+    "bytes": 266435
+  },
+  {
+    "service": "WiaAssist",
+    "file": "WiaAssist.gif",
+    "width": 800,
+    "height": 450,
+    "seconds": 8.0,
+    "bytes": 144315
+  },
+  {
+    "service": "WiaResearch",
+    "file": "WiaResearch.gif",
+    "width": 800,
+    "height": 450,
+    "seconds": 8.0,
+    "bytes": 179079
+  },
+  {
+    "service": "Confluence Studio",
+    "file": "Confluence_Studio.gif",
+    "width": 800,
+    "height": 450,
+    "seconds": 8.0,
+    "bytes": 127409
+  }
+]
