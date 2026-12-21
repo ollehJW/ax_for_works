@@ -1,0 +1,320 @@
+[
+  {
+    "service_name": "WiaMeet",
+    "asset_name": "WiaMeet — 회의 녹음 기반 회의록 작성 Agent",
+    "description": "회의 녹음을 다시 듣고 회의록을 정리하는 반복 업무를 줄여줍니다. 녹음 내용을 텍스트로 변환하고 화자를 확인한 뒤, 작성 관점에 맞춰 주요 논의와 후속 업무를 담은 회의록을 생성합니다.",
+    "business_areas": [
+      "공통"
+    ],
+    "business_functions": [
+      "문서 작성",
+      "요약",
+      "정보 추출"
+    ],
+    "input_data_types": [
+      "음성",
+      "텍스트"
+    ],
+    "tags": [
+      "회의록",
+      "회의녹음",
+      "음성인식",
+      "화자구분",
+      "회의요약",
+      "후속업무"
+    ],
+    "agent_introduction": {
+      "recommended_users": "정기 회의·프로젝트 회의의 내용을 기록하고 참석자에게 공유하는 담당자",
+      "main_features": [
+        "회의 녹음 및 회의 정보 입력",
+        "음성 텍스트 변환",
+        "화자 매칭 확인·수정",
+        "작성 관점별 회의록 생성",
+        "회의록 검토 및 Markdown 다운로드"
+      ],
+      "expected_benefits": "녹음 재청취와 회의록 초안 작성 시간을 줄이고, 회의 내용과 후속 업무를 일관된 형식으로 공유할 수 있습니다."
+    },
+    "access_url": "https://axforwork.wia.co.kr/wiameet/",
+    "notes": []
+  },
+  {
+    "service_name": "WiaReport",
+    "asset_name": "WiaReport — 과제별 주간보고 작성·관리 서비스",
+    "description": "팀원별로 흩어진 업무 실적과 계획을 과제 중심으로 정리할 수 있도록 지원합니다. 보고 주간별로 진행 실적·리스크 및 이슈·차주 계획을 작성하고, 작성 현황과 완료된 보고서를 한곳에서 관리합니다.",
+    "business_areas": [
+      "공통"
+    ],
+    "business_functions": [
+      "문서 작성"
+    ],
+    "input_data_types": [
+      "텍스트"
+    ],
+    "tags": [
+      "주간보고",
+      "업무실적",
+      "과제관리",
+      "차주계획",
+      "팀협업",
+      "보고현황"
+    ],
+    "agent_introduction": {
+      "recommended_users": "주간 업무를 보고하는 팀원과 팀의 과제별 진행 상황을 확인하는 관리자",
+      "main_features": [
+        "보고 주간 개설",
+        "참여 과제 선택",
+        "실적·이슈·차주 계획 작성",
+        "팀원별 작성 상태 확인",
+        "완료된 주간보고 라운지 열람"
+      ],
+      "expected_benefits": "보고 항목과 작성 흐름을 표준화하고, 팀원의 작성 현황과 과제별 업무 기록을 쉽게 확인할 수 있습니다."
+    },
+    "access_url": "https://axforwork.wia.co.kr/wiareport/",
+    "notes": []
+  },
+  {
+    "service_name": "WiaNews",
+    "asset_name": "WiaNews — 관심 기술 뉴스레터 제작·구독 Agent",
+    "description": "여러 웹사이트에서 관심 기술의 뉴스를 찾아 읽는 수고를 줄여줍니다. 주제에 맞는 기사를 수집·평가·요약해 뉴스레터를 만들고, 설정한 주기로 지정된 수신자에게 이메일로 전달합니다.",
+    "business_areas": [
+      "공통",
+      "R&D·설계",
+      "IT·DX"
+    ],
+    "business_functions": [
+      "정보 검색",
+      "요약",
+      "추천",
+      "업무 자동화"
+    ],
+    "input_data_types": [
+      "텍스트",
+      "웹·URL"
+    ],
+    "tags": [
+      "기술뉴스",
+      "뉴스레터",
+      "기술동향",
+      "기사요약",
+      "이메일구독",
+      "정보수집"
+    ],
+    "agent_introduction": {
+      "recommended_users": "관심 기술과 산업 동향을 정기적으로 파악하고 팀에 공유하는 연구·기획·DX 담당자",
+      "main_features": [
+        "관심 주제 및 검색 조건 설정",
+        "검색어·출처 도메인 추천",
+        "기사 수집·평가·요약",
+        "샘플 뉴스레터 확인",
+        "발행 주기·수신 멤버 설정",
+        "기존 뉴스레터 구독"
+      ],
+      "expected_benefits": "기사 탐색과 요약에 드는 시간을 줄이고, 필요한 기술 정보를 정기적으로 받아 팀과 공유할 수 있습니다."
+    },
+    "access_url": "https://axforwork.wia.co.kr/wianews/",
+    "notes": []
+  },
+  {
+    "service_name": "WiaCoding",
+    "asset_name": "WiaCoding — 업무 아이디어 기반 개발 프롬프트 작성 Agent",
+    "description": "업무 개선 아이디어를 개발 도구에 어떻게 설명해야 할지 막막한 사용자를 지원합니다. 대화와 맞춤 질문으로 문제·사용자·필요 기능을 구체화하고, 코딩 Agent에 전달할 초기 개발 프롬프트를 작성합니다.",
+    "business_areas": [
+      "공통",
+      "IT·DX"
+    ],
+    "business_functions": [
+      "문서 작성",
+      "질의응답",
+      "기타"
+    ],
+    "input_data_types": [
+      "텍스트"
+    ],
+    "tags": [
+      "바이브코딩",
+      "개발프롬프트",
+      "요구사항정의",
+      "과제정의",
+      "업무개선",
+      "개발준비"
+    ],
+    "agent_introduction": {
+      "recommended_users": "업무용 도구를 직접 만들어 보고 싶지만 요구사항 정리와 첫 개발 요청 작성에 어려움을 느끼는 임직원",
+      "main_features": [
+        "대화 기반 과제 정의",
+        "사용자 상황에 맞는 추가 질문",
+        "기능·조건 구체화",
+        "초기 개발 프롬프트 생성·수정·확정",
+        "복사 및 Markdown 다운로드",
+        "프롬프트 보관·공유"
+      ],
+      "expected_benefits": "막연한 아이디어를 구체적인 개발 요구사항으로 정리하고, 코딩 Agent에 전달할 첫 요청을 빠르게 준비할 수 있습니다."
+    },
+    "access_url": "https://axforwork.wia.co.kr/wiacoding/",
+    "notes": [
+      "업무 기능의 기타는 개발 프롬프트 작성을 의미합니다. 서비스 자체의 핵심 기능에 맞춰 코드 작성과 구분했습니다."
+    ]
+  },
+  {
+    "service_name": "WiaVoice",
+    "asset_name": "WiaVoice — 텍스트 기반 AI 음성 생성 Agent",
+    "description": "영상 내레이션이나 업무 안내 음성을 직접 녹음하는 부담을 줄여줍니다. 입력한 문장을 선택한 목소리와 말투로 변환하여 목적에 맞는 AI 음성을 생성합니다.",
+    "business_areas": [
+      "공통",
+      "영업·마케팅",
+      "경영지원"
+    ],
+    "business_functions": [
+      "기타"
+    ],
+    "input_data_types": [
+      "텍스트",
+      "음성"
+    ],
+    "tags": [
+      "음성생성",
+      "TTS",
+      "내레이션",
+      "안내음성",
+      "AI목소리",
+      "콘텐츠제작"
+    ],
+    "agent_introduction": {
+      "recommended_users": "서비스 소개 영상, 교육 콘텐츠, 업무 안내 자료에 사용할 음성이 필요한 담당자",
+      "main_features": [
+        "음성 변환용 문장 입력",
+        "음성 모델 선택",
+        "목소리·말투 선택",
+        "샘플 청취",
+        "사용자 지정 목소리 기능",
+        "음성 생성"
+      ],
+      "expected_benefits": "직접 녹음하는 시간과 부담을 줄이고, 문구가 바뀌었을 때 수정된 음성을 손쉽게 다시 제작할 수 있습니다."
+    },
+    "access_url": "https://axforwork.wia.co.kr/wiavoice/",
+    "notes": [
+      "업무 기능의 기타는 음성 생성을 의미합니다.",
+      "음성 입력은 사용자 지정 목소리 기능에 해당합니다."
+    ]
+  },
+  {
+    "service_name": "WiaAssist",
+    "asset_name": "WiaAssist — 메일·Teams 기반 개인 업무 브리핑 Agent",
+    "description": "메일과 Teams 대화에 흩어진 업무 요청과 일정을 확인하는 부담을 줄여줍니다. 연결된 업무 정보를 바탕으로 중요 내용과 확인할 일을 정리하고, 원문 출처와 함께 업무 맥락을 살펴볼 수 있도록 지원합니다.",
+    "business_areas": [
+      "공통"
+    ],
+    "business_functions": [
+      "요약",
+      "질의응답",
+      "정보 추출",
+      "분류"
+    ],
+    "input_data_types": [
+      "텍스트"
+    ],
+    "tags": [
+      "업무브리핑",
+      "메일요약",
+      "Teams",
+      "업무우선순위",
+      "할일정리",
+      "개인업무비서"
+    ],
+    "agent_introduction": {
+      "recommended_users": "여러 프로젝트의 메일과 Teams 대화를 확인하며 요청사항·일정·후속 업무를 관리하는 임직원",
+      "main_features": [
+        "메일·Teams 정보 연동",
+        "업무 관련성과 중요도 분류",
+        "요청사항·기한·일정 추출",
+        "업무 브리핑",
+        "업무 내용 질의응답",
+        "답변 근거 및 원문 출처 확인"
+      ],
+      "expected_benefits": "여러 채널을 오가며 내용을 확인하는 시간을 줄이고, 중요한 요청과 일정의 누락을 줄이는 데 도움을 받을 수 있습니다."
+    },
+    "access_url": "https://axforwork.wia.co.kr/wiaassist/",
+    "notes": []
+  },
+  {
+    "service_name": "WiaResearch",
+    "asset_name": "WiaResearch — 논문·특허 기반 기술 동향 탐색 Agent",
+    "description": "관심 분야의 연구 결과와 공개 특허를 여러 출처에서 개별적으로 찾아보는 수고를 줄여줍니다. 논문·벤치마크·특허 동향을 탐색하고, 한글 요약 리포트와 특허 도면을 통해 기술 내용을 확인할 수 있도록 지원합니다.",
+    "business_areas": [
+      "R&D·설계",
+      "IT·DX"
+    ],
+    "business_functions": [
+      "정보 검색",
+      "요약",
+      "정보 추출"
+    ],
+    "input_data_types": [
+      "텍스트",
+      "문서·PDF",
+      "웹·URL"
+    ],
+    "tags": [
+      "논문검색",
+      "특허동향",
+      "기술탐색",
+      "연구요약",
+      "벤치마크",
+      "머신비전"
+    ],
+    "agent_introduction": {
+      "recommended_users": "선행 연구와 기술 적용 가능성을 검토하거나 경쟁 기술의 공개 동향을 파악하는 연구·개발 담당자",
+      "main_features": [
+        "관심 분야 논문 탐색",
+        "화제의 논문 확인",
+        "분야별 벤치마크 조회",
+        "한글 요약 리포트 열람",
+        "논문 보관",
+        "한국·미국 공개 특허 동향 및 도면 확인"
+      ],
+      "expected_benefits": "선행 기술 조사와 연구 내용 파악에 드는 시간을 줄이고, 기술 검토에 필요한 근거 자료를 체계적으로 모을 수 있습니다."
+    },
+    "access_url": "https://axforwork.wia.co.kr/wiaresearch/",
+    "notes": []
+  },
+  {
+    "service_name": "Confluence Studio",
+    "asset_name": "Confluence Studio — 업무 자료 기반 Confluence 문서 작성·발행 Agent",
+    "description": "업무 자료를 팀이 함께 읽을 수 있는 Confluence 문서로 정리하는 반복 작업을 줄여줍니다. 첨부 자료와 작성 요청으로 초안을 만들고, 직접 편집하거나 대화로 수정한 뒤 원하는 스페이스에 발행할 수 있습니다.",
+    "business_areas": [
+      "공통"
+    ],
+    "business_functions": [
+      "문서 작성",
+      "요약",
+      "업무 자동화"
+    ],
+    "input_data_types": [
+      "텍스트",
+      "문서·PDF"
+    ],
+    "tags": [
+      "Confluence",
+      "문서작성",
+      "지식공유",
+      "초안생성",
+      "문서편집",
+      "템플릿"
+    ],
+    "agent_introduction": {
+      "recommended_users": "업무 가이드·프로젝트 문서·기술 자료를 Confluence에 작성하고 팀과 공유하는 담당자",
+      "main_features": [
+        "업무 자료 첨부",
+        "작성 방식 선택",
+        "문서 초안 생성",
+        "직접 편집 및 대화 기반 수정",
+        "스페이스·상위 페이지 선택",
+        "페이지 발행",
+        "템플릿 저장·공유"
+      ],
+      "expected_benefits": "문서 초안 작성과 게시에 드는 시간을 줄이고, 팀의 업무 지식을 일관된 형식으로 정리하고 공유할 수 있습니다."
+    },
+    "access_url": "https://axforwork.wia.co.kr/confluencestudio/",
+    "notes": []
+  }
+]
