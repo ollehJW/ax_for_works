@@ -1,0 +1,13 @@
+--- a/frontend/src/main.jsx
++++ b/frontend/src/main.jsx
+@@ -1 +1,2 @@
++import cloudTokenGuide from './Confluence Cloud API 토큰 발급 가이드.pdf';
+ import ModeSwitch, {userModeRequested} from './ModeSwitch.jsx';
+@@ -4468,2 +4469,7 @@
+                 <div className="confluence-stack">
++                  <div className="confluence-connected-actions">
++                    <a className="line-btn" href={cloudTokenGuide} download="Confluence Cloud API 토큰 발급 가이드.pdf">
++                      <Download size={16} aria-hidden="true" /> API 토큰 발급 가이드 다운로드 (PDF)
++                    </a>
++                  </div>
+                 {isLoadingConfluenceSettings && <div className="confluence-status-card neutral">Confluence 연동 상태를 확인하는 중입니다.</div>}
