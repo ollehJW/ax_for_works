@@ -1,0 +1,806 @@
+--- a/backend/confluence.py
++++ b/backend/confluence.py
+@@ -1,3 +1,5 @@
++import base64
+ import html
++import re
+ import json
+ import urllib.error
+@@ -6,5 +8,5 @@
+ from urllib.parse import parse_qs, urlparse
+ 
+-from fastapi import HTTPException
++from uuid import UUID
+ from markdown_it import MarkdownIt
+ 
+@@ -18,42 +20,72 @@
+ 
+ 
+-def parse_parent_page_url(parent_page_url: str):
+-    parsed = urlparse(parent_page_url.strip())
+-    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+-        raise ConfluencePublishError("invalid_parent_url", "Confluence 저장 페이지 URL을 확인하세요.")
+-
+-    path_parts = [part for part in parsed.path.split("/") if part]
+-    space_key = ""
+-    if "spaces" in path_parts:
+-        index = path_parts.index("spaces")
+-        if index + 1 < len(path_parts):
+-            space_key = path_parts[index + 1]
+-
+-    page_id = ""
+-    if "pages" in path_parts:
+-        index = path_parts.index("pages")
+-        if index + 1 < len(path_parts) and path_parts[index + 1].isdigit():
+-            page_id = path_parts[index + 1]
+-
+-    if not page_id:
+-        query_page_id = parse_qs(parsed.query).get("pageId", [""])[0]
+-        if query_page_id.isdigit():
+-            page_id = query_page_id
+-
+-    if not page_id:
+-        raise ConfluencePublishError("invalid_parent_url", "Confluence 페이지 ID를 URL에서 찾지 못했습니다.")
+-
+-    return f"{parsed.scheme}://{parsed.netloc}", page_id, space_key
++SITE = "https://hmgwia.atlassian.net"
+ 
+ 
+-def build_auth_headers(access_token: str):
+-    token = access_token.strip()
+-    if not token:
+-        raise ConfluencePublishError("missing_token", "Confluence Access Token이 없습니다.")
+-    return {
+-        "Accept": "application/json",
+-        "Content-Type": "application/json",
+-        "Authorization": f"Bearer {token}",
+-    }
++class NoRedirect(urllib.request.HTTPRedirectHandler):
++    def redirect_request(self, req, fp, code, msg, headers, newurl):
++        return None
++
++
++def parent_id(url):
++    parsed = urlparse(url.strip())
++    if parsed.scheme != "https" or parsed.netloc.lower() != "hmgwia.atlassian.net":
++        raise ConfluencePublishError("invalid_site", "hmgwia.atlassian.net의 Confluence Cloud 페이지 주소를 입력하세요.")
++    match = re.fullmatch(r"/wiki/(?:spaces/[^/]+/)?pages/([0-9]+)(?:/.*)?", parsed.path)
++    if match:
++        return match[1]
++    if parsed.path == "/wiki/pages/viewpage.action":
++        value = parse_qs(parsed.query).get("pageId", [""])[0]
++        if re.fullmatch("[0-9]+", value):
++            return value
++    raise ConfluencePublishError("invalid_parent", "회의록을 발행할 상위 페이지의 전체 URL을 입력하세요.")
++
++
++def cloud_json(url, auth=None, payload=None):
++    headers = {"Accept": "application/json"}
++    if auth:
++        headers["Authorization"] = auth
++    if payload is not None:
++        headers["Content-Type"] = "application/json"
++    request = urllib.request.Request(url, headers=headers, data=json.dumps(payload).encode() if payload is not None else None)
++    try:
++        with urllib.request.build_opener(NoRedirect).open(request, timeout=30) as response:
++            result = json.load(response)
++            if isinstance(result, dict):
++                return result
++    except urllib.error.HTTPError as exc:
++        message = {
++            401: "Atlassian 이메일과 API 토큰을 확인하세요.",
++            403: "페이지 접근 권한과 Cloud API 토큰의 읽기·쓰기 권한을 확인하세요.",
++            404: "상위 페이지를 찾지 못했습니다. URL과 페이지 접근 권한을 확인하세요.",
++            409: "같은 스페이스에 동일한 페이지 제목이 있는지 확인하세요.",
++            400: "요청을 처리하지 못했습니다. 페이지 제목 중복 여부와 본문 형식을 확인하세요.",
++        }.get(exc.code, f"Confluence Cloud API 오류 (HTTP {exc.code})")
++        raise ConfluencePublishError(str(exc.code), message) from exc
++    except (OSError, ValueError) as exc:
++        raise ConfluencePublishError("cloud_response", "Confluence Cloud 응답을 확인하지 못했습니다. 발행 도중이었다면 상위 페이지를 확인하세요.") from exc
++    raise ConfluencePublishError("invalid_response", "Confluence Cloud 응답 형식을 확인하세요.")
++
++
++def resolve_parent(url, email, token):
++    pid = parent_id(url)
++    if not re.fullmatch(r"[^@:\s]+@[^@:\s]+", email) or not token:
++        raise ConfluencePublishError("credentials", "Atlassian 계정 이메일과 API 토큰을 입력하세요.")
++    auth = "Basic " + base64.b64encode(f"{email}:{token}".encode()).decode()
++    try:
++        tenant = UUID(cloud_json(SITE + "/_edge/tenant_info")["cloudId"])
++    except (KeyError, TypeError, ValueError) as exc:
++        raise ConfluencePublishError("tenant", "Cloud 사이트 ID를 확인하지 못했습니다.") from exc
++    api = f"https://api.atlassian.com/ex/confluence/{tenant}/wiki/api/v2"
++    try:
++        page = cloud_json(f"{api}/pages/{pid}", auth)
++    except ConfluencePublishError as exc:
++        if exc.code not in {"401", "403", "404"}:
++            raise
++        api = SITE + "/wiki/api/v2"
++        page = cloud_json(f"{api}/pages/{pid}", auth)
++    if str(page.get("id")) != pid or page.get("status") != "current" or not page.get("spaceId"):
++        raise ConfluencePublishError("parent", "발행 상태의 상위 페이지를 선택하세요.")
++    return api, auth, page
+ 
+ 
+@@ -116,59 +148,20 @@
+ 
+ 
+-def create_page(parent_page_url: str, access_token: str, metadata: dict, report_markdown: str):
+-    base_url, parent_page_id, space_key = parse_parent_page_url(parent_page_url)
++def create_page(parent_page_url, email, token, metadata, report_markdown):
++    api, auth, parent = resolve_parent(parent_page_url, email, token)
+     title = build_page_title(metadata)
+     payload = {
+-        "type": "page",
+-        "title": title,
+-        "ancestors": [{"id": parent_page_id}],
+-        "body": {
+-            "storage": {
+-                "value": build_page_storage_html(metadata, report_markdown),
+-                "representation": "storage",
+-            }
+-        },
++        "title": title, "status": "current",
++        "parentId": str(parent["id"]), "spaceId": str(parent["spaceId"]),
++        "body": {"representation": "storage", "value": build_page_storage_html(metadata, report_markdown)},
+     }
+-    if space_key:
+-        payload["space"] = {"key": space_key}
+-
+-    request = urllib.request.Request(
+-        f"{base_url}/rest/api/content",
+-        data=json.dumps(payload).encode("utf-8"),
+-        headers=build_auth_headers(access_token),
+-        method="POST",
+-    )
+-
+-    try:
+-        with urllib.request.urlopen(request, timeout=30) as response:
+-            data = json.loads(response.read().decode("utf-8"))
+-    except urllib.error.HTTPError as exc:
+-        detail = exc.read().decode("utf-8", errors="replace")
+-        print(f"[confluence-publish] HTTP {exc.code}: {detail[:2000]}", flush=True)
+-        if exc.code in {401, 403}:
+-            raise ConfluencePublishError("auth_failed", "Confluence 인증에 실패했습니다. Access Token 권한을 확인하세요.") from exc
+-        if exc.code == 404:
+-            raise ConfluencePublishError("parent_not_found", "Confluence 저장 상위 페이지를 찾지 못했거나 접근 권한이 없습니다.") from exc
+-        if exc.code == 409:
+-            raise ConfluencePublishError("duplicate_title", "같은 위치에 동일한 제목의 Confluence 페이지가 이미 있습니다.") from exc
+-        if exc.code == 400:
+-            raise ConfluencePublishError("bad_request", "Confluence 페이지 생성 요청이 올바르지 않습니다. 저장 페이지 URL 또는 페이지 제목을 확인하세요.") from exc
+-        raise ConfluencePublishError("api_error", f"Confluence API 오류가 발생했습니다. HTTP {exc.code}") from exc
+-    except urllib.error.URLError as exc:
+-        raise ConfluencePublishError("network_error", f"Confluence 서버에 연결하지 못했습니다: {exc.reason}") from exc
+-    except json.JSONDecodeError as exc:
+-        raise ConfluencePublishError("invalid_response", "Confluence 응답을 해석하지 못했습니다.") from exc
+-
+-    page_id = data.get("id")
+-    links = data.get("_links", {})
+-    webui = links.get("webui", "")
+-    page_url = f"{base_url}{webui}" if webui else ""
+-    if not page_id or not page_url:
+-        raise ConfluencePublishError("invalid_response", "Confluence 페이지 생성 결과를 확인하지 못했습니다.")
+-
++    page = cloud_json(api + "/pages", auth, payload)
++    pid = str(page.get("id", ""))
++    if not re.fullmatch("[0-9]+", pid):
++        raise ConfluencePublishError("invalid_response", "발행 결과를 확인하지 못했습니다. 상위 페이지에서 생성 여부를 확인하세요.")
+     return {
+-        "confluence_page_id": str(page_id),
+-        "confluence_page_url": page_url,
+-        "confluence_page_title": data.get("title") or title,
++        "confluence_page_id": pid,
++        "confluence_page_url": f"{SITE}/wiki/pages/viewpage.action?pageId={pid}",
++        "confluence_page_title": page.get("title") or title,
+         "parent_page_url": parent_page_url,
+     }
+--- /dev/null
++++ b/backend/cloud_settings.sql
+@@ -0,0 +1,12 @@
++CREATE TABLE IF NOT EXISTS wiameet.confluence_cloud_settings (
++    setting_uuid text PRIMARY KEY,
++    actor_user_id text NOT NULL UNIQUE REFERENCES platform.users(user_id) ON DELETE CASCADE,
++    page_url text NOT NULL,
++    email text NOT NULL,
++    token_encrypted text NOT NULL,
++    enabled bigint NOT NULL DEFAULT 1,
++    created_at text NOT NULL,
++    updated_at text NOT NULL,
++    last_tested_at text NOT NULL,
++    last_test_status text NOT NULL
++);
+--- a/backend/main.py
++++ b/backend/main.py
+@@ -14,5 +14,4 @@
+ from concurrent.futures import ThreadPoolExecutor
+ from collections import deque
+-from urllib import error as urllib_error, request as urllib_request
+ from pathlib import Path
+ from datetime import datetime, timedelta
+@@ -20,5 +19,5 @@
+ from zoneinfo import ZoneInfo
+ from typing import Literal
+-from urllib.parse import parse_qs, quote, urlparse
++from urllib.parse import quote
+ 
+ from fastapi import Cookie, FastAPI, File, Form, Header, HTTPException, Request, Response, UploadFile
+@@ -54,5 +53,5 @@
+ )
+ from .write import build_prompt, format_transcript, generate_report
+-from .confluence import ConfluencePublishError, create_page as create_confluence_page
++from .confluence import ConfluencePublishError, create_page as create_confluence_page, resolve_parent
+ from .audio_normalization import AudioNormalizationError, normalize_meeting_audio
+ from .audio_crypto import get_key as get_audio_key, final_audio_path, audio_response, AudioCryptoError
+@@ -247,4 +246,6 @@
+         version=conn.execute("SELECT version FROM schema_version").fetchone()
+         if not version or version[0]!=1:raise RuntimeError("Run the PostgreSQL migration before startup")
++        if not conn.execute("SELECT to_regclass('wiameet.confluence_cloud_settings')").fetchone()[0]:
++            conn.execute(Path(__file__).with_name("cloud_settings.sql").read_text())
+ 
+ 
+@@ -642,4 +643,5 @@
+ 
+ class ConfluenceTokenTestRequest(BaseModel):
++    email: str
+     page_url: str
+     token: str
+@@ -1921,10 +1923,10 @@
+         row = conn.execute(
+             """
+-            SELECT setting_uuid, page_url, enabled, created_at, updated_at,
++            SELECT setting_uuid, email, page_url, enabled, created_at, updated_at,
+                    last_tested_at, last_test_status
+-            FROM confluence_settings
+-            WHERE user_uuid = ?
++            FROM confluence_cloud_settings
++            WHERE actor_user_id = ?
+             """,
+-            (user["user_uuid"],),
++            (user["actor_user_id"],),
+         ).fetchone()
+ 
+@@ -1945,62 +1947,10 @@
+ 
+ 
+-def parse_confluence_page_url(page_url: str):
+-    parsed = urlparse(page_url.strip())
+-    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+-        raise HTTPException(status_code=400, detail="Confluence 저장 페이지 URL을 확인하세요.")
+-
+-    path_parts = [part for part in parsed.path.split("/") if part]
+-    page_id = ""
+-    if "pages" in path_parts:
+-        index = path_parts.index("pages")
+-        if index + 1 < len(path_parts) and path_parts[index + 1].isdigit():
+-            page_id = path_parts[index + 1]
+-
+-    if not page_id:
+-        query_page_id = parse_qs(parsed.query).get("pageId", [""])[0]
+-        if query_page_id.isdigit():
+-            page_id = query_page_id
+-
+-    if not page_id:
+-        raise HTTPException(status_code=400, detail="Confluence 페이지 ID를 URL에서 찾지 못했습니다.")
+-
+-    return f"{parsed.scheme}://{parsed.netloc}", page_id
+-
+-
+-def test_confluence_page_with_token(page_url: str, token: str):
+-    base_url, page_id = parse_confluence_page_url(page_url)
+-    api_url = f"{base_url}/rest/api/content/{page_id}?expand=space,version"
+-    req = urllib_request.Request(
+-        api_url,
+-        headers={
+-            "Authorization": f"Bearer {token.strip()}",
+-            "Accept": "application/json",
+-            "User-Agent": "WIAMeet/1.0",
+-        },
+-        method="GET",
+-    )
++def test_confluence_page_with_token(page_url, email, token):
+     try:
+-        with urllib_request.urlopen(req, timeout=12) as response:
+-            payload = json.loads(response.read().decode("utf-8"))
+-    except urllib_error.HTTPError as exc:
+-        if exc.code in {401, 403}:
+-            raise HTTPException(status_code=400, detail="Token 인증에 실패했습니다. Token 권한을 확인하세요.") from exc
+-        if exc.code == 404:
+-            raise HTTPException(status_code=400, detail="저장 페이지를 찾지 못했거나 접근 권한이 없습니다.") from exc
+-        raise HTTPException(status_code=400, detail=f"Confluence 연결 테스트 실패: HTTP {exc.code}") from exc
+-    except urllib_error.URLError as exc:
+-        raise HTTPException(status_code=400, detail=f"Confluence 서버에 연결하지 못했습니다: {exc.reason}") from exc
+-    except json.JSONDecodeError as exc:
+-        raise HTTPException(status_code=400, detail="Confluence 응답을 해석하지 못했습니다.") from exc
+-
+-    if str(payload.get("id")) != page_id or payload.get("type") != "page":
+-        raise HTTPException(status_code=400, detail="입력한 URL이 Confluence 페이지인지 확인하지 못했습니다.")
+-
+-    return {
+-        "base_url": base_url,
+-        "page_id": page_id,
+-        "page_title": payload.get("title") or "",
+-        "space_key": (payload.get("space") or {}).get("key") or "",
+-    }
++        _, _, page = resolve_parent(page_url, email, token)
++    except ConfluencePublishError as exc:
++        raise HTTPException(status_code=400, detail=exc.message) from exc
++    return {"page_id": str(page["id"]), "page_title": page.get("title", ""), "space_id": str(page["spaceId"])}
+ 
+ 
+@@ -2015,33 +1965,19 @@
+         raise HTTPException(status_code=400, detail="Token을 입력하세요.")
+ 
+-    test_result = test_confluence_page_with_token(page_url, token)
++    email = payload.email.strip()
++    test_result = test_confluence_page_with_token(page_url, email, token)
+     now = datetime.now(KST).isoformat(timespec="seconds")
+     with get_db_connection() as conn:
+-        existing = conn.execute(
+-            "SELECT setting_uuid FROM confluence_settings WHERE user_uuid = ?",
+-            (user["user_uuid"],),
+-        ).fetchone()
+-        if existing:
+-            conn.execute(
+-                """
+-                UPDATE confluence_settings
+-                SET page_url = ?, token_encrypted = ?, enabled = 1, updated_at = ?,
+-                    last_tested_at = ?, last_test_status = 'success'
+-                WHERE user_uuid = ?
+-                """,
+-                (page_url, encrypt_confluence_token(token), now, now, user["user_uuid"]),
+-            )
+-            setting_uuid = existing["setting_uuid"]
+-        else:
+-            setting_uuid = uuid.uuid4().hex
+-            conn.execute(
+-                """
+-                INSERT INTO confluence_settings (
+-                    setting_uuid, user_uuid, page_url, token_encrypted,
+-                    enabled, created_at, updated_at, last_tested_at, last_test_status
+-                ) VALUES (?, ?, ?, ?, 1, ?, ?, ?, 'success')
+-                """,
+-                (setting_uuid, user["user_uuid"], page_url, encrypt_confluence_token(token), now, now, now),
+-            )
++        setting_uuid = conn.execute("""
++            INSERT INTO confluence_cloud_settings
++                (setting_uuid, actor_user_id, page_url, email, token_encrypted, created_at, updated_at,
++                 last_tested_at, last_test_status)
++            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'success')
++            ON CONFLICT(actor_user_id) DO UPDATE SET
++                page_url=excluded.page_url, email=excluded.email, token_encrypted=excluded.token_encrypted,
++                enabled=1, updated_at=excluded.updated_at, last_tested_at=excluded.last_tested_at, last_test_status='success'
++            RETURNING setting_uuid
++        """, (uuid.uuid4().hex, user["actor_user_id"], page_url, email, encrypt_confluence_token(token),
++              now, now, now)).fetchone()["setting_uuid"]
+         conn.commit()
+ 
+@@ -2052,5 +1988,5 @@
+         "page_id": test_result["page_id"],
+         "page_title": test_result["page_title"],
+-        "space_key": test_result["space_key"],
++        "space_id": test_result["space_id"],
+         "last_tested_at": now,
+     }
+@@ -2063,9 +1999,9 @@
+         row = conn.execute(
+             """
+-            SELECT setting_uuid, page_url, token_encrypted
+-            FROM confluence_settings
+-            WHERE user_uuid = ?
++            SELECT setting_uuid, email, page_url, token_encrypted
++            FROM confluence_cloud_settings
++            WHERE actor_user_id = ?
+             """,
+-            (user["user_uuid"],),
++            (user["actor_user_id"],),
+         ).fetchone()
+ 
+@@ -2075,14 +2011,14 @@
+     now = datetime.now(KST).isoformat(timespec="seconds")
+     try:
+-        test_result = test_confluence_page_with_token(row["page_url"], decrypt_confluence_token(row["token_encrypted"]))
++        test_result = test_confluence_page_with_token(row["page_url"], row["email"], decrypt_confluence_token(row["token_encrypted"]))
+     except HTTPException:
+         with get_db_connection() as conn:
+             conn.execute(
+                 """
+-                UPDATE confluence_settings
++                UPDATE confluence_cloud_settings
+                 SET updated_at = ?, last_tested_at = ?, last_test_status = 'failed'
+-                WHERE user_uuid = ?
++                WHERE actor_user_id = ?
+                 """,
+-                (now, now, user["user_uuid"]),
++                (now, now, user["actor_user_id"]),
+             )
+             conn.commit()
+@@ -2092,9 +2028,9 @@
+         conn.execute(
+             """
+-            UPDATE confluence_settings
++            UPDATE confluence_cloud_settings
+             SET enabled = 1, updated_at = ?, last_tested_at = ?, last_test_status = 'success'
+-            WHERE user_uuid = ?
++            WHERE actor_user_id = ?
+             """,
+-            (now, now, user["user_uuid"]),
++            (now, now, user["actor_user_id"]),
+         )
+         conn.commit()
+@@ -2106,5 +2042,5 @@
+         "page_id": test_result["page_id"],
+         "page_title": test_result["page_title"],
+-        "space_key": test_result["space_key"],
++        "space_id": test_result["space_id"],
+         "last_tested_at": now,
+     }
+@@ -2115,5 +2051,5 @@
+     user = get_session_user(authorization)
+     with get_db_connection() as conn:
+-        conn.execute("DELETE FROM confluence_settings WHERE user_uuid = ?", (user["user_uuid"],))
++        conn.execute("DELETE FROM confluence_cloud_settings WHERE actor_user_id = ?", (user["actor_user_id"],))
+         conn.commit()
+     return {"ok": True}
+@@ -3565,8 +3501,8 @@
+             """
+             SELECT setting_uuid, page_url, token_encrypted, last_test_status
+-            FROM confluence_settings
+-            WHERE user_uuid = ?
++            FROM confluence_cloud_settings
++            WHERE actor_user_id = ?
+             """,
+-            (user["user_uuid"],),
++            (user["actor_user_id"],),
+         ).fetchone()
+         confluence_publish = conn.execute(
+@@ -3640,5 +3576,5 @@
+                    organizations_json, participants_json, category_uuid, category_name
+             FROM meeting_reports
+-            WHERE job_id = ? AND user_uuid = ?
++            WHERE job_id = ? AND user_uuid = ? FOR UPDATE
+             """,
+             (job_id, user["user_uuid"]),
+@@ -3646,9 +3582,9 @@
+         setting = conn.execute(
+             """
+-            SELECT page_url, token_encrypted, last_test_status
+-            FROM confluence_settings
+-            WHERE user_uuid = ?
++            SELECT email, page_url, token_encrypted, last_test_status
++            FROM confluence_cloud_settings
++            WHERE actor_user_id = ?
+             """,
+-            (user["user_uuid"],),
++            (user["actor_user_id"],),
+         ).fetchone()
+         published = conn.execute(
+@@ -3661,42 +3597,42 @@
+         ).fetchone()
+ 
+-    if not row:
+-        raise HTTPException(status_code=404, detail="Report not found.")
+-    if published:
+-        raise HTTPException(status_code=409, detail="이미 Confluence에 발행된 회의록입니다.")
+-    if not setting or not setting["page_url"] or not setting["token_encrypted"]:
+-        raise HTTPException(status_code=400, detail="Confluence 인증 정보가 필요합니다.")
+-    if setting["last_test_status"] != "success":
+-        raise HTTPException(status_code=400, detail="Confluence 연결 테스트를 먼저 완료하세요.")
+-
+-    report_path = JOB_ROOT / job_id / "report" / "meeting_report.md"
+-    metadata_path = JOB_ROOT / job_id / "meta" / "meeting_metadata.json"
+-    if not report_path.exists():
+-        raise HTTPException(status_code=404, detail="회의록 마크다운 파일을 찾지 못했습니다.")
+-
+-    report_markdown = report_path.read_text(encoding="utf-8")
+-    metadata = json.loads(metadata_path.read_text(encoding="utf-8")) if metadata_path.exists() else {}
+-    metadata.setdefault("title", row["title"] or "")
+-    metadata.setdefault("purpose", row["purpose"] or "")
+-    metadata.setdefault("date", row["meeting_date"] or "")
+-    metadata.setdefault("start_time", row["start_time"] or "")
+-    metadata.setdefault("end_time", row["end_time"] or "")
+-    metadata.setdefault("category_name", row["category_name"] or "")
+-    metadata.setdefault("organizations", json.loads(row["organizations_json"] or "[]"))
+-    metadata.setdefault("participants", json.loads(row["participants_json"] or "[]"))
+-
+-    try:
+-        publish_result = create_confluence_page(
+-            setting["page_url"],
+-            decrypt_confluence_token(setting["token_encrypted"]),
+-            metadata,
+-            report_markdown,
+-        )
+-    except ConfluencePublishError as exc:
+-        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+-
+-    now = datetime.now(KST).isoformat(timespec="seconds")
+-    publish_uuid = uuid.uuid4().hex
+-    with get_db_connection() as conn:
++        if not row:
++            raise HTTPException(status_code=404, detail="Report not found.")
++        if published:
++            raise HTTPException(status_code=409, detail="이미 Confluence에 발행된 회의록입니다.")
++        if not setting or not setting["page_url"] or not setting["token_encrypted"]:
++            raise HTTPException(status_code=400, detail="Confluence 인증 정보가 필요합니다.")
++        if setting["last_test_status"] != "success":
++            raise HTTPException(status_code=400, detail="Confluence 연결 테스트를 먼저 완료하세요.")
++
++        report_path = JOB_ROOT / job_id / "report" / "meeting_report.md"
++        metadata_path = JOB_ROOT / job_id / "meta" / "meeting_metadata.json"
++        if not report_path.exists():
++            raise HTTPException(status_code=404, detail="회의록 마크다운 파일을 찾지 못했습니다.")
++
++        report_markdown = report_path.read_text(encoding="utf-8")
++        metadata = json.loads(metadata_path.read_text(encoding="utf-8")) if metadata_path.exists() else {}
++        metadata.setdefault("title", row["title"] or "")
++        metadata.setdefault("purpose", row["purpose"] or "")
++        metadata.setdefault("date", row["meeting_date"] or "")
++        metadata.setdefault("start_time", row["start_time"] or "")
++        metadata.setdefault("end_time", row["end_time"] or "")
++        metadata.setdefault("category_name", row["category_name"] or "")
++        metadata.setdefault("organizations", json.loads(row["organizations_json"] or "[]"))
++        metadata.setdefault("participants", json.loads(row["participants_json"] or "[]"))
++
++        try:
++            publish_result = create_confluence_page(
++                setting["page_url"],
++                setting["email"],
++                decrypt_confluence_token(setting["token_encrypted"]),
++                metadata,
++                report_markdown,
++            )
++        except ConfluencePublishError as exc:
++            raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
++
++        now = datetime.now(KST).isoformat(timespec="seconds")
++        publish_uuid = uuid.uuid4().hex
+         try:
+             conn.execute(
+--- a/frontend/src/main.jsx
++++ b/frontend/src/main.jsx
+@@ -907,9 +907,9 @@
+             <div>
+               <span>Confluence</span>
+-              <b>{loungeDetail?.confluence?.published ? 'Confluence 발급 완료' : 'Confluence 발급'}</b>
++              <b>{loungeDetail?.confluence?.published ? 'Confluence Cloud 발행 완료' : 'Confluence Cloud 발행'}</b>
+               {loungeDetail?.confluence?.published ? (
+-                <small>이 회의록은 Confluence에 발급되었습니다.</small>
++                <small>이 회의록은 Confluence Cloud에 발행되었습니다.</small>
+               ) : loungeDetail?.confluence?.can_publish ? (
+-                <small>현재 회의록을 Confluence에 발급합니다.</small>
++                <small>현재 회의록을 Confluence Cloud에 발행합니다.</small>
+               ) : (
+                 <small>Confluence 인증이 필요합니다.</small>
+@@ -920,5 +920,5 @@
+             ) : (
+               <button className="mobile-line-action" type="button" onClick={onPublishConfluence} disabled={!loungeDetail?.confluence?.can_publish || isPublishingConfluence || isLoadingLoungeDetail}>
+-                {isPublishingConfluence ? '발급 중' : '발급'}
++                {isPublishingConfluence ? '발행 중' : '발행'}
+               </button>
+             )}
+@@ -1321,4 +1321,5 @@
+   const [confluenceForm, setConfluenceForm] = useState({
+     page_url: '',
++    email: '',
+     token: '',
+     enabled: false,
+@@ -1363,5 +1364,5 @@
+     members: '참석자 그룹 관리',
+     categories: '카테고리 관리',
+-    confluence: 'Confluence 관리',
++    confluence: 'Confluence Cloud 연동',
+   }[settingsTab] || '설정';
+   const settingsDescription = {
+@@ -2009,4 +2010,5 @@
+           ...prev,
+           page_url: displayConfluenceUrl(data.setting.page_url),
++          email: data.setting.email || '',
+           enabled: Boolean(data.setting.enabled),
+           token: '',
+@@ -3050,4 +3052,5 @@
+         body: JSON.stringify({
+           page_url: displayConfluenceUrl(confluenceForm.page_url),
++          email: confluenceForm.email.trim(),
+           token: confluenceForm.token,
+         }),
+@@ -3059,4 +3062,5 @@
+       if (!response.ok) throw await apiError(response, 'Confluence 연결 테스트에 실패했습니다.');
+       const data = await response.json();
++      setConfluenceForm(prev => ({...prev, token: ''}));
+       setConfluenceTestSuccess(data);
+     } catch (err) {
+@@ -3099,5 +3103,5 @@
+ 
+   async function disconnectConfluenceConnection() {
+-    if (!window.confirm('Confluence 연동을 해제할까요? 저장된 Access Token 정보가 삭제됩니다.')) return;
++    if (!window.confirm('Confluence 연동을 해제할까요? 저장된 API 토큰 정보가 삭제됩니다.')) return;
+     setConfluenceError('');
+     setConfluenceUiMessage('');
+@@ -3113,5 +3117,5 @@
+       }
+       if (!response.ok) throw await apiError(response, 'Confluence 연동 해제에 실패했습니다.');
+-      setConfluenceForm((prev) => ({ ...prev, page_url: '', token: '', enabled: false }));
++      setConfluenceForm((prev) => ({ ...prev, page_url: '', email: '', token: '', enabled: false }));
+       await loadConfluenceSettings();
+       setConfluenceUiMessage('Confluence 연동을 해제했습니다.');
+@@ -3714,5 +3718,5 @@
+             <div>
+               <span>Confluence</span>
+-              <h2>Confluence 발급 완료</h2>
++              <h2>Confluence Cloud 발행 완료</h2>
+             </div>
+             <button className="mobile-icon-btn" type="button" onClick={() => setConfluencePublishSuccess(null)}><X size={18} /></button>
+@@ -3722,5 +3726,5 @@
+             <div>
+               <b>{confluencePublishSuccess.confluence_page_title || 'Confluence 페이지'}</b>
+-              <small>이 회의록은 Confluence에 발급되었습니다.</small>
++              <small>이 회의록은 Confluence Cloud에 발행되었습니다.</small>
+             </div>
+           </div>
+@@ -3799,5 +3803,5 @@
+                 <button className={`side-subitem ${currentView === 'settings' && settingsTab === 'members' ? 'active' : ''}`} onClick={() => { setSettingsTab('members'); setCurrentView('settings'); }}>참석자 그룹 관리</button>
+                 <button className={`side-subitem ${currentView === 'settings' && settingsTab === 'categories' ? 'active' : ''}`} onClick={() => { setSettingsTab('categories'); setCurrentView('settings'); }}>카테고리 관리</button>
+-                <button className={`side-subitem ${currentView === 'settings' && settingsTab === 'confluence' ? 'active' : ''}`} onClick={() => { setSettingsTab('confluence'); setCurrentView('settings'); }}>Confluence 관리</button>
++                <button className={`side-subitem ${currentView === 'settings' && settingsTab === 'confluence' ? 'active' : ''}`} onClick={() => { setSettingsTab('confluence'); setCurrentView('settings'); }}>Confluence Cloud 연동</button>
+               </div>
+             </>
+@@ -3820,5 +3824,5 @@
+             <ChevronRight size={13} aria-hidden="true" />
+             <strong aria-current="page">{currentView === 'settings'
+-              ? ({members: '참석자 그룹 관리', categories: '카테고리 관리', confluence: 'Confluence 관리'}[settingsTab] || '설정')
++              ? ({members: '참석자 그룹 관리', categories: '카테고리 관리', confluence: 'Confluence Cloud 연동'}[settingsTab] || '설정')
+               : (ADMIN_MENUS.find(m => m.id === currentView)?.label || {home: 'Meet Home', record: '회의 녹음', create: '회의록 생성', report: '회의록 확인', lounge: '회의록 라운지', ops: '운영 현황'}[currentView] || '회의록 생성')}</strong>
+           </nav>
+@@ -4469,10 +4473,10 @@
+                     <div>
+                       <span>연동 완료</span>
+-                      <b>Confluence가 연동되었습니다.</b>
++                      <b>Confluence Cloud가 연동되었습니다.</b>
+                       <p>마지막 연결 테스트가 성공한 계정입니다.</p>
+                     </div>
+                     <dl>
+                       <div><dt>저장 페이지</dt><dd>{displayConfluenceUrl(confluenceSettings.setting?.page_url) || '-'}</dd></div>
+-                      <div><dt>인증 방식</dt><dd>Access Token</dd></div>
++                      <div><dt>Atlassian 계정</dt><dd>{confluenceSettings.setting?.email}</dd></div>
+                       <div><dt>마지막 테스트</dt><dd>{confluenceSettings.setting?.last_tested_at ? String(confluenceSettings.setting.last_tested_at).slice(0, 16).replace('T', ' ') : '-'}</dd></div>
+                     </dl>
+@@ -4491,19 +4495,24 @@
+                   <>
+                     <div className="confluence-required-note">
+-                      <b>Confluence 연동이 필요합니다.</b>
+-                      <p>회의록 저장 페이지 URL과 Access Token을 입력하세요.</p>
++                      <b>Confluence Cloud 계정을 연결하세요.</b>
++                      <p>회의록을 발행할 상위 페이지 URL, Atlassian 계정 이메일과 API 토큰을 입력하세요. 연결 후 회의록은 선택한 페이지 아래에 발행됩니다.</p>
++                      <a href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noreferrer">Atlassian API 토큰 발급</a>
+                     </div>
+                     <form className="confluence-settings-panel" onSubmit={testConfluenceConnection}>
+                       <div className="confluence-form-grid">
+                         <label className="account-field confluence-wide-field">
+-                          <span>회의록 저장 페이지 URL</span>
++                          <span>회의록 상위 페이지 URL</span>
+                           <input
+                             value={confluenceForm.page_url}
+                             onChange={(event) => updateConfluenceForm('page_url', event.target.value)}
+-                            placeholder="예) https://confluence.hmg-corp.io/spaces/SPACEID/pages/PAGEID"
++                            placeholder="예) https://hmgwia.atlassian.net/wiki/spaces/SPACE/pages/123456"
+                           />
+                         </label>
+                         <label className="account-field confluence-wide-field">
+-                          <span>Access Token</span>
++                          <span>Atlassian 계정 이메일</span>
++                          <input type="email" required value={confluenceForm.email} autoComplete="email" onChange={(event) => updateConfluenceForm('email', event.target.value)} />
++                        </label>
++                        <label className="account-field confluence-wide-field">
++                          <span>Cloud API 토큰</span>
+                           <div className="secret-input-wrap">
+                             <input
+@@ -4511,8 +4520,8 @@
+                               value={confluenceForm.token}
+                               onChange={(event) => updateConfluenceForm('token', event.target.value)}
+-                              placeholder="Access Token 입력"
++                              placeholder="API 토큰 입력"
+                               autoComplete="off"
+                             />
+-                            <button className="secret-toggle-btn" type="button" onClick={() => setShowConfluenceToken((prev) => !prev)} aria-label={showConfluenceToken ? 'Access Token 숨기기' : 'Access Token 보기'}>
++                            <button className="secret-toggle-btn" type="button" onClick={() => setShowConfluenceToken((prev) => !prev)} aria-label={showConfluenceToken ? 'API 토큰 숨기기' : 'API 토큰 보기'}>
+                               {showConfluenceToken ? <EyeOff size={16} /> : <Eye size={16} />}
+                             </button>
+@@ -4562,5 +4571,5 @@
+               <a className="confluence-published-chip" href={loungeDetail.confluence.published.confluence_page_url} target="_blank" rel="noreferrer">
+                 <CheckCircle2 size={15} />
+-                Confluence 발급 완료
++                Confluence Cloud 발행 완료
+               </a>
+             ) : (
+@@ -4570,8 +4579,8 @@
+                 onClick={publishLoungeReportToConfluence}
+                 disabled={!loungeDetail?.confluence?.can_publish || isPublishingConfluence || isLoadingLoungeDetail}
+-                title={!loungeDetail?.confluence?.can_publish ? 'Confluence 인증이 필요합니다.' : 'Confluence에 회의록을 발급합니다.'}
++                title={!loungeDetail?.confluence?.can_publish ? 'Confluence 인증이 필요합니다.' : 'Confluence Cloud에 회의록을 발행합니다.'}
+               >
+                 {isPublishingConfluence ? <span className="btn-spinner blue" aria-hidden="true"></span> : <UploadCloud size={16} />}
+-                {isPublishingConfluence ? '발급 중' : 'Confluence 발급'}
++                {isPublishingConfluence ? '발행 중' : 'Confluence Cloud 발행'}
+               </button>
+             )}
+@@ -4766,5 +4775,5 @@
+                 <span>Connection Test</span>
+                 <h3>Confluence 연결 성공</h3>
+-                <p>입력한 Access Token으로 저장 페이지 접근을 확인했습니다.</p>
++                <p>입력한 API 토큰으로 저장 페이지 접근을 확인했습니다.</p>
+               </div>
+               <button className="icon-btn" type="button" onClick={closeConfluenceSuccessModal} aria-label="Confluence 연결 성공 닫기"><X size={18} /></button>
+@@ -4774,5 +4783,5 @@
+               <div>
+                 <b>{confluenceTestSuccess.page_title || 'Confluence 페이지'}</b>
+-                <small>{confluenceTestSuccess.space_key ? `${confluenceTestSuccess.space_key} / ${confluenceTestSuccess.page_id}` : confluenceTestSuccess.page_id}</small>
++                <small>{confluenceTestSuccess.space_id ? `${confluenceTestSuccess.space_id} / ${confluenceTestSuccess.page_id}` : confluenceTestSuccess.page_id}</small>
+               </div>
+             </div>
+@@ -4786,12 +4795,12 @@
+       {confluencePublishSuccess && (
+         <div className="draft-modal-backdrop open" onClick={() => setConfluencePublishSuccess(null)}>
+-          <section className="draft-modal confluence-success-modal" role="dialog" aria-modal="true" aria-label="Confluence 발급 성공" onClick={(event) => event.stopPropagation()}>
++          <section className="draft-modal confluence-success-modal" role="dialog" aria-modal="true" aria-label="Confluence Cloud 발행 성공" onClick={(event) => event.stopPropagation()}>
+             <div className="draft-modal-head">
+               <div>
+                 <span>Confluence Publish</span>
+-                <h3>Confluence 발급 완료</h3>
+-                <p>회의록이 Confluence에 정상 발급되었습니다.</p>
++                <h3>Confluence Cloud 발행 완료</h3>
++                <p>회의록이 Confluence Cloud에 발행되었습니다.</p>
+               </div>
+-              <button className="icon-btn" type="button" onClick={() => setConfluencePublishSuccess(null)} aria-label="Confluence 발급 성공 닫기"><X size={18} /></button>
++              <button className="icon-btn" type="button" onClick={() => setConfluencePublishSuccess(null)} aria-label="Confluence Cloud 발행 성공 닫기"><X size={18} /></button>
+             </div>
+             <div className="confluence-success-body">
+@@ -4799,5 +4808,5 @@
+               <div>
+                 <b>{confluencePublishSuccess.confluence_page_title || 'Confluence 페이지'}</b>
+-                <small>발급된 Confluence 페이지로 바로 이동할 수 있습니다.</small>
++                <small>발행된 Confluence Cloud 페이지로 바로 이동할 수 있습니다.</small>
+               </div>
+             </div>
+--- /dev/null
++++ b/tests/test_confluence_cloud.py
+@@ -0,0 +1,41 @@
++from unittest import TestCase
++from unittest.mock import patch
++from backend import confluence as cloud
++
++
++class CloudPublishing(TestCase):
++    url = cloud.SITE + "/wiki/spaces/~demo%40example.com/pages/123/Hi"
++    parent = {"id": "123", "spaceId": "456", "status": "current"}
++
++    def test_scoped_child(self):
++        with patch.object(cloud, "cloud_json", side_effect=[
++            {"cloudId": "11111111-1111-4111-8111-111111111111"}, self.parent, {"id": "789"}
++        ]) as request:
++            result = cloud.create_page(self.url, "user@example.com", "dummy", {"title":"회의"}, "## 안건")
++        calls = request.call_args_list
++        self.assertEqual(len(calls), 3)
++        self.assertEqual(len(calls[0].args), 1)
++        self.assertIn("api.atlassian.com/ex/confluence/", calls[1].args[0])
++        self.assertTrue(calls[1].args[1].startswith("Basic "))
++        url, auth, body = calls[2].args
++        self.assertTrue(url.endswith("/wiki/api/v2/pages"))
++        self.assertEqual(auth, calls[1].args[1])
++        self.assertEqual((body["parentId"], body["spaceId"]), ("123", "456"))
++        self.assertEqual(body["body"]["representation"], "storage")
++        self.assertIn("안건", body["body"]["value"])
++        self.assertTrue(result["confluence_page_url"].endswith("pageId=789"))
++
++    def test_classic_read_fallback(self):
++        with patch.object(cloud, "cloud_json", side_effect=[
++            {"cloudId": "11111111-1111-4111-8111-111111111111"},
++            cloud.ConfluencePublishError("401", "unauthorized"), self.parent
++        ]):
++            api, _, _ = cloud.resolve_parent(self.url,"user@example.com","dummy")
++        self.assertEqual(api, cloud.SITE + "/wiki/api/v2")
++
++    def test_site_and_parent(self):
++        self.assertEqual(cloud.parent_id(cloud.SITE+"/wiki/pages/viewpage.action?pageId=123"), "123")
++        for url in ["http://hmgwia.atlassian.net/wiki/pages/123", "https://other.atlassian.net/wiki/pages/123",
++                    cloud.SITE+"/wiki/spaces/DEMO/overview"]:
++            with self.subTest(url=url), self.assertRaises(cloud.ConfluencePublishError):
++                cloud.parent_id(url)
