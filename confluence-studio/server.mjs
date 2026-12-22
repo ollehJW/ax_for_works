@@ -54,7 +54,7 @@ createServer(async (request, response) => {
     return;
   }
   const readConnection = path === '/api/connection' && request.method === 'GET';
-  const studioPost = request.method === 'POST' && ['/api/admin/overview','/api/admin/work','/api/admin/tokens','/api/admin/templates','/api/edit/load','/api/edit/resume','/api/edit/revise','/api/edit/save','/api/activity/view', '/api/connection', '/api/spaces', '/api/templates/preview', '/api/templates/extract', '/api/templates/save', '/api/templates/rename', '/api/templates/delete', '/api/marketplace/share', '/api/marketplace/list', '/api/marketplace/preview', '/api/marketplace/withdraw', '/api/marketplace/copy', '/api/pages', '/api/draft', '/api/draft/preview', '/api/draft/revise', '/api/draft/publish', '/api/draft/history/list', '/api/draft/history/get', '/api/draft/history/remove', '/api/draft/history/save', '/api/draft/history/publish'].includes(path);
+  const studioPost = request.method === 'POST' && ['/api/admin/overview','/api/admin/work','/api/admin/tokens','/api/admin/templates','/api/edit/load','/api/edit/resume','/api/edit/revise','/api/edit/save','/api/activity/view', '/api/connection', '/api/spaces', '/api/spaces/list', '/api/templates/preview', '/api/templates/extract', '/api/templates/save', '/api/templates/rename', '/api/templates/delete', '/api/marketplace/share', '/api/marketplace/list', '/api/marketplace/preview', '/api/marketplace/withdraw', '/api/marketplace/copy', '/api/pages', '/api/draft', '/api/draft/preview', '/api/draft/revise', '/api/draft/publish', '/api/draft/history/list', '/api/draft/history/get', '/api/draft/history/remove', '/api/draft/history/save', '/api/draft/history/publish'].includes(path);
   if (readConnection || studioPost || (path === '/api/edit/image' && request.method === 'GET')) {
     let body;
     if (request.method === 'POST') {
@@ -91,7 +91,7 @@ createServer(async (request, response) => {
     const upstream = backendRequest({
       host: '127.0.0.1', port: backendPort, path: path === '/api/edit/image' ? request.url : path, method: request.method,
       headers: { Cookie: session || '', 'Content-Type': 'application/json', 'X-Studio-Request': '1' },
-      timeout: ['/api/draft/publish','/api/draft/history/publish'].includes(path) ? 120000 : path.startsWith('/api/edit/') ? 45000 : (path.startsWith('/api/draft') || path.startsWith('/api/templates')) ? 30000 : 12000,
+      timeout: ['/api/draft/publish','/api/draft/history/publish'].includes(path) ? 120000 : (path.startsWith('/api/edit/') || path === '/api/pages') ? 45000 : (path.startsWith('/api/draft') || path.startsWith('/api/templates')) ? 30000 : 12000,
     }, reply => {
       response.writeHead(reply.statusCode, { 'Content-Type': reply.headers['content-type'] || 'application/json', 'X-Accel-Buffering': 'no' });
       reply.pipe(response);

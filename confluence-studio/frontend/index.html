@@ -154,14 +154,16 @@
           <div class="space-dialog-body">
             <div>
               <form id="space-form">
-                <label for="space-key">스페이스 키</label>
-                <div class="space-key-guide">
-                  <p class="guide-caption">Confluence 주소 예시</p>
-                  <code class="space-example">https://hmgwia.atlassian.net/wiki/spaces/<mark>WIADXLAB</mark>/overview</code>
-                  <p id="space-help">주소에서 <code>/spaces/</code> 다음에 있는 <strong>WIADXLAB</strong>이 스페이스 키입니다. 내 스페이스 주소에서 같은 위치의 값을 입력하세요.</p>
+                <label for="cloud-spaces">접근 가능한 Cloud 스페이스</label>
+                <div class="cloud-space-row">
+                  <select id="cloud-spaces"></select>
+                  <button type="button" id="cloud-more" hidden>더 보기</button>
                 </div>
+                <p id="cloud-list-status" role="status"></p>
+                <label for="space-key">스페이스 키 또는 URL</label>
+                <p id="space-help">목록에서 선택하거나 Cloud 스페이스 또는 페이지 주소를 붙여 넣으세요.</p>
                 <div class="space-entry">
-                  <input id="space-key" required maxlength="255" placeholder="예: WIADXLAB" aria-describedby="space-help" autocomplete="off">
+                  <input id="space-key" required maxlength="2048" placeholder="WIADXLAB 또는 https://hmgwia.atlassian.net/wiki/spaces/…" aria-describedby="space-help" autocomplete="off">
                   <button class="primary" type="submit">등록</button>
                 </div>
               </form>

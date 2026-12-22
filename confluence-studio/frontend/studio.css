@@ -169,12 +169,11 @@ button:focus-visible { outline: 3px solid #5689ca; outline-offset: 2px; }
 .space-heading label, .spaces-card .space-heading h2 { margin: 0; }
 .space-heading button { padding: 7px 12px; border: 1px solid #cbd9ea; border-radius: 7px; color: #315984; background: #f5f8fd; font-size: 13px; }
 .spaces-card p, #space-list { color: #526983; font-size: 14px; line-height: 1.6; }
-.space-key-guide { margin: 10px 0 16px; padding: 14px 16px; border: 1px solid #dbe5f3; border-radius: 9px; background: #f6f9fe; }
-.space-key-guide .guide-caption { margin: 0 0 8px; font-size: 12px; font-weight: 600; }
-.space-example { display: block; color: #415876; font: 13px/1.9 ui-monospace, monospace; overflow-wrap: anywhere; }
-.space-example mark { padding: 2px 1px; border-radius: 3px; background: #d9e7ff; color: #194c93; font-weight: 700; }
-.space-key-guide #space-help { margin: 9px 0 0; }
-.space-key-guide strong { color: #194c93; }
+.cloud-space-row { display:flex; gap:8px; margin-bottom:18px; }
+#cloud-spaces { flex:1; min-width:0; padding:12px; font:inherit; font-size:14px; border:1px solid #cad8eb; border-radius:9px; color:#25466a; background:#f6f9fe; }
+#cloud-more { padding:0 12px; color:#204e86; background:#eaf1fb; font-size:13px; }
+#cloud-list-status:empty { display:none; }
+#space-help { margin:0 0 10px; }
 .space-entry { display: flex; gap: 8px; }
 .space-entry input { border: 1px solid #d4dfed; border-radius: 8px; }
 .space-entry input:focus { outline: 2px solid #5689ca; }

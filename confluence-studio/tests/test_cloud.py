@@ -26,8 +26,19 @@ class CloudTests(unittest.TestCase):
                 patch('backend.spaces.routes.lookup_space', return_value={'id':'17'}), \
                 patch('backend.spaces.routes.confluence_get') as get:
             get.side_effect = [httpx.Response(200, json={'spaceId':'17'}),
-                               httpx.Response(200, json={'results':[{'type':'page','title':'Hi','id':'44'}],
+                               httpx.Response(200, json={'results':[{'type':'page','id':'43','status':'draft'},
+                                                                     {'type':'page','title':'Hi','id':'44','status':'current'}],
                                                          '_links':{'next':'/pages?cursor=next%3D'}})]
             data = page_branch(PageBranch(space_key='TEAM', parent_id='42'), 'user')
             self.assertEqual(data['pages'][0]['title'], 'Hi')
             self.assertEqual(data['next_start'], 'next=')
+
+    @patch('backend.spaces.routes.site', return_value='https://example.atlassian.net/wiki')
+    def test_space_registration_input(self, site):
+        from backend.spaces.routes import space_key
+        self.assertEqual(space_key('TEAM', 'test'), 'TEAM')
+        self.assertEqual(space_key(site() + '/spaces/TEAM/overview', 'test'), 'TEAM')
+        self.assertEqual(space_key(site() + '/spaces/~user%40example.com/pages/42/Hi?x=1', 'test'), '~user@example.com')
+        for value in ['https://other.atlassian.net/wiki/spaces/TEAM', site()+'/spaces/A%2FB']:
+            with self.assertRaises(HTTPException):
+                space_key(value, 'test')

@@ -202,13 +202,52 @@ el('create-template').addEventListener('click', () => {
   location.hash = 'templates/new';
   el('templates-menu').focus();
 });
+let spaceRequest;
+const cloudSpaces = el('cloud-spaces');
+const spaceKey = el('space-key');
+async function loadCloudSpaces(cursor = null) {
+  spaceRequest?.abort();
+  const request = new AbortController();
+  spaceRequest = request;
+  const status = el('cloud-list-status');
+  const more = el('cloud-more');
+  more.hidden = true;
+  more.textContent = '더 보기';
+  cloudSpaces.disabled = true;
+  if (!cursor) cloudSpaces.replaceChildren(new Option('스페이스 선택', ''));
+  status.textContent = 'Cloud 스페이스를 불러오는 중입니다.';
+  try {
+    const data = await studioPost('/spaces/list', {cursor}, request.signal);
+    if (request.signal.aborted) return;
+    for (const space of data.spaces) {
+      cloudSpaces.add(new Option(space.name + ' · ' + space.key, space.key));
+    }
+    status.textContent = cloudSpaces.length > 1 ? '' : '조회 가능한 스페이스가 없습니다.';
+    more.hidden = !data.cursor;
+    more.onclick = () => loadCloudSpaces(data.cursor);
+  } catch (error) {
+    if (request.signal.aborted) return;
+    status.textContent = error.message;
+    more.textContent = '다시 시도';
+    more.hidden = false;
+    more.onclick = () => loadCloudSpaces(cursor);
+  } finally {
+    if (!request.signal.aborted) cloudSpaces.disabled = cloudSpaces.length < 2;
+  }
+}
+cloudSpaces.onchange = () => { spaceKey.value = cloudSpaces.value; };
+spaceKey.oninput = () => { cloudSpaces.value = ''; };
 el('open-space').addEventListener('click', () => {
   el('space-status').textContent = '';
   el('space-dialog').showModal();
-  el('space-key').focus();
+  spaceKey.focus();
+  loadCloudSpaces();
 });
 el('close-space').addEventListener('click', () => el('space-dialog').close());
-el('space-dialog').addEventListener('close', () => el('space-form').reset());
+el('space-dialog').addEventListener('close', () => {
+  spaceRequest?.abort();
+  el('space-form').reset();
+});
 el('space-form').addEventListener('submit', async event => {
   event.preventDefault();
   const button = event.submitter || el('space-form').querySelector('button');
@@ -335,7 +374,11 @@ async function loadBranch(container, spaceKey, parentId = null, start = 0) {
     }
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || '페이지 조회에 실패했습니다.');
-    if (parentId && !start && !data.pages.length && data.next_start == null) {
+    if (!data.pages.length && data.next_start && data.next_start !== start) {
+      status.remove();
+      return loadBranch(container, spaceKey, parentId, data.next_start);
+    }
+    if (parentId && !container.querySelector('.page-node') && !data.pages.length && data.next_start == null) {
       const row = container.previousElementSibling;
       const toggle = row.querySelector('.tree-toggle');
       if (document.activeElement === toggle) row.querySelector('input').focus();
@@ -344,7 +387,7 @@ async function loadBranch(container, spaceKey, parentId = null, start = 0) {
       container.remove();
       return;
     }
-    if (data.pages.length || start) status.remove();
+    if (data.pages.length || container.querySelector('.page-node')) status.remove();
     else status.textContent = '표시할 페이지가 없습니다.';
     for (const page of data.pages) container.append(pageNode(page, spaceKey));
     if (data.next_start != null) action('더 보기', data.next_start);

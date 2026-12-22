@@ -1,6 +1,6 @@
 import base64
 import os
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 from uuid import UUID
 
 import httpx
@@ -49,17 +49,29 @@ def current_profile(token):
     return person["accountId"], person.get("displayName") or person["accountId"]
 
 
-def lookup_space(token, key):
-    response = confluence_get(token, "/api/v2/spaces?" + urlencode({"keys": key}))
+def next_cursor(data, response):
+    link = data.get("_links", {}).get("next") or response.links.get("next", {}).get("url", "")
+    return parse_qs(urlsplit(link).query).get("cursor", [None])[0]
+
+
+def cloud_spaces(token, params):
+    response = confluence_get(token, "/api/v2/spaces?" + urlencode(params))
     if response.status_code == 401:
         raise HTTPException(409, "Confluence Cloud 계정을 다시 연결해 주세요.")
     if response.status_code in (403, 404):
         raise HTTPException(403, "스페이스 조회 권한을 확인해 주세요.")
     try:
         response.raise_for_status()
-        for item in response.json()["results"]:
-            if item["key"].casefold() == key.casefold() and item["name"] and str(item["id"]).isdigit():
-                return item
+        data = response.json()
+        items = [{"id": str(item["id"]), "name": item["name"], "key": item["key"]}
+                 for item in data["results"] if item["name"] and item["key"] and str(item["id"]).isdigit()]
+        return {"spaces": items, "cursor": next_cursor(data, response)}
     except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
         raise HTTPException(502, "Cloud 스페이스 정보를 확인하지 못했습니다.") from None
+
+
+def lookup_space(token, key):
+    for space in cloud_spaces(token, {"keys": key})["spaces"]:
+        if space["key"].casefold() == key.casefold():
+            return space
     raise HTTPException(422, "스페이스 키와 조회 권한을 확인해 주세요.")
