@@ -1,0 +1,116 @@
+--- a/frontend/src/main.jsx
++++ b/frontend/src/main.jsx
+@@ -1 +1,2 @@
++import CloudSettings from './CloudSettings.jsx';
+ import cloudTokenGuide from './Confluence Cloud API 토큰 발급 가이드.pdf';
+@@ -1334,3 +1335,2 @@
+   const [confluenceTestSuccess, setConfluenceTestSuccess] = useState(null);
+-  const [showConfluenceToken, setShowConfluenceToken] = useState(false);
+   const pollRef = useRef(null);
+@@ -1371,3 +1371,3 @@
+     categories: '회의록을 분류할 카테고리를 관리합니다.',
+-    confluence: '회의록을 Confluence에 연동하기 위한 설정을 관리합니다.',
++    confluence: '회의록 라운지에서 발행한 회의록은 지정한 상위 페이지 아래에 저장됩니다.',
+   }[settingsTab] || '';
+@@ -3105,3 +3105,2 @@
+   async function disconnectConfluenceConnection() {
+-    if (!window.confirm('Confluence 연동을 해제할까요? 저장된 API 토큰 정보가 삭제됩니다.')) return;
+     setConfluenceError('');
+@@ -4467,83 +4466,6 @@
+               {settingsTab === "confluence" && (
+-              <div className="settings-section">
+-                <div className="confluence-stack">
+-                  <div className="confluence-connected-actions">
+-                    <a className="line-btn" href={cloudTokenGuide} download="Confluence Cloud API 토큰 발급 가이드.pdf">
+-                      <Download size={16} aria-hidden="true" /> API 토큰 발급 가이드 다운로드 (PDF)
+-                    </a>
+-                  </div>
+-                {isLoadingConfluenceSettings && <div className="confluence-status-card neutral">Confluence 연동 상태를 확인하는 중입니다.</div>}
+-                {confluenceError && <div className="error-box account-alert">{confluenceError}</div>}
+-                {!isLoadingConfluenceSettings && confluenceSettings?.is_connected && (
+-                  <div className="confluence-status-card connected">
+-                    <div>
+-                      <span>연동 완료</span>
+-                      <b>Confluence Cloud가 연동되었습니다.</b>
+-                      <p>마지막 연결 테스트가 성공한 계정입니다.</p>
+-                    </div>
+-                    <dl>
+-                      <div><dt>저장 페이지</dt><dd>{displayConfluenceUrl(confluenceSettings.setting?.page_url) || '-'}</dd></div>
+-                      <div><dt>Atlassian 계정</dt><dd>{confluenceSettings.setting?.email}</dd></div>
+-                      <div><dt>마지막 테스트</dt><dd>{confluenceSettings.setting?.last_tested_at ? String(confluenceSettings.setting.last_tested_at).slice(0, 16).replace('T', ' ') : '-'}</dd></div>
+-                    </dl>
+-                    <div className="confluence-connected-actions">
+-                      <button className="line-btn" type="button" onClick={recheckConfluenceConnection} disabled={isTestingConfluence || isDisconnectingConfluence}>
+-                        {isTestingConfluence && <span className="btn-spinner blue" aria-hidden="true"></span>}
+-                        {isTestingConfluence ? '체크 중' : '연동 체크'}
+-                      </button>
+-                      <button className="line-btn danger-line-btn" type="button" onClick={disconnectConfluenceConnection} disabled={isTestingConfluence || isDisconnectingConfluence}>
+-                        {isDisconnectingConfluence ? '해제 중' : '연동 해제'}
+-                      </button>
+-                    </div>
+-                  </div>
+-                )}
+-                {!isLoadingConfluenceSettings && !confluenceSettings?.is_connected && (
+-                  <>
+-                    <div className="confluence-required-note">
+-                      <b>Confluence Cloud 계정을 연결하세요.</b>
+-                      <p>회의록을 발행할 상위 페이지 URL, Atlassian 계정 이메일과 API 토큰을 입력하세요. 연결 후 회의록은 선택한 페이지 아래에 발행됩니다.</p>
+-                      <a href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noreferrer">Atlassian API 토큰 발급</a>
+-                    </div>
+-                    <form className="confluence-settings-panel" onSubmit={testConfluenceConnection}>
+-                      <div className="confluence-form-grid">
+-                        <label className="account-field confluence-wide-field">
+-                          <span>회의록 상위 페이지 URL</span>
+-                          <input
+-                            value={confluenceForm.page_url}
+-                            onChange={(event) => updateConfluenceForm('page_url', event.target.value)}
+-                            placeholder="예) https://hmgwia.atlassian.net/wiki/spaces/SPACE/pages/123456"
+-                          />
+-                        </label>
+-                        <label className="account-field confluence-wide-field">
+-                          <span>Atlassian 계정 이메일</span>
+-                          <input type="email" required value={confluenceForm.email} autoComplete="email" onChange={(event) => updateConfluenceForm('email', event.target.value)} />
+-                        </label>
+-                        <label className="account-field confluence-wide-field">
+-                          <span>Cloud API 토큰</span>
+-                          <div className="secret-input-wrap">
+-                            <input
+-                              type={showConfluenceToken ? 'text' : 'password'}
+-                              value={confluenceForm.token}
+-                              onChange={(event) => updateConfluenceForm('token', event.target.value)}
+-                              placeholder="API 토큰 입력"
+-                              autoComplete="off"
+-                            />
+-                            <button className="secret-toggle-btn" type="button" onClick={() => setShowConfluenceToken((prev) => !prev)} aria-label={showConfluenceToken ? 'API 토큰 숨기기' : 'API 토큰 보기'}>
+-                              {showConfluenceToken ? <EyeOff size={16} /> : <Eye size={16} />}
+-                            </button>
+-                          </div>
+-                        </label>
+-                      </div>
+-                      {confluenceUiMessage && <div className="account-message">{confluenceUiMessage}</div>}
+-                      <div className="confluence-actions">
+-                        <button className="primary-btn" type="submit" disabled={isTestingConfluence}>
+-                          {isTestingConfluence && <span className="btn-spinner" aria-hidden="true"></span>}
+-                          {isTestingConfluence ? '테스트 중' : '연결 테스트'}
+-                        </button>
+-                      </div>
+-                    </form>
+-                  </>
+-                )}
+-                </div>
+-              </div>
++                <CloudSettings settings={confluenceSettings} form={confluenceForm} update={updateConfluenceForm}
++                  loading={isLoadingConfluenceSettings} testing={isTestingConfluence} disconnecting={isDisconnectingConfluence}
++                  error={confluenceError} message={confluenceUiMessage} guide={cloudTokenGuide}
++                  connect={testConfluenceConnection} check={recheckConfluenceConnection} disconnect={disconnectConfluenceConnection}/>
+               )}
+@@ -4781,6 +4703,6 @@
+                 <span>Connection Test</span>
+-                <h3>Confluence 연결 성공</h3>
+-                <p>입력한 API 토큰으로 저장 페이지 접근을 확인했습니다.</p>
++                <h3>Confluence Cloud 연동 완료</h3>
++                <p>회의록을 발행할 상위 페이지에 접근할 수 있습니다.</p>
+               </div>
+-              <button className="icon-btn" type="button" onClick={closeConfluenceSuccessModal} aria-label="Confluence 연결 성공 닫기"><X size={18} /></button>
++              <button className="icon-btn" type="button" onClick={closeConfluenceSuccessModal} aria-label="Confluence Cloud 연동 완료 닫기"><X size={18} /></button>
+             </div>

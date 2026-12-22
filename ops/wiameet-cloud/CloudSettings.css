@@ -1,0 +1,43 @@
+.wm-cloud {color:#1b304c;font-size:14px;line-height:1.55}
+.wm-cloud-head,.wm-cloud-actions,.wm-cloud dt,.wm-cloud a,.wm-cloud button,.wm-cloud-head span {display:flex;align-items:center;gap:8px}
+.wm-cloud-head,.wm-cloud-actions {flex-wrap:wrap;gap:12px}
+.wm-cloud-head {margin-bottom:24px}
+.wm-cloud-icon {display:grid;place-items:center;width:42px;height:42px;background:#eaf1ff;color:#1e53ad;border-radius:12px}
+.wm-cloud h3 {font-size:19px;margin:0;letter-spacing:-.4px}
+.wm-cloud-head span {padding:4px 10px;border-radius:18px;color:#536782;background:#eef2f7;font-size:12px;font-weight:600;gap:5px}
+.wm-cloud-head .linked {background:#e4f7f0;color:#08735a}
+.wm-cloud a {color:#23559e;text-decoration:none;font-weight:600;font-size:14px}
+.wm-cloud a:hover {text-decoration:underline}
+.wm-cloud svg {flex:none}
+.wm-cloud-head a {margin-left:auto;padding:9px 14px;border:1px solid #dae3f0;border-radius:9px;font-size:13px}
+.wm-cloud-head a:hover {background:#f3f7ff;text-decoration:none}
+.wm-cloud small {font-size:11px;color:#617799}
+.wm-cloud dl {margin:0;padding:4px 22px;border-radius:12px;background:#f7f9fd;border:1px solid #e0e8f2}
+.wm-cloud dl>div {display:grid;grid-template-columns:180px minmax(0,1fr);gap:14px;align-items:center;padding:19px 0}
+.wm-cloud dl>div+div {border-top:1px solid #e1e8f2}
+.wm-cloud dt {color:#526682;font-weight:600}
+.wm-cloud dd {margin:0;overflow-wrap:anywhere;font-weight:500}
+.wm-cloud form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.wm-cloud form>label:first-child,.wm-cloud-actions {grid-column:1/-1}
+.wm-cloud label {font-size:14px;font-weight:600}
+.wm-cloud input {display:block;margin-top:8px;padding:12px 14px;width:100%;min-height:46px;border:1px solid #cdd8e6;border-radius:9px;background:#fff;color:#203550;font-family:inherit;font-weight:400;font-size:14px}
+.wm-cloud :is(button,input,a):focus-visible {outline:3px solid #aac8fc;outline-offset:2px}
+.wm-cloud-secret {position:relative}
+.wm-cloud-secret input {padding-right:45px}
+.wm-cloud button {padding:0 16px;min-height:41px;border-radius:9px;background:#fff;border:1px solid #dae2ee;color:#41546b;cursor:pointer;font:inherit;font-weight:600}
+.wm-cloud-secret button {position:absolute;right:4px;top:50%;transform:translateY(-50%);padding:9px;border:0;background:transparent}
+.wm-cloud-actions {justify-content:space-between;margin-top:22px}
+.wm-cloud form .wm-cloud-actions {border-top:1px solid #e5ebf3;padding-top:20px;margin-top:4px}
+.wm-cloud .confirm {background:#15469c;border-color:#15469c;color:white;box-shadow:0 2px 4px #173b711a}
+.wm-cloud .confirm:hover {background:#10377e}
+.wm-cloud .remove {color:#af3d49;border-color:#edd5da}
+.wm-cloud .remove:hover {background:#fff4f4}
+.wm-cloud .danger {color:white;background:#b33246;border-color:#b33246}
+.wm-cloud button:disabled {cursor:wait;opacity:.65}
+.wm-cloud dialog {width:min(430px,92vw);padding:26px;border:0;border-radius:16px;color:inherit;box-shadow:0 16px 56px #182c5233}
+.wm-cloud dialog p {color:#566a83}
+.wm-cloud dialog::backdrop {background:#13243e66}
+.wm-cloud dialog .wm-cloud-actions {justify-content:flex-end}
+@media(prefers-reduced-motion:no-preference){.wm-cloud .rotating {animation:wm-cloud-spin 1s linear infinite}}
+@keyframes wm-cloud-spin {to{transform:rotate(360deg)}}
+@media(max-width:900px){.wm-cloud form,.wm-cloud dl>div {grid-template-columns:minmax(0,1fr);gap:10px}.wm-cloud-head a {margin-left:0}}
