@@ -62,7 +62,8 @@ h1 { margin-bottom: 18px; font-size: 32px; font-weight: 600; letter-spacing: -1p
 .pencil::after { content: ""; position: absolute; bottom: -10px; border-inline: 5.5px solid transparent; border-top: 10px solid #365782; }
 .connect { align-self: center; padding: 44px; }
 h2 { margin-bottom: 10px; font-size: clamp(24px, 2.4vw, 30px); letter-spacing: -.055em; }
-#description { margin-bottom: 31px; }
+#description { margin-bottom: 20px; }
+#token-form .field + label { margin-top: 16px; }
 label { display: block; font-size: 14px; font-weight: 650; margin-bottom: 9px; }
 .field { display: flex; align-items: center; gap: 4px; border: 1px solid #d4dfed; border-radius: 10px; background: #f8fafd; min-height: 54px; padding-right: 4px; }
 .field:focus-within { border-color: #4e78b2; box-shadow: 0 0 0 3px #e3edfc; }

@@ -1,4 +1,3 @@
-import os
 import re
 import secrets
 from pathlib import Path
@@ -11,6 +10,7 @@ from openai import OpenAIError
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
+from ..core.confluence import api_base, site as base
 from ..authoring.routes import complete_json, connected_token, stream_completion
 from ..authoring.schemas import RevisionTurn
 from ..authoring.storage import fragment, safe_view
@@ -55,14 +55,10 @@ def apply_changes(storage, changes):
     return storage
 
 
-def base():
-    return os.environ['CONFLUENCE_BASE_URL'].rstrip('/')
-
-
 def request(token, method, path, payload):
     try:
-        result = httpx.request(method, base() + path, json=payload, timeout=30,
-                               headers={'Authorization': 'Bearer ' + token, 'Accept': 'application/json'})
+        result = httpx.request(method, api_base() + path, json=payload, timeout=30,
+                               headers={'Authorization': token, 'Accept': 'application/json'})
     except httpx.HTTPError:
         raise HTTPException(502, 'Confluence 응답을 확인할 수 없습니다. 페이지 상태를 확인해 주세요.') from None
     if result.status_code in (401, 403):
@@ -80,7 +76,7 @@ def request(token, method, path, payload):
 
 
 def checked_document(token, body):
-    page = fetch_page(token, f'/rest/api/content/{body.page_id}?expand={EXPAND}')
+    page = fetch_page(token, f'/api/v2/pages/{body.page_id}?body-format=storage')
     if page['version']['number'] != body.version:
         raise HTTPException(409, '다른 변경사항이 있습니다. 최신 페이지를 다시 불러와 주세요.')
     return Document(page['body']['storage']['value'])
@@ -120,7 +116,7 @@ def image(page_id: str = Query(pattern=r'^\d{1,20}$'), name: str = Query(min_len
         raise HTTPException(422, '첨부 이름을 확인해 주세요.')
     try:
         with httpx.stream('GET', base() + '/download/attachments/' + page_id + '/' + quote(name, safe=''),
-                          headers={'Authorization': 'Bearer ' + token}, timeout=15) as result:
+                          headers={'Authorization': token}, timeout=15, follow_redirects=True) as result:
             kind = result.headers.get('content-type', '').split(';')[0]
             if result.status_code != 200 or kind not in {'image/png','image/jpeg','image/gif','image/webp'}:
                 raise HTTPException(404, '첨부 이미지를 표시할 수 없습니다.')
@@ -147,7 +143,7 @@ def load(body: PageInput, token=Depends(connected_token)):
 
 @router.post('/resume')
 def resume(body: Edit, token=Depends(connected_token)):
-    latest = fetch_page(token, f'/rest/api/content/{body.page_id}?expand={EXPAND}')
+    latest = fetch_page(token, f'/api/v2/pages/{body.page_id}?body-format=storage')
     if latest['version']['number'] != body.version:
         raise HTTPException(409, '원본 페이지 버전이 변경되었습니다. 최신 페이지를 새로 불러와 주세요.')
     doc = Document(latest['body']['storage']['value'])
@@ -179,8 +175,8 @@ def save(body: Edit, token=Depends(connected_token)):
         raise HTTPException(422, '페이지 제목을 입력해 주세요.')
     doc = checked_document(token, body)
     storage, _ = doc.restore(body.storage)
-    result = request(token, 'PUT', '/rest/api/content/' + body.page_id,
-                     {'id': body.page_id, 'type': 'page', 'title': body.title.strip(),
+    result = request(token, 'PUT', '/api/v2/pages/' + body.page_id,
+                     {'id': body.page_id, 'status': 'current', 'title': body.title.strip(),
                       'version': {'number': body.version + 1},
-                      'body': {'storage': {'value': storage, 'representation': 'storage'}}})
+                      'body': {'value': storage, 'representation': 'storage'}})
     return {'version': result['version']['number'], 'url': base() + '/pages/viewpage.action?pageId=' + body.page_id}

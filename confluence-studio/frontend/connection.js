@@ -57,12 +57,12 @@ function screen(state, result = {}) {
   el('retry').hidden = state !== 'error';
   field.setAttribute('aria-invalid', String(state === 'invalid'));
   el('form-title').textContent = ({
-    invalid: 'Confluence 계정 다시 연결',
-  })[state] || 'Confluence 계정 연결';
+    invalid: 'Confluence Cloud 계정 다시 연결',
+  })[state] || 'Confluence Cloud 계정 연결';
   el('description').textContent = ({
     error: '연결 상태를 확인하지 못했습니다.',
     loading: '저장된 연결 정보를 확인하고 있습니다.',
-  })[state] || '개인 Access Token을 입력해 계정을 연결하세요.';
+  })[state] || 'Atlassian 계정 이메일과 API 토큰을 입력하세요.';
   notice(state === 'invalid' ? '기존 토큰이 만료되었거나 유효하지 않습니다.'
 
     : result.detail || '', state === 'invalid' || state === 'error');
@@ -72,7 +72,7 @@ async function check(save = false) {
   if (busy) return;
   const token = save ? field.value.trim() : '';
   if (save && !token) {
-    notice('Access Token을 입력해 주세요.', true);
+    notice('API 토큰을 입력해 주세요.', true);
     field.setAttribute('aria-invalid', 'true');
     field.focus();
     return;
@@ -91,7 +91,7 @@ async function check(save = false) {
   try {
     const response = await fetch('./api/connection', save ? {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Studio-Request': '1' },
-      body: JSON.stringify({ token }), cache: 'no-store',
+      body: JSON.stringify({ email: el('cloud-email').value.trim(), token }), cache: 'no-store',
     } : { cache: 'no-store' });
     const result = await response.json().catch(() => ({}));
     if (response.ok) screen(result.state, result);

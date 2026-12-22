@@ -41,8 +41,8 @@ class PageEditingTests(unittest.TestCase):
             put.return_value = {'version': {'number': 5}}
             self.assertEqual(save(body, 'token')['version'], 5)
             _, method, path, payload = put.call_args.args
-            self.assertEqual((method, path, payload['version']['number']), ('PUT', '/rest/api/content/42', 5))
-            self.assertEqual(payload['body']['storage']['value'], SOURCE.replace('이전 내용', '변경 내용'))
+            self.assertEqual((method, path, payload['version']['number']), ('PUT', '/api/v2/pages/42', 5))
+            self.assertEqual(payload['body']['value'], SOURCE.replace('이전 내용', '변경 내용'))
 
     def test_unique_patch(self):
         with self.assertRaises(ValueError):

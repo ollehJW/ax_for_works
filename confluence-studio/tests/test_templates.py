@@ -11,7 +11,7 @@ class TemplateTests(unittest.TestCase):
     @patch.dict(os.environ, CONFLUENCE_BASE_URL='https://wiki.example/wiki')
     def test_page_links(self):
         for path in ['spaces/LAB/pages/98404/Test','pages/viewpage.action?pageId=98404','x/ZIAB']:
-            self.assertTrue(page_path('https://wiki.example/wiki/'+path).startswith('/rest/api/content/98404?'))
+            self.assertTrue(page_path('https://wiki.example/wiki/'+path).startswith('/api/v2/pages/98404?'))
         self.assertIn('spaceKey=LAB&title=Hello+World',page_path('https://wiki.example/wiki/display/LAB/Hello+World'))
         with self.assertRaises(HTTPException):
             page_path('https://external.example/wiki/pages/22')

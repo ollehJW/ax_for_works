@@ -3,7 +3,7 @@ import json
 import os
 import re
 from pathlib import Path
-from urllib.parse import parse_qs, unquote_plus, urlencode, urlsplit
+from urllib.parse import parse_qsl, parse_qs, unquote_plus, urlencode, urlsplit
 
 from cryptography.fernet import InvalidToken
 from fastapi import APIRouter, Depends, HTTPException
@@ -18,7 +18,7 @@ from .sections import align_sections, representative_headings
 from .layout import visual_layout
 from ..authoring.routes import stream_completion
 from ..authoring.storage import safe_view
-from ..core.confluence import confluence_get
+from ..core.confluence import confluence_get, lookup_space
 from ..core.activity import measured_completion
 from ..core.db import database
 from ..core.security import account, cipher, decrypt_token
@@ -70,7 +70,7 @@ def page_path(url, expand='body.view,version'):
     if not target.path.startswith(prefix):
         raise HTTPException(422, 'Confluence 페이지 경로를 확인해 주세요.')
     path = target.path[len(prefix):]
-    args = {'expand': expand}
+    args = {'body-format': 'storage' if 'body.storage' in expand else 'view'}
     match = re.fullmatch(r'(?:spaces/[^/]+/)?pages/(\d{1,20})(?:/.*)?', path)
     page_id = match[1] if match else parse_qs(target.query).get('pageId', [''])[0]
     tiny = re.fullmatch(r'x/([A-Za-z0-9_-]{1,11})/?', path)
@@ -78,11 +78,11 @@ def page_path(url, expand='body.view,version'):
         encoded = tiny[1].ljust(11, 'A') + '='
         page_id = str(int.from_bytes(base64.b64decode(encoded, altchars=b'_-'), 'little'))
     if re.fullmatch(r'[0-9]{1,20}', page_id):
-        return '/rest/api/content/' + page_id + '?' + urlencode(args)
+        return '/api/v2/pages/' + page_id + '?' + urlencode(args)
     match = re.fullmatch(r'display/([^/]+)/(.+)', path)
     if match:
-        args.update(spaceKey=unquote_plus(match[1]), title=unquote_plus(match[2]), type='page')
-        return '/rest/api/content?' + urlencode(args)
+        args.update(spaceKey=unquote_plus(match[1]), title=unquote_plus(match[2]))
+        return '/api/v2/pages?' + urlencode(args)
     raise HTTPException(422, '페이지 ID 또는 /display/ 경로가 포함된 페이지 URL을 입력해 주세요.')
 
 
@@ -96,6 +96,10 @@ def connection(user):
 
 
 def fetch_page(token, path):
+    if path.startswith('/api/v2/pages?'):
+        args = dict(parse_qsl(urlsplit(path).query))
+        args['space-id'] = lookup_space(token, args.pop('spaceKey'))['id']
+        path = '/api/v2/pages?' + urlencode(args)
     response = confluence_get(token, path)
     if response.status_code in (401, 403, 404):
         raise HTTPException(403, '페이지 접근 권한과 Confluence 연결을 확인해 주세요.')
@@ -109,7 +113,7 @@ def fetch_page(token, path):
         if not data['results']:
             raise HTTPException(404, '페이지를 찾을 수 없습니다.')
         data = data['results'][0]
-    if data.get('type') != 'page':
+    if data.get('type', 'page') != 'page':
         raise HTTPException(422, 'Confluence 페이지 URL을 입력해 주세요.')
     return data
 
@@ -164,7 +168,7 @@ def preview(body: PageInput, user=Depends(account)):
 @router.post('/api/templates/extract')
 async def extract(body: Extraction, user=Depends(account)):
     token, key = await run_in_threadpool(connection, user)
-    page = await run_in_threadpool(fetch_page, token, f'/rest/api/content/{body.page_id}?expand=body.storage,version')
+    page = await run_in_threadpool(fetch_page, token, f'/api/v2/pages/{body.page_id}?body-format=storage')
     if page['version']['number'] != body.version:
         raise HTTPException(409, '원본이 변경되었습니다. 페이지를 다시 불러와 주세요.')
     sample = structure(page['body']['storage']['value'], page.get('title'))

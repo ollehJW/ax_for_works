@@ -16,11 +16,13 @@ class PublishTests(unittest.TestCase):
         self.body = Publication(title=' 새 글 ', space_key='TEAM', parent_id='42',
                                 storage=f'<p><ac:image><ri:attachment ri:filename="{self.name}"/></ac:image></p>',
                                 images=[{'name': self.name, 'data': base64.b64encode(b'\x89PNG\r\n\x1a\n').decode()}])
-        self.enterContext(patch.dict(os.environ, CONFLUENCE_BASE_URL='https://example.test'))
+        self.enterContext(patch.dict(os.environ, CONFLUENCE_BASE_URL='https://example.atlassian.net/wiki',
+                                    CONFLUENCE_CLOUD_ID='11111111-1111-4111-8111-111111111111'))
         self.enterContext(patch('backend.authoring.publish.database'))
         self.enterContext(patch('backend.authoring.publish.decrypt_token', return_value='test'))
         self.get = self.enterContext(patch('backend.authoring.publish.confluence_get'))
-        self.parent = httpx.Response(200, json={'space': {'key': 'TEAM'}})
+        self.enterContext(patch('backend.authoring.publish.lookup_space', return_value={'id': '17'}))
+        self.parent = httpx.Response(200, json={'spaceId': '17'})
         self.empty = httpx.Response(200, json={'results': []})
         self.duplicate = httpx.Response(200, json={'results': [{'id': '20'}]})
         self.get.side_effect = [self.parent, self.empty]
@@ -30,11 +32,11 @@ class PublishTests(unittest.TestCase):
 
     def test_page_and_attachment(self):
         result = publish(self.body, 'test')
-        self.assertEqual(result, {'url': 'https://example.test/pages/viewpage.action?pageId=73'})
+        self.assertEqual(result, {'url': 'https://example.atlassian.net/wiki/pages/viewpage.action?pageId=73'})
         create, upload = self.post.call_args_list
-        self.assertEqual(create.kwargs['json']['ancestors'], [{'id': '42'}])
+        self.assertEqual(create.kwargs['json']['parentId'], '42')
         self.assertEqual(create.kwargs['json']['title'], '새 글')
-        self.assertEqual(create.kwargs['json']['body']['storage']['value'], self.body.storage)
+        self.assertEqual(create.kwargs['json']['body']['value'], self.body.storage)
         self.assertEqual(upload.kwargs['files'][0][1][0], self.name)
 
     def test_duplicate_blocks_creation(self):
@@ -44,7 +46,7 @@ class PublishTests(unittest.TestCase):
             publish(self.body, 'test')
         query = parse_qs(urlsplit(self.get.call_args.args[1]).query)
         self.assertEqual(query['title'], ['가 & 나?'])
-        self.assertEqual(query['spaceKey'], ['TEAM'])
+        self.assertEqual(query['space-id'], ['17'])
         self.assertEqual(caught.exception.detail['code'], 'duplicate_title')
         self.post.assert_not_called()
 

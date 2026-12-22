@@ -1,12 +1,11 @@
 import base64
-import os
 from urllib.parse import urlencode
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from ..core.confluence import confluence_get
+from ..core.confluence import api_base, confluence_get, lookup_space, site
 from ..core.db import database
 from ..core.security import account, decrypt_token
 from .storage import ASSET_NAME, RI, validate_storage
@@ -48,9 +47,9 @@ def attachments(body):
     return files
 
 
-def check_page_title(token, space_key, title):
-    query = urlencode({'type': 'page', 'status': 'current', 'spaceKey': space_key, 'title': title, 'limit': 1})
-    response = confluence_get(token, '/rest/api/content?' + query)
+def check_page_title(token, space_id, title):
+    query = urlencode({'status': 'current', 'space-id': space_id, 'title': title, 'limit': 1})
+    response = confluence_get(token, '/api/v2/pages?' + query)
     if response.status_code in (401, 403):
         raise HTTPException(403, 'Confluence 연결 및 페이지 조회 권한을 확인해 주세요.')
     try:
@@ -75,20 +74,20 @@ def publish(body: Publication, user_id=Depends(account)):
     if not row:
         raise HTTPException(404, '등록한 스페이스를 선택해 주세요.')
     token = decrypt_token(row['token'])
-    parent = confluence_get(token, f'/rest/api/content/{body.parent_id}?expand=space')
-    if parent.status_code != 200 or parent.json().get('space', {}).get('key') != body.space_key:
+    space_id = str(lookup_space(token, body.space_key)['id'])
+    parent = confluence_get(token, f'/api/v2/pages/{body.parent_id}')
+    if parent.status_code != 200 or str(parent.json().get('spaceId')) != space_id:
         raise HTTPException(422, '상위 페이지의 위치와 접근 권한을 확인해 주세요.')
-    check_page_title(token, body.space_key, title)
+    check_page_title(token, space_id, title)
     files = attachments(body)
-    base = os.environ['CONFLUENCE_BASE_URL'].rstrip('/')
-    payload = {'type': 'page', 'title': title, 'space': {'key': body.space_key},
-               'ancestors': [{'id': body.parent_id}],
-               'body': {'storage': {'representation': 'storage', 'value': body.storage}}}
-    with httpx.Client(headers={'Authorization': 'Bearer ' + token}, timeout=45) as client:
+    base = api_base()
+    payload = {'status': 'current', 'title': title, 'spaceId': space_id, 'parentId': body.parent_id,
+               'body': {'representation': 'storage', 'value': body.storage}}
+    with httpx.Client(headers={'Authorization': token}, timeout=45) as client:
         try:
-            response = client.post(base + '/rest/api/content', json=payload)
+            response = client.post(base + '/api/v2/pages', json=payload)
             if response.status_code in (400, 409):
-                check_page_title(token, body.space_key, title)
+                check_page_title(token, space_id, title)
                 raise HTTPException(response.status_code, '발행 실패 · 페이지 내용과 작성 위치를 확인해 주세요.')
             if response.status_code in (401, 403):
                 raise HTTPException(403, 'Confluence 연결 및 페이지 작성 권한을 확인해 주세요.')
@@ -98,7 +97,7 @@ def publish(body: Publication, user_id=Depends(account)):
                 raise ValueError
         except (httpx.HTTPError, KeyError, ValueError):
             raise HTTPException(502, '작성 결과를 확인하지 못했습니다. 다시 작성하기 전에 상위 페이지를 확인해 주세요.') from None
-        result = {'url': base + '/pages/viewpage.action?' + urlencode({'pageId': page_id})}
+        result = {'url': site() + '/pages/viewpage.action?' + urlencode({'pageId': page_id})}
         if files:
             try:
                 uploaded = client.post(base + f'/rest/api/content/{page_id}/child/attachment',

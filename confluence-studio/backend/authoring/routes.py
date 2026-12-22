@@ -2,7 +2,6 @@ import asyncio
 import contextlib
 import json
 import logging
-import os
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
@@ -14,6 +13,7 @@ from starlette.concurrency import run_in_threadpool
 from ax_llm_client import create_llm_client, deployment
 from ..core.activity import active, measured_completion
 from ..core.db import database
+from ..core.confluence import api_base
 from ..core.security import account, decrypt_token
 from ..sources.reader import source_material
 from .layout import prepare_layout
@@ -147,15 +147,13 @@ def preview(body: PreviewRequest, token=Depends(connected_token)):
     formatted, formulas = prepare_layout(body.storage, names, normalize_spacing=False)
     edits = {}
     storage, markers = preview_storage(formatted, names | {i['name'] for i in formulas}, edits)
-    base = os.environ['CONFLUENCE_BASE_URL'].rstrip('/')
-    if not base.startswith('https://'):
-        raise HTTPException(503, 'Confluence 주소를 확인해 주세요.')
+    base = api_base()
     payload = {'representation':'storage','value':storage}
     if body.parent_id:
         payload['content'] = {'id':body.parent_id}
     try:
         reply = httpx.post(base+'/rest/api/contentbody/convert/view',json=payload,timeout=12,
-                           headers={'Authorization':'Bearer '+token,'Accept':'application/json'})
+                           headers={'Authorization':token,'Accept':'application/json'})
         if reply.status_code == 401:
             raise HTTPException(409,'Confluence 토큰을 다시 연결해 주세요.')
         reply.raise_for_status()

@@ -1,10 +1,11 @@
 import re
-from urllib.parse import quote, urlencode
+from typing import Literal
+from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from ..core.confluence import confluence_get
+from ..core.confluence import confluence_get, lookup_space
 from ..core.db import database
 from ..core.security import account, decrypt_token
 
@@ -17,29 +18,15 @@ class SpaceInput(BaseModel):
 
 @router.post("/api/spaces")
 def register_space(body: SpaceInput, user_id: str = Depends(account)):
-    key = body.space_key.strip()
-    if not key or len(key) > 255 or not re.fullmatch(r"~?[\w.-]+", key) or key in {".", ".."}:
+    key = unquote(body.space_key.strip())
+    if not key or len(key) > 255 or not re.fullmatch(r"~?[\w.@+-]+", key) or key in {".", ".."}:
         raise HTTPException(422, "Confluence 스페이스 키를 입력해 주세요.")
     with database() as db:
         connection = db.execute("""SELECT token, confluence_user_key FROM confluence_studio.connections
                 WHERE user_id=%s""", (user_id,)).fetchone()
     if not connection:
         raise HTTPException(409, "Confluence 계정을 먼저 연결해 주세요.")
-    response = confluence_get(decrypt_token(connection["token"]), "/rest/api/space/" + key)
-    if response.status_code == 401:
-        raise HTTPException(409, "Confluence 토큰을 다시 확인해 주세요.")
-    if response.status_code in (403, 404):
-        raise HTTPException(422, "스페이스를 찾을 수 없거나 조회 권한이 없습니다.")
-    if response.status_code != 200:
-        raise HTTPException(503, "Confluence에서 스페이스를 확인하지 못했습니다.")
-    try:
-        space = response.json()
-    except ValueError:
-        space = None
-    if (not isinstance(space, dict) or not isinstance(space.get("key"), str)
-            or space["key"].casefold() != key.casefold() or not isinstance(space.get("name"), str)
-            or not space["name"]):
-        raise HTTPException(503, "Confluence 스페이스 정보를 확인하지 못했습니다.")
+    space = lookup_space(decrypt_token(connection["token"]), key)
     with database() as db:
         current = db.execute("""SELECT user_id FROM confluence_studio.connections
                 WHERE user_id=%s AND token=%s AND confluence_user_key=%s FOR UPDATE""",
@@ -56,7 +43,7 @@ def register_space(body: SpaceInput, user_id: str = Depends(account)):
 class PageBranch(BaseModel):
     space_key: str = Field(min_length=1, max_length=255)
     parent_id: str | None = Field(default=None, pattern=r"^[0-9]{1,20}$")
-    start: int = Field(default=0, ge=0, le=2147483647)
+    start: str | Literal[0] = 0
 
 
 @router.post("/api/pages")
@@ -67,13 +54,20 @@ def page_branch(body: PageBranch, user_id: str = Depends(account)):
             WHERE c.user_id=%s AND s.space_key=%s""", (user_id, body.space_key)).fetchone()
     if not row:
         raise HTTPException(404, "등록한 스페이스를 확인해 주세요.")
-    params = {"limit": 50, "start": body.start, "expand": "space,children.page"}
+    token = decrypt_token(row["token"])
+    space_id = str(lookup_space(token, body.space_key)["id"])
+    params = {"limit": 50}
+    if body.start:
+        params["cursor"] = body.start
     if body.parent_id:
-        path = f"/rest/api/content/{body.parent_id}/child/page"
+        parent = confluence_get(token, f"/api/v2/pages/{body.parent_id}")
+        if parent.status_code != 200 or str(parent.json().get("spaceId")) != space_id:
+            raise HTTPException(404, "선택한 스페이스의 상위 페이지를 확인해 주세요.")
+        path = f"/api/v2/pages/{body.parent_id}/direct-children"
     else:
-        path = "/rest/api/space/" + quote(body.space_key, safe="") + "/content/page"
+        path = f"/api/v2/spaces/{space_id}/pages"
         params["depth"] = "root"
-    response = confluence_get(decrypt_token(row["token"]), path + "?" + urlencode(params))
+    response = confluence_get(token, path + "?" + urlencode(params))
     if response.status_code == 401:
         raise HTTPException(409, "Confluence 토큰을 다시 확인해 주세요.")
     if response.status_code in (403, 404):
@@ -87,15 +81,13 @@ def page_branch(body: PageBranch, user_id: str = Depends(account)):
             raise ValueError
         pages = []
         for item in results:
-            if item["space"]["key"] != body.space_key:
+            if item.get("type", "page") != "page":
+                continue
+            if str(item.get("spaceId", space_id)) != space_id:
                 raise HTTPException(404, "선택한 스페이스의 페이지가 아닙니다.")
-            children = item.get("children", {}).get("page", {})
-            preview = children.get("results")
-            has_children = None
-            if isinstance(preview, list):
-                has_children = bool(preview or children.get("size") or children.get("_links", {}).get("next"))
-            pages.append({"id": str(item["id"]), "title": item["title"], "has_children": has_children})
-        more = data.get("_links", {}).get("next") and results
+            pages.append({"id": str(item["id"]), "title": item["title"], "has_children": None})
+        link = data.get("_links", {}).get("next") or response.links.get("next", {}).get("url", "")
+        cursor = parse_qs(urlsplit(link).query).get("cursor", [None])[0]
     except (ValueError, KeyError, TypeError, AttributeError):
         raise HTTPException(502, "Confluence 페이지 목록을 읽을 수 없습니다.") from None
-    return {"pages": pages, "next_start": body.start + len(results) if more else None}
+    return {"pages": pages, "next_start": cursor}

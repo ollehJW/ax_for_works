@@ -34,6 +34,9 @@ def account(request: Request):
 
 def decrypt_token(encrypted):
     try:
-        return cipher().decrypt(bytes(encrypted)).decode("ascii")
+        token = cipher().decrypt(bytes(encrypted)).decode("ascii")
+        if not token.startswith("Basic "):
+            raise HTTPException(409, "Confluence Cloud 계정을 연결해 주세요.")
+        return token
     except InvalidToken:
         raise HTTPException(503, "저장된 토큰을 읽을 수 없습니다. 서비스 관리자에게 문의해 주세요.") from None
