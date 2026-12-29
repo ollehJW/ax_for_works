@@ -6,7 +6,7 @@ test('provides four isolated new-tab shortcuts without upload or data lookup', a
     ['메일 열기 (새 탭)', 'https://autowaymail.hyundai.net/'],
     ['결재 열기 (새 탭)', 'https://approval.hmg-corp.io/'],
     ['일정 열기 (새 탭)', 'https://autoway.hyundai.net/Main/Scheduler/Myschduler.aspx'],
-    ['업무게시판 열기 (새 탭)', 'https://autoway.hyundai.net/board/H103/'],
+    ['업무게시판 열기 (새 탭)', 'https://autoway.hyundai.net/board/H103/Lists/H10300008/AllItems.aspx'],
   ]) {
     const link = page.getByRole('link', { name, exact: true });
     await expect(link).toHaveAttribute('href', url);

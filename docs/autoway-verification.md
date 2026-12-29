@@ -9,7 +9,7 @@ GSSO React Agent 인증 후 메일·결재·일정·업무게시판 카드 4개�
 | 메일 | https://autowaymail.hyundai.net/ |
 | 결재 | https://approval.hmg-corp.io/ |
 | 일정 | https://autoway.hyundai.net/Main/Scheduler/Myschduler.aspx |
-| 업무게시판 | https://autoway.hyundai.net/board/H103/ |
+| 업무게시판 | https://autoway.hyundai.net/board/H103/Lists/H10300008/AllItems.aspx |
 
 일정 주소는 제공된 HAR에서 확인한 화면 경로다. 결재는 서비스 진입점을 사용한다. 각 서비스의 로그인 세션과 접근 권한에 따라 추가 인증이 필요할 수 있다.
 

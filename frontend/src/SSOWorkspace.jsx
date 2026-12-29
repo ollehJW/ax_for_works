@@ -5,7 +5,7 @@ const services = [
   { id: 'mail', name: '메일', english: 'MAIL', icon: Mail, description: '받은 메일을 확인하고 새로운 소식을 주고받으세요.', action: '메일 열기', url: 'https://autowaymail.hyundai.net/' },
   { id: 'approval', name: '결재', english: 'APPROVAL', icon: FileCheck2, description: '결재할 문서와 진행 중인 결재 현황을 확인하세요.', action: '결재 열기', url: 'https://approval.hmg-corp.io/' },
   { id: 'calendar', name: '일정', english: 'CALENDAR', icon: CalendarDays, description: '나의 일정과 예정된 회의를 한눈에 확인하세요.', action: '일정 열기', url: 'https://autoway.hyundai.net/Main/Scheduler/Myschduler.aspx' },
-  { id: 'board', name: '업무게시판', english: 'BOARD', icon: Newspaper, description: '새로운 업무 공지와 함께 공유할 게시글을 살펴보세요.', action: '업무게시판 열기', url: 'https://autoway.hyundai.net/board/H103/' },
+  { id: 'board', name: '업무게시판', english: 'BOARD', icon: Newspaper, description: '새로운 업무 공지와 함께 공유할 게시글을 살펴보세요.', action: '업무게시판 열기', url: 'https://autoway.hyundai.net/board/H103/Lists/H10300008/AllItems.aspx' },
 ];
 export default function SSOWorkspace({ userId, logoutUrl }) {
   return <div className="sso-launcher">
