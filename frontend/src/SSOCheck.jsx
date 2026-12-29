@@ -22,7 +22,7 @@ function Result() {
 export default function SSOCheck() {
   const [localPreview, setLocalPreview] = useState(false);
   if (!agentconfig && localPreview) return <SSOWorkspace/>;
-  if (!agentconfig) return <main className="state-panel"><h1>GSSO 연동 확인</h1><p>이 환경에는 SSO 테스트 설정이 적용되지 않았습니다.</p><button className="primary" onClick={() => setLocalPreview(true)}>HAR 조회 화면 검증</button><a href="/">플랫폼으로 돌아가기</a></main>;
+  if (!agentconfig) return <main className="state-panel"><h1>GSSO 연동 확인</h1><p>이 환경에는 SSO 테스트 설정이 적용되지 않았습니다.</p><button className="primary" onClick={() => setLocalPreview(true)}>바로가기 화면 미리보기</button><a href="/">플랫폼으로 돌아가기</a></main>;
   if (window.location.origin !== 'https://axforwork.wia.co.kr') return <main className="state-panel"><h1>GSSO 연동 확인</h1><p>등록된 운영 도메인에서 테스트해 주세요.</p><a href="https://axforwork.wia.co.kr/sso-check">운영 SSO 테스트</a></main>;
   return <NSSO.Provider agentconfig={agentconfig} signatureValidation={true}><NSSO.Router><Result/></NSSO.Router></NSSO.Provider>;
 }
