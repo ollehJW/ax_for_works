@@ -25,3 +25,6 @@ frontend/playwright-report/
 # Vendor SSO configuration/certificates and separately supplied SDK archives
 gsso/*.xml
 gsso/*.tgz
+
+# Browser captures can contain login sessions and personal work data
+*.har
